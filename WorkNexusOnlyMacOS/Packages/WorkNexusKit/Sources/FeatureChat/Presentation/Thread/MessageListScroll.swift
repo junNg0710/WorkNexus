@@ -61,6 +61,8 @@ struct MessageListScroll: View {
     @State private var handledPrepends = 0
     /// Position changes made by a scroll request settle first; loads wait until then.
     @State private var quietUntil = Date.distantPast
+    /// Says to the log when the list has messages and shows none (never drawn).
+    @State private var emptyLog = ChatEmptyListLog()
 
     private static let bottomId = "#bottom"
 
@@ -105,6 +107,7 @@ struct MessageListScroll: View {
             .keptAwake(while: activity.motion)
             .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.1) { ids in
                 visible.ids = Set(ids)
+                if ids.isEmpty { noteIfBlank(after: "its rows left the screen") }
                 if PerformanceLog.isEnabled { PerformanceLog.setContext("chat", ChatRowsOnScreen.describe(model.rows, visible: visible.ids)) }
                 // While older rows are on their way, the row at the top is the one to come back to - until they arrive.
                 if model.loadingOlder, handledPrepends == model.prependCount { restoreId = topVisibleMessageId }
@@ -151,7 +154,9 @@ struct MessageListScroll: View {
             }
             .onDisappear { PerformanceLog.setContext("chat", nil) }
             // A chat kept open behind another one comes back at its newest message, as one just opened does.
-            .onChange(of: ctx.state.isOnScreen) { _, shown in if shown { showLatest() } else { settleAtLatestWhileHidden() } }
+            .onChange(of: ctx.state.isOnScreen) { _, shown in
+                if shown { showLatest(); noteIfBlank(after: "back on screen") } else { settleAtLatestWhileHidden() }
+            }
             // `initial`: a request made before the rows came in (a jump while the chat was opening) is taken when they do.
             .onChange(of: model.scrollRequest, initial: true) { _, request in
                 guard let request else { return }
@@ -233,6 +238,7 @@ struct MessageListScroll: View {
     private func openAtLatest(_ proxy: ScrollViewProxy) {
         guard !opened else { return }
         opened = true
+        noteIfBlank(after: "opened")
         let model = ctx.model
         guard model.scrollRequest == nil, !model.window.isAround, ctx.state.jump == nil else { return }
         proxy.scrollTo(Self.bottomId, anchor: .bottom)
@@ -267,4 +273,16 @@ struct MessageListScroll: View {
 
     /// How many times a trip to the bottom is checked (and finished) after it was made.
     private static let settleTries = 4
+
+    /// A moment after `event`: on screen with messages and none of them showing, the list says what it knows to the log.
+    private func noteIfBlank(after event: String) {
+        Task { @MainActor in
+            try? await Task.sleep(for: ChatEmptyListLog.patience)
+            let model = ctx.model
+            emptyLog.note(.init(chat: ctx.state.chatGid, after: event, rows: model.rows.count, visible: visible.ids.count,
+                                onScreen: ctx.state.isOnScreen, stage: "\(stage)", loaded: model.loaded, around: model.window.isAround,
+                                metrics: scrolled.metrics, held: scrolled.pin.held, positioned: positioned, opened: opened,
+                                scrolling: activity.isScrolling))
+        }
+    }
 }
