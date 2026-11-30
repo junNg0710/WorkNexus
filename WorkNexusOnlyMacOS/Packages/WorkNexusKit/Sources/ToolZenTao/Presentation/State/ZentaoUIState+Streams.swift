@@ -20,12 +20,16 @@ extension ZentaoUIState {
         taskStreams.open(views: ZenTaoTaskColumn.allCases, opening: none ? [] : ZenTaoTaskColumn.allCases, finished: none)
     }
 
-    /// Picks up tickets made or changed elsewhere on the board on screen: the first page of each of its views is read
-    /// again and merged in (`PagedViewsController.refreshHeads`). A team board reads every person whole, so it is left
-    /// to its own refresh.
+    /// Picks up tickets made or changed elsewhere on the board on screen. A board on an execution or product reads the
+    /// first page of each of its views again and merges it in (`PagedViewsController.refreshHeads`); one on a team
+    /// reads each of its people again (`refreshTeam`).
     public func refreshShownBoards() async {
-        if taskBoard.isActive, execution != nil, taskTeam == nil { await taskStreams.refreshHeads() }
-        if bugBoard.isActive, product != nil, bugTeam == nil { await bugStreams.refreshHeads() }
+        if taskBoard.isActive {
+            if taskTeam != nil { await refreshTeam(bugs: false) } else if execution != nil { await taskStreams.refreshHeads() }
+        }
+        if bugBoard.isActive {
+            if bugTeam != nil { await refreshTeam(bugs: true) } else if product != nil { await bugStreams.refreshHeads() }
+        }
     }
 
     func fetchBugPage(_ view: ZenTaoBugStream, page: Int, limit: Int, cancel: CancelSignal) async -> Outcome<ViewPage> {

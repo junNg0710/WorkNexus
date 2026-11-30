@@ -18,13 +18,23 @@ public struct ZentaoTeamScope: Equatable {
     /// Per login.
     public var loads: [String: ZentaoTeamLoad] = [:]
     /// Local ids of the tickets read so far, across every person.
-    public var ids: Set<String> = []
+    public private(set) var ids: Set<String> = []
+    /// Per login: the tickets the reads of that person gave.
+    private var held: [String: Set<String>] = [:]
 
     public init(group: ZenTaoTeamGroup) { self.group = group }
     public var accountId: String { group.accountId }
     public var logins: [String] { group.members.map(\.login) }
 
     public var isLoading: Bool { loads.values.contains { $0.isLoading } }
+
+    /// `login`'s work as just read. Read `whole`, it replaces what that person had: a ticket they no longer hold leaves
+    /// the view even when the store was never told (resolved or handed on elsewhere), unless someone else on the team
+    /// holds it. A read cut short only adds.
+    mutating func take(_ read: [String], of login: String, whole: Bool) {
+        held[login] = whole ? Set(read) : (held[login] ?? []).union(read)
+        ids = held.values.reduce(into: Set<String>()) { $0.formUnion($1) }
+    }
 
     /// `login` goes by `real` from now on (ZenTao's own spelling of it); the "Only me" member keeps their login as name.
     mutating func rename(_ login: String, to real: String) {
@@ -33,6 +43,7 @@ public struct ZentaoTeamScope: Equatable {
         group.members[i].login = real
         if named { group.members[i].name = real }
         if let load = loads.removeValue(forKey: login) { loads[real] = load }
+        if let work = held.removeValue(forKey: login) { held[real] = work }
     }
     public var failed: [String] { logins.filter { loads[$0]?.isFailed == true } }
     /// Every person's read failed: there is nothing to show.

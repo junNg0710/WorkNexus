@@ -10,11 +10,13 @@ import SwiftUI
 struct ZentaoAutoRefresh: ViewModifier {
     let state: ZentaoUIState
     @KeptAwake private var sectionActive
-    /// How often a board on screen is read again.
-    static let interval: Duration = .seconds(180)
+    /// How often a board on screen is read again. Not shorter: a team's round takes this ZenTao some 20 s.
+    static let interval: Duration = .seconds(120)
     /// Coming back to the app reads again only when the last read is at least this old (switching apps often).
     static let resumeGap: TimeInterval = 30
     @State private var lastRun = Date()
+    /// A read is under way: a team's can outlast the gap between the timer and a return to the app.
+    @State private var running = false
 
     func body(content: Content) -> some View {
         content
@@ -33,6 +35,9 @@ struct ZentaoAutoRefresh: ViewModifier {
     }
 
     private func run() async {
+        guard !running else { return }
+        running = true
+        defer { running = false }
         lastRun = Date()
         await state.refreshShownBoards()
     }

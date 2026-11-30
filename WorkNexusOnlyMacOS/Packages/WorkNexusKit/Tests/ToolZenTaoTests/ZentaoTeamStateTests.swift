@@ -28,14 +28,14 @@ final class ZentaoTeamStateTests: XCTestCase {
     private func id(_ key: String) -> String { zenTaoTicketId(accountId: "zt1", type: "task", id: key) }
     private let an = ZenTaoTeamMember(login: "an", name: "An Nguyen"), binh = ZenTaoTeamMember(login: "binh", name: "Binh Tran")
 
-    private func env(groups: ZenTaoTeamGroupRepository = NoTeamGroups()) async -> BoardsEnv {
-        let tickets = [boardTask("1", execution: "e1", providerStatus: "doing", status: .inprogress, assignee: "an"),
+    private func env(groups: ZenTaoTeamGroupRepository = NoTeamGroups(), extra: [Ticket] = []) async -> BoardsEnv {
+        let tickets = extra + [boardTask("1", execution: "e1", providerStatus: "doing", status: .inprogress, assignee: "an"),
                        boardTask("2", execution: "e2", assignee: "binh"), boardTask("3", execution: "e2", assignee: "carol"),
                        boardTask("4", execution: "e1", assignee: "an"), boardBug("9", assignee: "an")]
         let env = BoardsEnv(section: ZentaoSection.tasks, tickets: tickets, teamGroups: groups)
         env.pages.personWork = ["an": ZenTaoPersonWork(ids: [id("1"), id("4"), "zt1:bug:9"], total: 3, truncated: false),
                                 "binh": ZenTaoPersonWork(ids: [id("2")], total: 1, truncated: false)]
-        await env.wait { env.state.taskBoard.tickets.count == 5 }
+        await env.wait { env.state.taskBoard.tickets.count == 5 + extra.count }
         return env
     }
 
@@ -113,12 +113,57 @@ final class ZentaoTeamStateTests: XCTestCase {
     /// The store's stream is what feeds the board; a ticket reassigned since it was read must not stay in the team's view.
     func testAReassignedTicketLeavesTheTeamsView() {
         var scope = ZentaoTeamScope(group: group([an]))
-        scope.ids = [id("1"), id("4")]
+        scope.take([id("1"), id("4")], of: "an", whole: true)
         let held = boardTask("1", assignee: "an"), moved = boardTask("1", assignee: "carol"), other = boardTask("4", assignee: "an")
         XCTAssertEqual(scope.tickets(in: [held, other], bugs: false).map(\.externalKey), ["1", "4"])
         XCTAssertEqual(scope.tickets(in: [moved, other], bugs: false).map(\.externalKey), ["4"])
         // Bugs and tasks are kept apart.
         XCTAssertTrue(scope.tickets(in: [held], bugs: true).isEmpty)
+    }
+
+    /// A person's work read whole replaces what they had; a read cut short only adds; a ticket two people hold stays.
+    func testAPersonsWorkReadAgainReplacesWhatTheyHad() {
+        var scope = ZentaoTeamScope(group: group([an, binh]))
+        scope.take([id("1"), id("4")], of: "an", whole: true)
+        scope.take([id("2"), id("4")], of: "binh", whole: true)
+        scope.take([id("1")], of: "an", whole: true)
+        XCTAssertEqual(scope.ids, [id("1"), id("2"), id("4")], "binh still holds 4")
+        scope.take([id("2")], of: "binh", whole: true)
+        XCTAssertEqual(scope.ids, [id("1"), id("2")])
+        scope.take([id("5")], of: "binh", whole: false)
+        XCTAssertEqual(scope.ids, [id("1"), id("2"), id("5")])
+        // Under ZenTao's own spelling of the login the work is the same person's.
+        scope.rename("binh", to: "Binh")
+        scope.take([id("5")], of: "Binh", whole: true)
+        XCTAssertEqual(scope.ids, [id("1"), id("5")])
+    }
+
+    /// The board on a team is read again like any other: what came to its people shows, what left them goes, and the
+    /// board never says it is loading.
+    func testATeamOnScreenIsReadAgainQuietly() async {
+        let env = await env(extra: [boardTask("5", execution: "e2", assignee: "binh")])
+        env.state.openTeam(group([an, binh]), bugs: false)
+        await env.wait { env.state.taskTeam?.isLoading == false }
+        XCTAssertEqual(Set(env.state.taskBoard.scoped.map(\.externalKey)), ["1", "2", "4"])
+        // Task 5 was handed to binh; task 4 was closed elsewhere and the store was never told.
+        env.pages.personWork["binh"] = ZenTaoPersonWork(ids: [id("2"), id("5")], total: 2, truncated: false)
+        env.pages.personWork["an"] = ZenTaoPersonWork(ids: [id("1")], total: 1, truncated: false)
+        await env.state.refreshShownBoards()
+        XCTAssertEqual(Set(env.state.taskBoard.scoped.map(\.externalKey)), ["1", "2", "5"])
+        XCTAssertEqual(env.state.taskTeam?.loads["binh"], .loaded(count: 2, total: 2, truncated: false))
+        XCTAssertEqual(env.pages.personCalls.sorted(), ["an|false", "an|false", "binh|false", "binh|false"])
+
+        // A person who cannot be read keeps what was shown, with no error on the board.
+        env.pages.personFailures["binh"] = .network("timed out")
+        await env.state.refreshShownBoards()
+        XCTAssertEqual(env.state.taskTeam?.failed, [])
+        XCTAssertEqual(Set(env.state.taskBoard.scoped.map(\.externalKey)), ["1", "2", "5"])
+
+        // A board that is not on screen is not read.
+        env.state.taskBoard.isActive = false
+        let calls = env.pages.personCalls.count
+        await env.state.refreshShownBoards()
+        XCTAssertEqual(env.pages.personCalls.count, calls)
     }
 
     func testSavingAGroupUpdatesTheTeamShownAndReadsOnlyTheNewPerson() async {

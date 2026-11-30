@@ -74,44 +74,63 @@ extension ZentaoUIState {
     /// Reads the work of the team's people (`only` those logins, else all) three at a time; each one's read is kept as it ends.
     public func loadTeam(bugs: Bool, only: Set<String>?) {
         guard let scope = team(bugs: bugs) else { return }
-        let generation = teamGeneration(bugs: bugs), accountId = scope.accountId
+        let generation = teamGeneration(bugs: bugs)
         let logins = scope.logins.filter { only?.contains($0) ?? true }
         for l in logins { updateTeam(bugs: bugs) { $0.loads[l] = .loading } }
+        Task { await readTeam(logins, accountId: scope.accountId, bugs: bugs, generation: generation, quiet: false) }
+    }
+
+    /// Reads the team on show again without the board saying it is loading (`ZentaoAutoRefresh`): tickets filed or handed
+    /// to its people come in, ones a person no longer holds leave. A person who cannot be read keeps what was shown.
+    /// Nothing while a read is under way.
+    public func refreshTeam(bugs: Bool) async {
+        guard let scope = team(bugs: bugs), !scope.isLoading else { return }
+        await readTeam(scope.logins, accountId: scope.accountId, bugs: bugs, generation: teamGeneration(bugs: bugs), quiet: true)
+    }
+
+    private func readTeam(_ logins: [String], accountId: String, bugs: Bool, generation: Int, quiet: Bool) async {
         let pages = deps.viewPages
-        Task {
-            await PerformanceLog.measure("zentao: read the work of \(logins.count) people (\(bugs ? "bugs" : "tasks"))", slowerThan: 3) {
-                await withTaskGroup(of: Void.self) { group in
-                    var pending = logins[...]
-                    func next() { if let login = pending.popFirst() { group.addTask { await self.read(login, accountId: accountId, bugs: bugs, generation: generation, pages: pages) } } }
-                    for _ in 0..<3 { next() }
-                    while await group.next() != nil { next() }
+        await PerformanceLog.measure("zentao: read the work of \(logins.count) people (\(bugs ? "bugs" : "tasks"))", slowerThan: 3) {
+            await withTaskGroup(of: Void.self) { group in
+                var pending = logins[...]
+                func next() {
+                    guard let login = pending.popFirst() else { return }
+                    group.addTask { await self.read(login, accountId: accountId, bugs: bugs, generation: generation, pages: pages, quiet: quiet) }
                 }
+                for _ in 0..<3 { next() }
+                while await group.next() != nil { next() }
             }
         }
     }
 
-    private func read(_ login: String, accountId: String, bugs: Bool, generation: Int, pages: ZenTaoViewPages) async {
+    private func read(_ login: String, accountId: String, bugs: Bool, generation: Int, pages: ZenTaoViewPages, quiet: Bool) async {
         let result = await pages.syncAssignedWork(accountId: accountId, login: login, bugs: bugs, cap: Self.teamReadCap, cancel: nil)
-        guard generation == teamGeneration(bugs: bugs) else { return }   // the team changed meanwhile
+        // The team changed meanwhile.
+        guard generation == teamGeneration(bugs: bugs), let before = team(bugs: bugs) else { return }
         updateTeam(bugs: bugs) { scope in
             switch result {
             case .success(let work):
                 scope.loads[login] = .loaded(count: work.ids.count, total: work.total, truncated: work.truncated)
-                scope.ids.formUnion(work.ids)
+                scope.take(work.ids, of: login, whole: !work.truncated)
                 // ZenTao writes the login otherwise ("JunNg" for "junng"): the person goes by that, as their tickets do.
                 if let real = work.login, real != login { scope.rename(login, to: real) }
             case .failure(let f):
+                // A quiet read that fails leaves the person as shown; the next one asks again.
+                guard !quiet else { return }
                 Diagnostics.error("zentao", "Reading the \(bugs ? "bugs" : "tasks") of \(login) failed: \(f.message)")
                 scope.loads[login] = .failed(f.message)
             }
         }
-        rescope()
+        // The same tickets as before: the board is left alone (a ticket that changed arrives through the store).
+        if team(bugs: bugs) != before { rescope() }
     }
 
     private func updateTeam(bugs: Bool, _ change: (inout ZentaoTeamScope) -> Void) {
         guard var scope = team(bugs: bugs) else { return }
         let members = scope.group.members
+        let before = scope
         change(&scope)
+        guard scope != before else { return }
         setTeam(scope, bugs: bugs)
         if scope.group.members != members {
             setBoardMembers(scope.group.members.map { ProviderUser(account: $0.login, displayName: $0.name) }, bugs: bugs)
