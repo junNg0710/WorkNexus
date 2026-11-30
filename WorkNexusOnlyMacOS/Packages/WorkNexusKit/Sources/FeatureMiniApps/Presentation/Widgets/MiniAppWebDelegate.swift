@@ -115,8 +115,8 @@ final class MiniAppWebDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         let space = challenge.protectionSpace
         guard space.authenticationMethod == NSURLAuthenticationMethodServerTrust, let trust = space.serverTrust else { return (.performDefaultHandling, nil) }
-        // The system's own answer stands when it trusts the certificate.
-        if SecTrustEvaluateWithError(trust, nil) { return (.performDefaultHandling, nil) }
+        // The system's own answer stands when it trusts the certificate. Asked off the main thread: it can take long.
+        if await SystemTrust.accepts(trust) { return (.performDefaultHandling, nil) }
         let origin = "https://\(space.host):\(space.port == 0 ? 443 : space.port)"
         let shown = MiniAppsModel.origin(of: webView.url)
         if await model.isTrusted(origin) { return (.useCredential, URLCredential(trust: trust)) }
