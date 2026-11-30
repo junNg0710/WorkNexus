@@ -51,7 +51,7 @@ struct GlobalSearchField: View {
             if text.isEmpty {
                 Text(verbatim: "⌘K").font(theme.typography.caption).foregroundStyle(c.tx3)
             } else {
-                Button(action: clear) { Image(systemName: "xmark.circle.fill").foregroundStyle(c.tx3) }.buttonStyle(.plain)
+                AppSmallButton(action: clear) { Image(systemName: "xmark.circle.fill").foregroundStyle(c.tx3) }
             }
         }
         .padding(.horizontal, theme.spacing.s12)

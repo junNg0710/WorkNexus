@@ -28,7 +28,7 @@ struct ZentaoLeaderHelp: View {
 
     var body: some View {
         Image(systemName: "questionmark.circle").font(.system(size: theme.sizes.icon14)).foregroundStyle(theme.colors.tx3)
-            .padding(theme.spacing.s4).contentShape(Rectangle())
+            .padding(theme.spacing.s4).contentShape(Rectangle().inset(by: -theme.spacing.s4))
             .onTapGesture { open.toggle() }
             .onHover { overIcon = $0; sync() }
             .accessibilityLabel(appString("leaderHelpTitle", "How to use the team tools"))

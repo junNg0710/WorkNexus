@@ -21,12 +21,12 @@ struct ChatVideoCornerButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        AppSmallButton(outset: theme.spacing.s2, action: action) {
             Image(systemName: icon).font(.system(size: theme.sizes.icon14, weight: .medium)).foregroundStyle(theme.colors.onScrim)
                 .frame(width: theme.sizes.control32 - theme.spacing.s4, height: theme.sizes.control32 - theme.spacing.s4)
                 .background(theme.colors.scrim.opacity(0.55), in: Circle())
         }
-        .buttonStyle(.plain).help(help)
+        .help(help)
     }
 }
 

@@ -61,7 +61,7 @@ struct ChatFileActionButton: View {
             Label(title, systemImage: systemImage).font(theme.typography.metaStrong)
                 .foregroundStyle(hovering ? theme.colors.accent : theme.colors.tx2)
                 .padding(.horizontal, theme.spacing.s6).padding(.vertical, theme.spacing.s2)
-                .background(hovering ? theme.colors.sel : .clear, in: RoundedRectangle(cornerRadius: theme.radii.sm))
+                .background(hovering ? theme.colors.sel : .clear, in: RoundedRectangle(cornerRadius: theme.radii.sm)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).onHover { hovering = $0 }
     }

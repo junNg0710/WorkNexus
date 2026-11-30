@@ -53,8 +53,8 @@ private struct ActiveChip: View {
             if let label { Text(label).font(theme.typography.meta).foregroundStyle(c.tx2) }
             Text(value).font(theme.typography.metaStrong).foregroundStyle(highlighted ? c.accent : c.tx).lineLimit(1)
                 .frame(maxWidth: theme.sizes.toolPane, alignment: .leading)
-            Button(action: onRemove) { Image(systemName: "xmark").font(.system(size: theme.sizes.icon12)).foregroundStyle(c.tx3) }
-                .buttonStyle(.plain).help(appString("removeFilter", "Remove filter"))
+            AppSmallButton(action: onRemove) { Image(systemName: "xmark").font(.system(size: theme.sizes.icon12)).foregroundStyle(c.tx3) }
+                .help(appString("removeFilter", "Remove filter"))
         }
         .padding(.leading, theme.spacing.s12).padding(.trailing, theme.spacing.s8).frame(height: theme.sizes.control32 - theme.spacing.s6)
         .background(highlighted ? c.sel : c.panel2, in: Capsule())

@@ -41,7 +41,7 @@ struct ChatImageViewerBar: View {
                 AppIconButton("minus.magnifyingglass", help: appString("chatZoomOut", "Zoom out")) { actions.onZoom(1 / 1.25) }
                 Button(action: actions.onFit) {
                     Text(verbatim: "\(Int((zoom * 100).rounded()))%").font(theme.typography.metaStrong).monospacedDigit().foregroundStyle(theme.colors.tx2)
-                        .frame(minWidth: 44)
+                        .frame(minWidth: 44, minHeight: theme.sizes.control32).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).help(appString("chatZoomFit", "Fit to screen"))
                 AppIconButton("plus.magnifyingglass", help: appString("chatZoomIn", "Zoom in")) { actions.onZoom(1.25) }

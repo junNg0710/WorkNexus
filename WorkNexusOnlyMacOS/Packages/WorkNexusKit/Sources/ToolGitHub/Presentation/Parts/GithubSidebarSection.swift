@@ -26,7 +26,7 @@ struct GithubSidebarSection<Content: View>: View {
                 if let action, let editor {
                     Button { open.toggle() } label: {
                         Text(action).font(theme.typography.meta).foregroundStyle(open ? c.accent : c.tx2)
-                            .padding(.horizontal, theme.spacing.s4).padding(.vertical, theme.spacing.s4)
+                            .padding(.horizontal, theme.spacing.s4).padding(.vertical, theme.spacing.s4).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).pointerStyle(.link)
                     .popover(isPresented: $open, arrowEdge: .bottom) { editor { open = false } }

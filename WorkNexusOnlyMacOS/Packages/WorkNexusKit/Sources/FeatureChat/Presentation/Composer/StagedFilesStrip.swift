@@ -19,8 +19,8 @@ struct StagedFilesStrip: View {
                 Text(appString("chatStagedFilesHint", "Enter sends · Esc removes all"))
                     .font(theme.typography.caption).foregroundStyle(theme.colors.tx3)
                 Spacer(minLength: 0)
-                Button(action: onClear) { Text(appString("chatRemoveAttachment", "Remove")).font(theme.typography.caption) }
-                    .buttonStyle(.plain).foregroundStyle(theme.colors.tx2).pointerStyle(.link)
+                AppSmallButton(action: onClear) { Text(appString("chatRemoveAttachment", "Remove")).font(theme.typography.caption) }
+                    .foregroundStyle(theme.colors.tx2).pointerStyle(.link)
             }
         }
         .padding(EdgeInsets(top: theme.spacing.s10, leading: theme.spacing.s16, bottom: 0, trailing: theme.spacing.s16))
@@ -46,7 +46,7 @@ struct ComposerSendButton: View {
                         .background(theme.colors.accent, in: Circle())
                 }
             }
-            .frame(width: theme.sizes.control36, height: theme.sizes.control36)
+            .frame(width: theme.sizes.control36, height: theme.sizes.control36).contentShape(Circle())
             .animation(reduceMotion ? nil : .easeOut(duration: theme.motion.fast), value: sendLike)
         }
         .buttonStyle(.plain)
@@ -93,12 +93,12 @@ private struct StagedThumb: View {
                     Text(file.name).font(theme.typography.caption).foregroundStyle(theme.colors.tx2).lineLimit(1).padding(.horizontal, theme.spacing.s4)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            Button(action: onRemove) {
+            AppSmallButton(outset: theme.spacing.s4, action: onRemove) {
                 Image(systemName: "xmark").font(.system(size: theme.sizes.icon12, weight: .bold)).foregroundStyle(theme.colors.onScrim)
                     .frame(width: theme.sizes.icon20, height: theme.sizes.icon20)
                     .background(theme.colors.scrim.opacity(0.5), in: Circle())
             }
-            .buttonStyle(.plain).padding(theme.spacing.s4).help(appString("chatRemoveAttachment", "Remove"))
+            .padding(theme.spacing.s4).help(appString("chatRemoveAttachment", "Remove"))
         }
         .frame(width: side, height: side)
         .help(file.name)

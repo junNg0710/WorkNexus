@@ -54,8 +54,8 @@ private struct SavedFilterChip: View {
                      fill: applied ? c.sel : c.panel2, border: theme.showOutline ? c.line : nil, cornerRadius: (theme.sizes.control32 - theme.spacing.s6) / 2) {
             HStack(spacing: theme.spacing.s4) {
                 Text(preset.name).font(theme.typography.metaStrong).foregroundStyle(applied ? c.tx : c.tx2).lineLimit(1)
-                Button(action: onDelete) { Image(systemName: "xmark").font(.system(size: theme.sizes.icon12)).foregroundStyle(c.tx3) }
-                    .buttonStyle(.plain).help(appString("deleteSavedFilter", "Delete preset"))
+                AppSmallButton(action: onDelete) { Image(systemName: "xmark").font(.system(size: theme.sizes.icon12)).foregroundStyle(c.tx3) }
+                    .help(appString("deleteSavedFilter", "Delete preset"))
             }
             .padding(.leading, theme.spacing.s12).padding(.trailing, theme.spacing.s8)
         }

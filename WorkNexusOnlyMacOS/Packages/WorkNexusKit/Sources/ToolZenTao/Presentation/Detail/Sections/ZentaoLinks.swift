@@ -9,14 +9,14 @@ struct ZentaoFieldLink: View {
     @State private var hovered = false
     let label: String; var busy = false; let onTap: () -> Void
     var body: some View {
-        Button(action: onTap) {
+        AppSmallButton(outset: theme.spacing.s4, action: onTap) {
             HStack(spacing: theme.spacing.s4) {
                 Text(label).font(theme.typography.paragraph).foregroundStyle(theme.colors.accent).underline(hovered, color: theme.colors.accent)
                     .multilineTextAlignment(.trailing)
                 if busy { ProgressView().controlSize(.mini) }
             }
         }
-        .buttonStyle(.plain).onHover { hovered = $0 }.disabled(busy)
+        .onHover { hovered = $0 }.disabled(busy)
     }
 }
 

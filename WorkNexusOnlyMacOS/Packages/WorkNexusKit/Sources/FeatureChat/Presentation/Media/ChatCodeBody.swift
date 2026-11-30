@@ -24,12 +24,11 @@ struct ChatCodeBody: View {
                 Image(systemName: "chevron.left.forwardslash.chevron.right").font(.system(size: theme.sizes.icon12)).foregroundStyle(theme.colors.tx3)
                 Text(headerTitle).font(theme.typography.metaStrong).foregroundStyle(theme.colors.tx2).lineLimit(1)
                 Spacer(minLength: theme.spacing.s8)
-                Button(action: copy) {
+                AppSmallButton(action: copy) {
                     Label(copied ? appString("codeBlockCopied", "Copied") : appString("codeBlockCopy", "Copy code"),
                           systemImage: copied ? "checkmark" : "doc.on.doc").font(theme.typography.caption)
                         .foregroundStyle(copied ? theme.colors.green : theme.colors.tx2)
                 }
-                .buttonStyle(.plain)
             }
             .padding(.horizontal, theme.spacing.s10).padding(.vertical, theme.spacing.s6)
             .background(theme.colors.panel2)
@@ -42,7 +41,7 @@ struct ChatCodeBody: View {
                     Text(expanded ? appString("codeBlockCollapse", "Collapse")
                                   : appString("codeBlockShowAll", "Show all {count} lines").replacingOccurrences(of: "{count}", with: "\(lines.count)"))
                         .font(theme.typography.metaStrong).foregroundStyle(theme.colors.accent)
-                        .frame(maxWidth: .infinity).padding(.vertical, theme.spacing.s6)
+                        .frame(maxWidth: .infinity).padding(.vertical, theme.spacing.s6).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).background(theme.colors.panel2)
             }

@@ -31,7 +31,7 @@ public struct PinnedMessageBar: View {
                         }
                         .font(theme.typography.metaStrong).foregroundStyle(theme.colors.tx2)
                         .padding(.horizontal, theme.spacing.s10).padding(.vertical, theme.spacing.s4)
-                        .overlay(Capsule().stroke(theme.colors.line, lineWidth: theme.borders.hairline))
+                        .overlay(Capsule().stroke(theme.colors.line, lineWidth: theme.borders.hairline)).contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }

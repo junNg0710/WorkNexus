@@ -44,9 +44,9 @@ struct ZentaoBulkSummary: View {
                     .font(theme.typography.meta).foregroundStyle(theme.colors.amber)
             }
             if !plan.skipped.isEmpty {
-                Button(showSkipped ? appString("leaderBulkHideSkipped", "Hide the skipped tickets")
+                AppSmallButton(showSkipped ? appString("leaderBulkHideSkipped", "Hide the skipped tickets")
                                    : appString("leaderBulkShowSkipped", "Show the skipped tickets")) { showSkipped.toggle() }
-                    .buttonStyle(.plain).font(theme.typography.metaStrong).foregroundStyle(theme.colors.accent).pointerStyle(.link)
+                    .font(theme.typography.metaStrong).foregroundStyle(theme.colors.accent).pointerStyle(.link)
                 if showSkipped {
                     ForEach(plan.skipped, id: \.ticket.id) { s in
                         Text(verbatim: "#\(s.ticket.externalKey) \(s.ticket.title) · \(Self.reason(s.reason))")

@@ -37,11 +37,11 @@ struct NotificationBodyView: View {
             if !links.isEmpty {
                 FlowLayout(spacing: theme.spacing.s8) {
                     ForEach(Array(links.enumerated()), id: \.offset) { i, link in
-                        Button { ctx.openLink(link.url) } label: {
+                        AppSmallButton(outset: theme.spacing.s4, action: { ctx.openLink(link.url) }) {
                             Label(link.label, systemImage: i == 0 && n.url != nil && ticketUrl == nil ? "arrow.right.circle" : "arrow.up.right.square")
                                 .font(theme.typography.metaStrong).foregroundStyle(ink.link.color)
                         }
-                        .buttonStyle(.plain).pointerStyle(.link)
+                        .pointerStyle(.link)
                     }
                 }
                 .padding(.top, theme.spacing.s8)

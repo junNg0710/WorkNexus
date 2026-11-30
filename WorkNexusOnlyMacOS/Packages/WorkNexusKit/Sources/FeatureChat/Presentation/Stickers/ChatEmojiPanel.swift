@@ -108,7 +108,7 @@ private struct TabButton: View {
         Button(action: action) {
             Text(title).font(theme.typography.label).foregroundStyle(selected ? theme.colors.accent : theme.colors.tx2)
                 .padding(.horizontal, theme.spacing.s12).padding(.vertical, theme.spacing.s6)
-                .background(selected ? theme.colors.sel : .clear, in: RoundedRectangle(cornerRadius: theme.radii.md))
+                .background(selected ? theme.colors.sel : .clear, in: RoundedRectangle(cornerRadius: theme.radii.md)).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

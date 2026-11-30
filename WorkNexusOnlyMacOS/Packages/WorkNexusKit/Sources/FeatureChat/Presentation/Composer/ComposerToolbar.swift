@@ -116,6 +116,7 @@ private struct FormatButton: View {
                 .foregroundStyle(selected ? theme.colors.accent : theme.colors.tx2)
                 .frame(width: theme.sizes.control32, height: theme.sizes.control32 - theme.spacing.s4)
                 .background(selected ? theme.colors.sel : hovering ? theme.colors.panel2 : .clear, in: RoundedRectangle(cornerRadius: theme.radii.sm))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain).onHover { hovering = $0 }.help(help)
     }

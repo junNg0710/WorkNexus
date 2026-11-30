@@ -46,7 +46,7 @@ public struct FeatureTabStrip: View {
                         .padding(.horizontal, theme.spacing.s10).frame(height: theme.sizes.control32)
                         .foregroundStyle(s.id == selected ? theme.colors.accent : theme.colors.tx2)
                         .background(s.id == selected ? theme.colors.sel : .clear, in: RoundedRectangle(cornerRadius: theme.radii.md))
-                        .opacity(s.available ? 1 : 0.5)
+                        .opacity(s.available ? 1 : 0.5).contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }
             }

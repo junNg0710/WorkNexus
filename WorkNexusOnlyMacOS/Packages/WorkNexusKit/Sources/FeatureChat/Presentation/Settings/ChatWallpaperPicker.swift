@@ -103,7 +103,7 @@ struct ChatWallpaperTile<Preview: View>: View {
                 .clipShape(RoundedRectangle(cornerRadius: inner))
                 .padding(gap)
                 .overlay(RoundedRectangle(cornerRadius: theme.radii.md).stroke(selected ? theme.colors.accent : theme.colors.line, lineWidth: width))
-                .frame(width: side, height: side)
+                .frame(width: side, height: side).contentShape(Rectangle())
         }
         .buttonStyle(.plain).help(label ?? "")
     }

@@ -53,15 +53,14 @@ struct TaskNextActionSelector: View {
     var body: some View {
         HStack(spacing: theme.spacing.s16) {
             ForEach(TaskAfterSave.allCases, id: \.self) { option in
-                Button { onChanged(option) } label: {
+                AppSmallButton(outset: theme.spacing.s4, action: { onChanged(option) }) {
                     HStack(spacing: theme.spacing.s6) {
                         Circle().stroke(action == option ? theme.colors.accent : theme.colors.line2, lineWidth: action == option ? theme.borders.heavy + 2 : theme.borders.medium)
                             .frame(width: theme.sizes.icon16, height: theme.sizes.icon16)
                         Text(label(option)).font(theme.typography.paragraph).foregroundStyle(action == option ? theme.colors.tx : theme.colors.tx2)
                     }
-                    .padding(theme.spacing.s2).contentShape(Rectangle())
+                    .padding(theme.spacing.s2)
                 }
-                .buttonStyle(.plain)
             }
             Spacer(minLength: 0)
         }

@@ -143,7 +143,7 @@ public struct AppSwatchButton: View {
                 }
                 .padding(theme.borders.medium + theme.borders.hairline)
                 .overlay(Circle().stroke(selected ? theme.colors.tx : (hovered ? theme.colors.line2 : .clear), lineWidth: theme.borders.thick))
-                .frame(width: size, height: size)
+                .frame(width: size, height: size).contentShape(Circle())
             }
             .buttonStyle(.plain)
         }

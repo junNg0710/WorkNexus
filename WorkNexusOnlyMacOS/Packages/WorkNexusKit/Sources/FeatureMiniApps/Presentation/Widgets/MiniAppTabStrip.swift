@@ -131,13 +131,13 @@ struct MiniAppStripButton: View {
     let onTap: () -> Void
 
     var body: some View {
-        Button(action: onTap) {
+        AppSmallButton(outset: theme.spacing.s4, action: onTap) {
             Image(systemName: symbol).font(.system(size: theme.sizes.icon12, weight: .semibold))
                 .foregroundStyle(hovering ? theme.colors.tx : theme.colors.tx2)
                 .frame(width: size, height: size)
                 .background(hovering ? theme.colors.tx.opacity(0.1) : .clear, in: Circle())
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain).onHover { hovering = $0 }.help(help)
+        .onHover { hovering = $0 }.help(help)
     }
 }

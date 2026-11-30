@@ -65,8 +65,7 @@ public struct ContextualSearchField: View {
                     .padding(.horizontal, theme.spacing.s4)
                     .background(c.panel2, in: RoundedRectangle(cornerRadius: theme.radii.xs))
             } else {
-                Button { text = "" } label: { Image(systemName: "xmark").font(.system(size: theme.sizes.icon12)).foregroundStyle(c.tx3) }
-                    .buttonStyle(.plain)
+                AppSmallButton(outset: theme.spacing.s8, action: { text = "" }) { Image(systemName: "xmark").font(.system(size: theme.sizes.icon12)).foregroundStyle(c.tx3) }
             }
         }
         .help(appString("tipSearch", "Quick search of the tickets already loaded (⌘K). Type an id such as #123 and press Return to look it up on the server"))

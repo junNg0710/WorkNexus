@@ -23,13 +23,13 @@ struct MessageFooterView: View {
         case .sent:
             HStack(spacing: 0) {
                 if let replies {
-                    Button(action: onOpenReplies) {
+                    AppSmallButton(outset: theme.spacing.s4, action: onOpenReplies) {
                         HStack(spacing: theme.spacing.s2) {
                             Image(systemName: "arrowshape.turn.up.left").font(.system(size: size))
                             Text(verbatim: "\(replies)").font(font)
                         }
                     }
-                    .buttonStyle(.plain).help(L.replies(replies)).pointerStyle(.link)
+                    .help(L.replies(replies)).pointerStyle(.link)
                     Spacer().frame(width: theme.spacing.s8)
                 }
                 Text(ChatTextLabels.clock(message.sentAt)).font(font)
@@ -42,10 +42,10 @@ struct MessageFooterView: View {
         case .pending:
             Text(isUploading ? L.uploading : L.sending).font(font).foregroundStyle(ink.meta.color)
         case .failed:
-            Button { retry() } label: {
+            AppSmallButton(outset: theme.spacing.s4, action: { retry() }) {
                 Text(L.sendFailed).font(font.weight(.medium)).foregroundStyle(theme.colors.red)
             }
-            .buttonStyle(.plain).pointerStyle(.link)
+            .pointerStyle(.link)
         }
     }
 

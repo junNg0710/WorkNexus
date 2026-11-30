@@ -23,6 +23,7 @@ public struct NotificationsBellButton: View {
                 .foregroundStyle(selected ? theme.colors.accent : theme.colors.tx2)
                 .background(selected ? theme.colors.sel : (hovering ? theme.colors.panel2 : .clear), in: RoundedRectangle(cornerRadius: theme.radii.lg))
                 .overlay(alignment: .topTrailing) { AppCountBadge(model.unreadCount).offset(x: -theme.spacing.s6, y: theme.spacing.s4) }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain).onHover { hovering = $0 }
             .help(NotificationStrings.title)

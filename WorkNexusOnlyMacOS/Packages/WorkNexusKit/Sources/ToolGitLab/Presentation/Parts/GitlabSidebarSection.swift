@@ -33,7 +33,7 @@ struct GitlabSidebarSection<Content: View>: View {
                             else if let trailingIcon { Image(systemName: trailingIcon).font(.system(size: theme.sizes.icon14)) }
                         }
                         .foregroundStyle(open ? c.accent : c.tx2)
-                        .padding(.horizontal, theme.spacing.s4).padding(.vertical, theme.spacing.s4)
+                        .padding(.horizontal, theme.spacing.s4).padding(.vertical, theme.spacing.s4).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).pointerStyle(.link).help(actionTooltip ?? action ?? title)
                     .popover(isPresented: $open, arrowEdge: .bottom) { editor { open = false } }

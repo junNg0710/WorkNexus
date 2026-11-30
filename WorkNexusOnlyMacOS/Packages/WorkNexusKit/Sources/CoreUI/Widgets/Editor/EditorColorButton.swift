@@ -97,7 +97,7 @@ private struct EditorSwatch: View {
                     .overlay(RoundedRectangle(cornerRadius: theme.radii.sm)
                         .stroke(selected ? theme.colors.tx : (hovered ? theme.colors.line2 : theme.colors.line),
                                 lineWidth: selected || hovered ? theme.borders.thick : theme.borders.hairline))
-                    .frame(width: size, height: size)
+                    .frame(width: size, height: size).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }

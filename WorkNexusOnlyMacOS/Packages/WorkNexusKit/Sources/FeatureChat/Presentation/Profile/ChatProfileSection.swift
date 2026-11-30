@@ -105,7 +105,7 @@ struct ChatProfileExpandable<Row: View>: View {
         let visible = expanded ? count : min(count, shown)
         ForEach(0..<visible, id: \.self) { row($0) }
         if count > shown {
-            Button { withAnimation(.easeOut(duration: theme.motion.base)) { expanded.toggle() } } label: {
+            AppSmallButton(action: { withAnimation(.easeOut(duration: theme.motion.base)) { expanded.toggle() } }) {
                 HStack(spacing: theme.spacing.s4) {
                     Text(expanded ? shellString("chatProfileShowLess", "Show less")
                                   : shellString("chatProfileMore", "+{count} more", ["count": "\(count - shown)"]))
@@ -113,7 +113,7 @@ struct ChatProfileExpandable<Row: View>: View {
                 }
                 .font(theme.typography.metaStrong).foregroundStyle(theme.colors.accent)
             }
-            .buttonStyle(.plain).pointerStyle(.link).padding(.top, theme.spacing.s4)
+            .pointerStyle(.link).padding(.top, theme.spacing.s4)
         }
     }
 }

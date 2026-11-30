@@ -22,7 +22,7 @@ struct MessageListHeaderView: View {
             Text(L.beginning).font(theme.typography.caption).foregroundStyle(theme.colors.tx3)
                 .frame(maxWidth: .infinity).padding(.bottom, theme.spacing.s12)
         } else {
-            Button(L.loadOlder, action: onLoadOlder).buttonStyle(.plain).font(theme.typography.metaStrong)
+            AppSmallButton(L.loadOlder, action: onLoadOlder).font(theme.typography.metaStrong)
                 .foregroundStyle(theme.colors.tx2).frame(maxWidth: .infinity).padding(.bottom, theme.spacing.s12)
         }
     }

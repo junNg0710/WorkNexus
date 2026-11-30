@@ -124,6 +124,7 @@ private struct SuggestedSticker: View {
                 .frame(width: side, height: side)
                 .padding(theme.spacing.s2)
                 .background(hovering ? theme.colors.panel2 : .clear, in: RoundedRectangle(cornerRadius: theme.radii.md))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain).onHover { hovering = $0 }.help(sticker.emoji)
     }

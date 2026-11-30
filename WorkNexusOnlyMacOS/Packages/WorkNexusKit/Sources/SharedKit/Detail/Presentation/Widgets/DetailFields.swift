@@ -83,7 +83,7 @@ public struct EmptyFieldsToggle: View {
         Button(action: onTap) {
             Text(expanded ? appString("hideEmptyFields", "Hide empty fields") : appFormat("showEmptyFields", "Show %1$@ empty fields", "\(count)"))
                 .font(theme.typography.caption).foregroundStyle(theme.colors.accent).underline(hovered, color: theme.colors.accent)
-                .padding(.vertical, theme.spacing.s6)
+                .padding(.vertical, theme.spacing.s6).contentShape(Rectangle())
         }
         .buttonStyle(.plain).onHover { hovered = $0 }
         .frame(maxWidth: .infinity, alignment: .leading)

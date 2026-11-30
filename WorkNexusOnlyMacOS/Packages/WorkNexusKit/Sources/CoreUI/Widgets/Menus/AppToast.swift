@@ -91,7 +91,7 @@ struct AppToastCard: View {
             Image(systemName: glyph).font(.system(size: theme.sizes.icon16)).foregroundStyle(tint)
             Text(toast.message).font(theme.typography.body).foregroundStyle(c.tx).fixedSize(horizontal: false, vertical: true)
             if let label = toast.actionLabel {
-                Button(label, action: onAction).buttonStyle(.plain).font(theme.typography.bodyStrong).foregroundStyle(c.accent)
+                AppSmallButton(label, action: onAction).font(theme.typography.bodyStrong).foregroundStyle(c.accent)
                     .pointerStyle(.link)
             }
             if flagged { Image(systemName: "xmark").font(.system(size: theme.sizes.icon12)).foregroundStyle(c.tx2) }

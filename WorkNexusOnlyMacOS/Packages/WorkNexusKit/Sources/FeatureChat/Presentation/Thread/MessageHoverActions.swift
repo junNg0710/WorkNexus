@@ -178,12 +178,12 @@ struct RoundActionButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        AppSmallButton(outset: theme.spacing.s2, action: action) {
             Image(systemName: icon).font(.system(size: theme.sizes.icon14)).foregroundStyle(theme.colors.tx2)
                 .frame(width: 28, height: 28).background(theme.colors.panel, in: Circle())
                 .overlay(Circle().stroke(theme.colors.line, lineWidth: theme.borders.hairline))
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain).help(help).pointerStyle(.link)
+        .help(help).pointerStyle(.link)
     }
 }

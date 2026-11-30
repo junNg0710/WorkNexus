@@ -40,10 +40,9 @@ struct ChatMessageCard<Trailing: View>: View {
                     ]))
                     if let onViewOriginal {
                         Text(verbatim: "|")
-                        Button(action: onViewOriginal) {
+                        AppSmallButton(outset: theme.spacing.s4, action: onViewOriginal) {
                             Text(shellString("chatViewOriginal", "View original message")).foregroundStyle(theme.colors.accent).font(theme.typography.metaStrong)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .font(theme.typography.meta).foregroundStyle(theme.colors.tx3)

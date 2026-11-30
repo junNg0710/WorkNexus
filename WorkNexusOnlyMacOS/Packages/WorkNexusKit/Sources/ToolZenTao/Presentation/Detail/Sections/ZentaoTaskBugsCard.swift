@@ -89,7 +89,7 @@ private struct ZentaoLoadFailedLine: View {
     var body: some View {
         HStack(spacing: theme.spacing.s6) {
             Text(appString("relatedBugsLoadFailed", "Couldn't load the related bugs from ZenTao.")).font(theme.typography.caption).foregroundStyle(theme.colors.tx3)
-            Button(appString("retry", "Retry"), action: onRetry).buttonStyle(.plain).font(theme.typography.caption).foregroundStyle(theme.colors.accent)
+            AppSmallButton(appString("retry", "Retry"), action: onRetry).font(theme.typography.caption).foregroundStyle(theme.colors.accent)
         }
         .padding(.vertical, theme.spacing.s6)
     }

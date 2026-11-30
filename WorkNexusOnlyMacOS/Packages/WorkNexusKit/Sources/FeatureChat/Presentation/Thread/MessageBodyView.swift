@@ -67,10 +67,10 @@ private struct RetractedBody: View {
         if let kept = ctx.state.retracted[message.gid] {
             HStack(spacing: theme.spacing.s8) {
                 note
-                Button(L.editAgain) {
+                AppSmallButton(L.editAgain, outset: theme.spacing.s4) {
                     ctx.state.editAgain(message.gid, quoted: kept.replyToId.flatMap { ctx.model.shownMessage(serverId: $0) })
                 }
-                .buttonStyle(.plain).font(theme.typography.body).foregroundStyle(ink.link.color).pointerStyle(.link)
+                .font(theme.typography.body).foregroundStyle(ink.link.color).pointerStyle(.link)
             }
         } else {
             note

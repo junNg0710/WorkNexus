@@ -30,9 +30,9 @@ public struct AppSearchField: View {
                 .onKeyPress(.upArrow) { onMove.map { $0(-1); return .handled } ?? .ignored }
                 .onKeyPress(.downArrow) { onMove.map { $0(1); return .handled } ?? .ignored }
             if !text.isEmpty {
-                Button { text = "" } label: {
+                AppSmallButton(action: { text = "" }) {
                     Image(systemName: "xmark.circle.fill").font(.system(size: theme.sizes.icon14)).foregroundStyle(theme.colors.tx3)
-                }.buttonStyle(.plain)
+                }
             }
         }
         .padding(.horizontal, theme.spacing.s10)

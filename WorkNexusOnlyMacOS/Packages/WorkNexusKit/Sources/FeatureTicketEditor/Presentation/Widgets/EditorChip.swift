@@ -13,10 +13,9 @@ struct EditorChip: View {
         HStack(spacing: theme.spacing.s4) {
             if let systemImage { Image(systemName: systemImage).font(.system(size: theme.sizes.icon12)).foregroundStyle(theme.colors.tx3) }
             Text(label).font(theme.typography.meta).foregroundStyle(theme.colors.tx).lineLimit(1)
-            Button(action: onRemove) {
+            AppSmallButton(outset: theme.spacing.s8, action: onRemove) {
                 Image(systemName: "xmark").font(.system(size: theme.sizes.icon12 - 3, weight: .bold)).foregroundStyle(theme.colors.tx3)
             }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, theme.spacing.s8).padding(.vertical, theme.spacing.s4)
         .background(theme.colors.card, in: RoundedRectangle(cornerRadius: theme.radii.sm))

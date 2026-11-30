@@ -36,14 +36,14 @@ struct CollapsibleBlock<Content: View>: View {
                     }
                 }
             if overflows {
-                Button { withAnimation(.easeOut(duration: theme.motion.base)) { expanded.toggle() } } label: {
+                AppSmallButton(action: { withAnimation(.easeOut(duration: theme.motion.base)) { expanded.toggle() } }) {
                     HStack(spacing: theme.spacing.s4) {
                         Text(expanded ? appString("detailShowLess", "Show less") : appString("detailShowMore", "Show more"))
                         Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.system(size: theme.sizes.icon12))
                     }
                     .font(theme.typography.metaStrong).foregroundStyle(theme.colors.accent)
                 }
-                .buttonStyle(.plain).pointerStyle(.link)
+                .pointerStyle(.link)
             }
         }
     }

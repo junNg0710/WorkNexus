@@ -92,7 +92,7 @@ struct ReactionPickerPopover: View {
             } else {
                 HStack(spacing: theme.spacing.s2) {
                     ForEach(kQuickReactions, id: \.self) { EmojiPickButton(emoji: $0, selected: selected.contains($0), onPick: onPick) }
-                    Button { all = true } label: { Image(systemName: "plus").frame(width: 32, height: 32) }
+                    Button { all = true } label: { Image(systemName: "plus").frame(width: 32, height: 32).contentShape(Rectangle()) }
                         .buttonStyle(.plain).help(L.reactMore).foregroundStyle(theme.colors.tx2)
                 }
             }
@@ -112,6 +112,7 @@ private struct EmojiPickButton: View {
             Text(emoji).font(theme.typography.titleSm).frame(width: 36, height: 36)
                 .background(selected ? theme.colors.sel : .clear, in: RoundedRectangle(cornerRadius: theme.radii.md))
                 .overlay { if selected { RoundedRectangle(cornerRadius: theme.radii.md).stroke(theme.colors.selLine) } }
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain).pointerStyle(.link)
     }

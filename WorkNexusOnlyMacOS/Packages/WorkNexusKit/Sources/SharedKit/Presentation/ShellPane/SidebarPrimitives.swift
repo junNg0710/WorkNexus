@@ -20,11 +20,11 @@ public struct SidebarPinButton: View {
     let pinned: Bool; let tooltip: String; let onTap: () -> Void
     public init(pinned: Bool, tooltip: String, onTap: @escaping () -> Void) { self.pinned = pinned; self.tooltip = tooltip; self.onTap = onTap }
     public var body: some View {
-        Button(action: onTap) {
+        AppSmallButton(outset: theme.spacing.s4, action: onTap) {
             Image(systemName: pinned ? "pin.fill" : "pin").font(.system(size: theme.sizes.icon12)).foregroundStyle(pinned ? theme.colors.accent : theme.colors.tx3)
                 .frame(width: theme.sizes.icon20, height: theme.sizes.icon20)
         }
-        .buttonStyle(.plain).help(tooltip)
+        .help(tooltip)
     }
 }
 

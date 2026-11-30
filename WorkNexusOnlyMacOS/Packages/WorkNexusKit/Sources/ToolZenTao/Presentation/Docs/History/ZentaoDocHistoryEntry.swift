@@ -29,13 +29,12 @@ struct ZentaoDocHistoryEntry: View {
             }
             .padding(.bottom, theme.spacing.s12)
             if !entry.changes.isEmpty {
-                Button { open.toggle() } label: {
+                AppSmallButton(outset: theme.spacing.s4, action: { open.toggle() }) {
                     Image(systemName: open ? "minus" : "plus").font(.system(size: theme.sizes.icon12)).foregroundStyle(c.tx2)
                         .frame(width: dot, height: dot)
                         .overlay(RoundedRectangle(cornerRadius: theme.radii.sm).stroke(c.line, lineWidth: theme.borders.hairline))
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
                 .help(open ? appString("docsHideChanges", "Hide what changed") : appString("docsShowChanges", "Show what changed"))
             }
         }

@@ -48,7 +48,7 @@ private struct SubtaskToggle: View {
     let expanded: Bool; let onTap: () -> Void
 
     var body: some View {
-        Button(action: onTap) {
+        AppSmallButton(action: onTap) {
             Image(systemName: expanded ? "chevron.down" : "chevron.right")
                 .font(.system(size: theme.sizes.icon12)).foregroundStyle(hovering ? theme.colors.tx : theme.colors.tx3)
                 .frame(width: theme.sizes.icon12, height: theme.sizes.icon12)
@@ -56,7 +56,7 @@ private struct SubtaskToggle: View {
                 .background(hovering ? theme.colors.tx.opacity(0.08) : .clear, in: Circle())
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain).onHover { hovering = $0 }
+        .onHover { hovering = $0 }
         .help(expanded ? appString("subtaskCollapse", "Hide subtasks") : appString("subtaskExpand", "Show subtasks"))
         .accessibilityLabel(expanded ? appString("subtaskCollapse", "Hide subtasks") : appString("subtaskExpand", "Show subtasks"))
     }
