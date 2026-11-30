@@ -64,6 +64,30 @@ final class ZenTaoTeamTests: XCTestCase {
         XCTAssertEqual(Set(tickets.stored.map(\.externalKey)), ["1", "2"])
     }
 
+    /// A board's read of a person's tasks must not empty a parent task's page: the list names no subtasks.
+    func testAPersonsTaskListLeavesTheSubtasksATasksPageWrote() async throws {
+        let server = StubServer { req in
+            .tokenOr(req) {
+                if req.path.hasSuffix("/api.php/v1/users") { return .json(self.users) }
+                guard req.path.contains("user-task-7-assignedTo") else { return .json([:]) }
+                return .json(wrapped(["tasks": [self.task(1, execution: 11)], "pager": ["recTotal": 1] as JSON]))
+            }
+        }
+        let tickets = Memory()
+        let fixed = Fixed(adapter: makeAdapter(server), accounts: [account])
+        let subtasks = [TicketSubtask(id: "2", title: "Flow 1", status: .todo, assignee: "Sang Chau")]
+        tickets.stored = [Ticket(id: zenTaoTicketId(accountId: "zt", type: "task", id: "1"), accountId: "zt", projectId: "zt:Task",
+                                 providerType: .zentao, externalKey: "1", title: "Task 1", body: "", priority: .medium, status: .todo,
+                                 providerStatus: "doing", sourceHash: "h",
+                                 providerEntity: .zentaoTask(ZenTaoTaskEntity(subtasks: subtasks, execution: "11", isParent: true)))]
+        let service = ZenTaoTicketServiceImpl(accounts: fixed, adapters: fixed, tickets: tickets)
+        _ = try await service.syncAssignedWork(accountId: "zt", login: "thanh", bugs: false, cap: 500, cancel: nil).get()
+        XCTAssertEqual(tickets.stored.count, 2, "the list's ticket was written")
+        guard case .zentaoTask(let written)? = tickets.stored.last?.providerEntity else { return XCTFail("not a task") }
+        XCTAssertEqual(written.subtasks, subtasks)
+        XCTAssertTrue(written.isParent)
+    }
+
     func testTheSignedInUserIsFoundFromTheirOwnProfile() async throws {
         let server = StubServer { req in
             .tokenOr(req) {

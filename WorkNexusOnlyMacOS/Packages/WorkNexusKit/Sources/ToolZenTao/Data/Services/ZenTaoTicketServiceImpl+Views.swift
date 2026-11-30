@@ -62,8 +62,19 @@ extension ZenTaoTicketServiceImpl {
 
     private func store(_ res: Outcome<ViewPage>) async -> Outcome<ViewPage> {
         // Its time is written by the store itself ("db: write N tickets").
-        if case .success(let page) = res { _ = await tickets.upsertTickets(page.tickets) }
+        if case .success(let page) = res { _ = await tickets.upsertTickets(await keepingDetail(page.tickets)) }
         return res
+    }
+
+    /// A page's tasks with what only a task's own page tells (its subtasks, names) kept from the stored rows: written
+    /// as the list gives them, a task open in the detail panel lost its subtasks at the board's next read.
+    private func keepingDetail(_ listed: [Ticket]) async -> [Ticket] {
+        var out: [Ticket] = []
+        for t in listed {
+            guard case .zentaoTask? = t.providerEntity, case .success(let stored?) = await tickets.ticket(id: t.id) else { out.append(t); continue }
+            out.append(t.keepingDetail(of: stored))
+        }
+        return out
     }
 
     /// A list page read from the server slower than this is written to the performance log.

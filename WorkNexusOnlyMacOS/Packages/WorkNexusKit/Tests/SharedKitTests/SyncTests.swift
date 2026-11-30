@@ -62,6 +62,18 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(r.store.tickets["1"]?.labels, ["bug", "zentao-product:10"])
     }
 
+    func testListSyncKeepsTheSubtasksATasksPageWrote() async {
+        let r = Rig(account: account)
+        let subtasks = [TicketSubtask(id: "9", title: "Child", status: .todo)]
+        var stored = ticket("1"); stored.providerEntity = .zentaoTask(ZenTaoTaskEntity(subtasks: subtasks, isParent: true))
+        var listed = ticket("1", title: "Changed"); listed.providerEntity = .zentaoTask(ZenTaoTaskEntity())
+        r.store.tickets["1"] = stored
+        r.adapter.assigned = [listed]
+        _ = await r.coordinator.sync(accountId: "zt1")
+        XCTAssertEqual(r.store.tickets["1"]?.title, "Changed")
+        XCTAssertEqual(r.store.tickets["1"]?.providerEntity, .zentaoTask(ZenTaoTaskEntity(subtasks: subtasks, isParent: true)))
+    }
+
     func testConcurrentSyncsOfOneAccountShareOneFetch() async {
         let r = Rig(account: account)
         r.adapter.assigned = [ticket("1")]

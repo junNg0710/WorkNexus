@@ -33,7 +33,8 @@ public struct TicketStore: Sendable {
         let prior = await stored(fetched.map(\.id))
         var changed: [Ticket] = []
         for t in fetched {
-            var merged = t
+            // What only the ticket's own page tells (a parent task's subtasks) is kept too.
+            var merged = t.keepingDetail(of: prior[t.id])
             if let s = prior[t.id] { merged.labels = mergeDetailLabels(t.labels, s.labels) }
             if prior[t.id] != StoredForm.ticket(merged) { changed.append(merged) }
         }
