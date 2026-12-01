@@ -8,6 +8,8 @@ import SwiftUI
 struct MiniAppPopupView: View {
     @Environment(\.appTheme) private var theme
     let popup: MiniAppPopupWindow
+    /// The page that opened it is on screen (`HostedWebView`).
+    var shown = true
     let onClose: () -> Void
 
     var body: some View {
@@ -24,7 +26,7 @@ struct MiniAppPopupView: View {
             }
             .padding(.horizontal, theme.spacing.s8).frame(height: theme.sizes.control36).background(theme.colors.panel)
             Divider().overlay(theme.colors.line)
-            HostedWebView(web: popup.web)
+            HostedWebView(web: popup.web, shown: shown)
         }
         .frame(width: 520, height: 720)
         .background(theme.colors.card, in: RoundedRectangle(cornerRadius: theme.radii.lg))

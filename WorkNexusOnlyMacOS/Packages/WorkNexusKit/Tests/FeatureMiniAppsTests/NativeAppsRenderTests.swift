@@ -3,6 +3,7 @@ import CoreDomain
 import CorePersistence
 import CoreUI
 import SwiftUI
+import WebKit
 import XCTest
 @testable import FeatureMiniApps
 
@@ -151,5 +152,37 @@ final class MiniAppPageVisibilityTests: XCTestCase {
         XCTAssertTrue(view.isHidden)
         MiniAppWebView.show(true, view)
         XCTAssertFalse(view.isHidden)
+    }
+
+    /// A page kept behind the chat let the chat take files dragged onto it: hidden, its web view swallowed every drag over
+    /// the room it covers. Asks AppKit where a drag of files would land, as it does while one moves over the window.
+    func testAPageKeptBehindLeavesADragToWhatIsUnderIt() throws {
+        let window = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: 300, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 300))
+        window.contentView = root
+        let under = NSView(frame: root.bounds)
+        under.registerForDraggedTypes([.fileURL])
+        root.addSubview(under)
+        let holder = WebViewHolder(frame: root.bounds)
+        let web = WKWebView(frame: .zero)
+        holder.hold(web)
+        root.addSubview(holder)
+        XCTAssertEqual(web.frame, holder.bounds)
+
+        let sel = NSSelectorFromString("_hitTest:dragTypes:")
+        guard root.responds(to: sel) else { throw XCTSkip("AppKit no longer has _hitTest:dragTypes:") }
+        typealias HitTest = @convention(c) (AnyObject, Selector, UnsafeMutablePointer<NSPoint>, NSSet) -> AnyObject?
+        let hitTest = unsafeBitCast(class_getMethodImplementation(NSView.self, sel), to: HitTest.self)
+        func dropTarget() -> NSView? {
+            var point = NSPoint(x: 150, y: 150)
+            return hitTest(root, sel, &point, NSSet(array: ["public.data", "public.item", NSPasteboard.PasteboardType.fileURL.rawValue])) as? NSView
+        }
+
+        XCTAssertTrue(dropTarget() === web, "a page on screen takes what is dropped on it")
+        MiniAppWebView.show(false, holder)
+        XCTAssertTrue(dropTarget() === under, "a page kept behind takes no drag")
+        XCTAssertTrue(web.isHiddenOrHasHiddenAncestor, "the page still knows it is not on screen")
+        MiniAppWebView.show(true, holder)
+        XCTAssertTrue(dropTarget() === web)
     }
 }

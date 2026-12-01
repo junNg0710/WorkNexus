@@ -21,7 +21,7 @@ struct MiniAppTabPage: View {
             if let error = tab.loadError { MiniAppLoadErrorView(message: error) { tab.reload() } }
             if let popup = tab.popups.last {
                 theme.colors.scrim.opacity(0.35).onTapGesture {}
-                MiniAppPopupView(popup: popup) { tab.remove(popup) }.padding(theme.spacing.s24).frame(maxHeight: .infinity)
+                MiniAppPopupView(popup: popup, shown: shown) { tab.remove(popup) }.padding(theme.spacing.s24).frame(maxHeight: .infinity)
             }
         }
         .onChange(of: tab.certificateError?.origin) { _, _ in askToTrust() }
