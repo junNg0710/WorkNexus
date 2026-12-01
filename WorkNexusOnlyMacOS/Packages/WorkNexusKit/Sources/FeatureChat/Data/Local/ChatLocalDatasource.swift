@@ -148,6 +148,8 @@ final class ChatLocalDatasource: @unchecked Sendable {
     func setPinned(_ accountId: String, _ gid: String, json: String) async throws { try await setConversation(accountId, gid, "pinnedJson", json) }
     func setStarred(_ accountId: String, _ gid: String, starred: Bool) async throws { try await setConversation(accountId, gid, "starred", starred) }
     func setMuted(_ accountId: String, _ gid: String, muted: Bool) async throws { try await setConversation(accountId, gid, "muted", muted) }
+    /// Takes a chat off the recent list until a new message comes in (or puts it back).
+    func setHidden(_ accountId: String, _ gid: String, hidden: Bool) async throws { try await setConversation(accountId, gid, "hidden", hidden) }
     func setChatName(_ accountId: String, _ gid: String, _ name: String) async throws { try await setConversation(accountId, gid, "name", name) }
     /// Archives a chat (or a dismissed group), taking it off the chat list.
     func setArchived(_ accountId: String, _ gid: String, archived: Bool) async throws { try await setConversation(accountId, gid, "archived", archived) }

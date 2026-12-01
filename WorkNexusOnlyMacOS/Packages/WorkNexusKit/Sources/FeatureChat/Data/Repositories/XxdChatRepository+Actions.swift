@@ -192,6 +192,15 @@ extension XxdChatRepository {
         return result
     }
 
+    public func setChatHidden(accountId: String, chatGid: String, hidden: Bool) async -> Outcome<Void> {
+        guard let session = session(accountId) else { return .failure(.network("Chat is offline")) }
+        // Off the list at once; the server's reply (`{gid, hide}`) confirms it, or the change is undone.
+        try? await local.setHidden(accountId, chatGid, hidden: hidden)
+        let result = await requestAndStore(accountId, session, XxdRequest("chatHide", params: [.string(chatGid), .bool(hidden)]))
+        if case .failure = result { try? await local.setHidden(accountId, chatGid, hidden: !hidden) }
+        return result
+    }
+
     public func setChatMuted(accountId: String, chatGid: String, muted: Bool) async -> Outcome<Void> {
         do { try await local.setMuted(accountId, chatGid, muted: muted); return .success(()) }
         catch { return .failure(.storage("Could not save: \(error.localizedDescription)")) }

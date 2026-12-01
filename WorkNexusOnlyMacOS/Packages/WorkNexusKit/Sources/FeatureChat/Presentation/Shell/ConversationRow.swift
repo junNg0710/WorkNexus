@@ -45,23 +45,3 @@ struct ConversationRow: View {
         return last.isMine ? shellString("chatYou", "You") : ChatShellLabels.userName(model.users, last.senderId)
     }
 }
-
-/// The right-click menu of a chat in the list: pin, mute, file under a category.
-private struct ConversationRowMenu: View {
-    let model: ChatShellModel
-    let chat: ChatConversation
-
-    var body: some View {
-        Button { model.setStarred(chat, !chat.starred) } label: {
-            Label(chat.starred ? shellString("chatUnpinChat", "Unpin chat") : shellString("chatPinChat", "Pin chat"),
-                  systemImage: chat.starred ? "pin.slash" : "pin")
-        }
-        Button { model.setMuted(chat, !chat.muted) } label: {
-            Label(chat.muted ? shellString("chatUnmuteChat", "Unmute chat") : shellString("chatMuteChat", "Mute chat"),
-                  systemImage: chat.muted ? "bell" : "bell.slash")
-        }
-        Button { model.groupDialog = .category(chat) } label: {
-            Label(shellString("chatSetCategory", "Category…"), systemImage: "folder.badge.plus")
-        }
-    }
-}

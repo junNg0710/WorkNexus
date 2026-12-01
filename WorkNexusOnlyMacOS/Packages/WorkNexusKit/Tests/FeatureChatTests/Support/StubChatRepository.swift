@@ -80,6 +80,7 @@ class StubChatRepository: ChatRepository, @unchecked Sendable {
     func setMyPresence(accountId: String, presence: ChatPresence) async -> Outcome<Void> { unstubbed() }
     func setChatStarred(accountId: String, chatGid: String, starred: Bool) async -> Outcome<Void> { unstubbed() }
     func setChatMuted(accountId: String, chatGid: String, muted: Bool) async -> Outcome<Void> { unstubbed() }
+    func setChatHidden(accountId: String, chatGid: String, hidden: Bool) async -> Outcome<Void> { unstubbed() }
     func setMessagePinned(accountId: String, chatGid: String, serverId: Int, pinned: Bool) async -> Outcome<Void> { unstubbed() }
     func markRead(accountId: String, chatGid: String) async -> Outcome<Void> { unstubbed() }
 }

@@ -29,6 +29,7 @@ final class XxdChatGroupTests: RepositoryTestCase {
             case "chatsetvisibility": data = ["gid": params[0], "public": params[1]]
             case "chatsetcommitters": data = ["gid": params[0], "committers": params[1]]
             case "chatsetcategory": data = ["gids": params[0], "category": params[1]]
+            case "chathide": data = ["gid": params[0], "hide": params[1]]
             case "chataddadmins": data = ["gid": params[0], "admins": params[1]]
             case "chatchangeownership": data = ["gid": params[0], "type": "group", "name": "Group", "ownedBy": .string("u\(JS.toString(params[1]))")]
             case "chatgetmessageinfo", "chatgetmembers", "messagesync":
@@ -60,6 +61,18 @@ final class XxdChatGroupTests: RepositoryTestCase {
         XCTAssertNotNil(o2.value)
         XCTAssertEqual(params("chatdismiss"), ["g1"])
         _ = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.archived == true }
+    }
+
+    /// ZenTao's "Temporarily remove from recent chats": off the list until the chat's next message.
+    func testAChatRemovedFromRecentChatsComesBackWithItsNextMessage() async throws {
+        try await connectAndWait()
+        let o = await repo.setChatHidden(accountId: acc, chatGid: "g1", hidden: true)
+        XCTAssertNotNil(o.value)
+        XCTAssertEqual(params("chathide"), ["g1", true])
+        _ = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.hidden == true }
+
+        server.current.push(["method": "messagesend", "result": "success", "data": [serverMessage(150, cgid: "g1")]])
+        _ = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.hidden == false }
     }
 
     func testAddingAndRemovingMembersFollowTheReplies() async throws {

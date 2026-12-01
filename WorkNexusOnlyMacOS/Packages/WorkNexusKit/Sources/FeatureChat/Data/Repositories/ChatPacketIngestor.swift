@@ -37,8 +37,17 @@ final class ChatPacketIngestor: @unchecked Sendable {
             return IngestFollowUp(userIds: try await unknownUsers(accountId, peer.map { [$0] } ?? []))
         // A retracted/edited message arrives whole (e.g. `deleted: true`).
         case "messagesend", "messageretract", "messageupdate":
-            if case .object(let o)? = data { return try await storeMessages(accountId, [o], selfUserId: selfUserId) }
-            return try await storeMessages(accountId, Self.objects(data), selfUserId: selfUserId)
+            let messages: [JSONObject]
+            if case .object(let o)? = data { messages = [o] } else { messages = Self.objects(data) }
+            let followUp = try await storeMessages(accountId, messages, selfUserId: selfUserId)
+            if packet.apiName == "messagesend" { try await unhide(accountId, Set(messages.compactMap { $0["cgid"]?.string })) }
+            return followUp
+        // A chat taken off the recent list ("Temporarily remove from recent chats"), or put back. Sent to this account only.
+        case "chathide":
+            if case .object(let o)? = data, let gid = o["gid"]?.string {
+                let hide = o["hide"]
+                try await local.setHidden(accountId, gid, hidden: hide == .bool(true) || hide == .int(1) || hide == .string("1"))
+            }
         case "chatsetlastreadmessagebyindex":
             // Pushed when this account reads a chat anywhere (including here).
             if case .object(let o)? = data, let gid = o["gid"]?.string, let id = ChatMappers.int(o["id"]) { try await local.setLastReadIndex(accountId, gid, id) }
@@ -155,6 +164,14 @@ final class ChatPacketIngestor: @unchecked Sendable {
         }
         let senders = Set(rows.compactMap { $0.int("senderId") })
         return IngestFollowUp(userIds: try await unknownUsers(accountId, senders), chatGids: unknown)
+    }
+
+    /// A chat taken off the recent list comes back with its next message, as in the official client: the removal is only
+    /// until then.
+    private func unhide(_ accountId: String, _ gids: Set<String>) async throws {
+        for gid in gids where try await local.conversation(accountId, gid)?.hidden == true {
+            try await local.setHidden(accountId, gid, hidden: false)
+        }
     }
 
     /// A retracted reaction arrives as an empty deleted row: keep the stored emoji so the retraction still reads as one.

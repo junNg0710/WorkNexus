@@ -113,6 +113,8 @@ public protocol ChatRepository: ChatRuntimeSettings {
     func setMyPresence(accountId: String, presence: ChatPresence) async -> Outcome<Void>
     func setChatStarred(accountId: String, chatGid: String, starred: Bool) async -> Outcome<Void>
     func setChatMuted(accountId: String, chatGid: String, muted: Bool) async -> Outcome<Void>
+    /// Takes a chat off the recent list until its next message (`hidden`), or puts it back.
+    func setChatHidden(accountId: String, chatGid: String, hidden: Bool) async -> Outcome<Void>
     func setMessagePinned(accountId: String, chatGid: String, serverId: Int, pinned: Bool) async -> Outcome<Void>
     func markRead(accountId: String, chatGid: String) async -> Outcome<Void>
 }
