@@ -123,7 +123,11 @@ extension XxdChatRepository {
     public func members(accountId: String, chatGid: String) async -> Outcome<[Int]> {
         guard let session = session(accountId) else { return .failure(.network("Chat is offline")) }
         let data: JSONValue?
-        switch await session.connection.request(XxdRequest("chatGetMembers", params: [.string(chatGid)])) { case .success(let r): data = r.data; case .failure(let f): return .failure(f) }
+        switch await session.connection.request(XxdRequest("chatGetMembers", params: [.string(chatGid)])) {
+        case .success(let r): data = r.data
+        // Refused for a group the account is not in: it goes off the list.
+        case .failure(let f): return await offListIfNotIn(accountId, chatGid, .failure(f))
+        }
         let raw = data?.object?["members"] ?? data
         guard let list = raw?.array else { return .failure(.parse("Unexpected chat members reply")) }
         // Members come as ids or as user objects depending on the server.

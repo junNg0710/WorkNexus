@@ -36,11 +36,12 @@ extension XxdChatRepository {
     // MARK: history
 
     public func refreshMessages(accountId: String, chatGid: String) async -> Outcome<Void> {
-        await history.refresh(session(accountId), accountId, chatGid)
+        // Opening a chat asks for its newest messages: the first request to be refused for a chat the account is not in.
+        await offListIfNotIn(accountId, chatGid, await history.refresh(session(accountId), accountId, chatGid))
     }
 
     public func loadOlderMessages(accountId: String, chatGid: String, beforeServerId: Int?, inWindow: Bool, pageSize: Int?) async -> Outcome<Int> {
-        await history.loadOlder(session(accountId), accountId, chatGid, before: beforeServerId, inWindow: inWindow, pageSize: pageSize)
+        await offListIfNotIn(accountId, chatGid, await history.loadOlder(session(accountId), accountId, chatGid, before: beforeServerId, inWindow: inWindow, pageSize: pageSize))
     }
 
     public func loadMessagesAround(accountId: String, chatGid: String, serverId: Int) async -> Outcome<(from: Int, to: Int)?> {

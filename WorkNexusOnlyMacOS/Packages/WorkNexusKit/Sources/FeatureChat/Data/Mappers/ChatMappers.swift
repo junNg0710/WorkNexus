@@ -34,9 +34,11 @@ enum ChatMappers {
         return v
     }
 
-    /// The members a copy of a chat names: ids or user objects, depending on the server. Empty when it names none.
-    static func memberIds(of chat: JSONObject) -> Set<Int> {
-        Set((chat["members"]?.array ?? []).compactMap { m -> Int? in
+    /// The members a copy of a chat lists: ids or user objects, depending on the server. Nil when it carries no list at
+    /// all, which says nothing; an empty list says the last member left.
+    static func memberIds(of chat: JSONObject) -> Set<Int>? {
+        guard let list = chat["members"]?.array else { return nil }
+        return Set(list.compactMap { m -> Int? in
             if case .object(let user) = m { return int(user["id"]) }
             return int(m)
         })

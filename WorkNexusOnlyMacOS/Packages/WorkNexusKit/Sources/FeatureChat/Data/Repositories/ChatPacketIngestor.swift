@@ -188,12 +188,14 @@ final class ChatPacketIngestor: @unchecked Sendable {
         try await local.upsertConversationsWithMessages(rows, last)
     }
 
-    /// Whether this account is out of group `chat`: not among the members the copy names. A copy that names none says
-    /// nothing either way, so a group already kept off the list stays off it.
+    /// Whether this account is out of group `chat`: not among the members the copy lists, an empty list (the last member
+    /// left) included. xxd also pushes notices ("X left the group") of groups the account is not in, and answers
+    /// `chatgetbygid` for them: such a group is stored, so it is not fetched again, but off the list. A copy without a
+    /// member list says nothing either way, so a group already kept off the list stays off it.
+    /// Ported from: `_excludes` in lib/features/chat/data/repositories/chat_packet_ingestor.dart
     private func isOut(_ accountId: String, of chat: JSONObject, selfUserId: Int?) async throws -> Bool {
         guard ChatMappers.text(chat["type"]) == "group", let gid = chat["gid"]?.string else { return false }
-        let members = ChatMappers.memberIds(of: chat)
-        if let me = selfUserId, !members.isEmpty { return !members.contains(me) }
+        if let me = selfUserId, let members = ChatMappers.memberIds(of: chat) { return !members.contains(me) }
         return try await local.conversation(accountId, gid)?.archived ?? false
     }
 

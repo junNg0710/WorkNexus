@@ -35,12 +35,21 @@ extension XxdChatRepository {
 
     public func leaveGroupChat(accountId: String, chatGid: String) async -> Outcome<Void> {
         // The reply is the group without this account, which takes it off the chat list (see the ingestor).
-        let result = await groupRequest(accountId, "chatLeave", [.string(chatGid)])
+        let result = await offListIfNotIn(accountId, chatGid, await groupRequest(accountId, "chatLeave", [.string(chatGid)]))
         // Already out of it (a group that stayed on the list, or came back, after the account left): the server says so
-        // instead of answering with the group, and that takes it off the list all the same.
-        guard case .failure(let failure) = result, ChatMappers.saysNotInChat(failure.message) else { return result }
-        try? await local.setArchived(accountId, chatGid, archived: true)
-        return .success(())
+        // instead of answering with the group. It is off the list all the same, which is what leaving was for.
+        if case .failure(let failure) = result, ChatMappers.saysNotInChat(failure.message) { return .success(()) }
+        return result
+    }
+
+    /// A request about chat `chatGid` the server refuses because this account is not in it (or it is gone): the chat is
+    /// taken off the list, whatever was being asked. A group left before the app knew to take it off (the reply to the
+    /// leave listed no members at all) stays stored otherwise, and every visit to it only shows the server's refusal.
+    func offListIfNotIn<T>(_ accountId: String, _ chatGid: String, _ result: Outcome<T>) async -> Outcome<T> {
+        if case .failure(let failure) = result, ChatMappers.saysNotInChat(failure.message) {
+            try? await local.setArchived(accountId, chatGid, archived: true)
+        }
+        return result
     }
 
     public func setChatCategory(accountId: String, chatGids: [String], category: String) async -> Outcome<Void> {

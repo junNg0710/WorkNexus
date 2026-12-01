@@ -31,6 +31,9 @@ final class XxdChatGroupTests: RepositoryTestCase {
             case "chatsetcategory": data = ["gids": params[0], "category": params[1]]
             case "chataddadmins": data = ["gid": params[0], "admins": params[1]]
             case "chatchangeownership": data = ["gid": params[0], "type": "group", "name": "Group", "ownedBy": .string("u\(JS.toString(params[1]))")]
+            case "chatgetmessageinfo", "chatgetmembers", "messagesync":
+                guard notInChat.current else { return base?(req) }
+                return ["method": .string(method), "rid": req["rid"] ?? .null, "result": "fail", "message": "No such chat, or you are not in the chat."]
             case "chatleave":
                 if notInChat.current {
                     return ["method": .string(method), "rid": req["rid"] ?? .null, "result": "fail", "message": "No such chat, or you are not in the chat."]
@@ -148,6 +151,23 @@ final class XxdChatGroupTests: RepositoryTestCase {
         XCTAssertEqual(byGid(back, "g1")?.archived, false)
     }
 
+    /// xxd pushes notices of groups the account is not in and answers `chatgetbygid` for them: a group whose member list
+    /// leaves this account (40) out, or is empty, does not come onto the list.
+    /// Ported from: test/data/chat/group_membership_ingest_test.dart
+    func testAGroupTheAccountIsNotInDoesNotComeOntoTheList() async throws {
+        try await connectAndWait()
+        server.current.push(["method": "chatgetbygid", "result": "success",
+                             "data": ["gid": "stray", "type": "group", "name": "Stray", "members": [41, 42]]])
+        server.current.push(["method": "chatgetbygid", "result": "success",
+                             "data": ["gid": "empty", "type": "group", "name": "Empty", "members": .array([])]])
+        server.current.push(["method": "chatgetbygid", "result": "success",
+                             "data": ["gid": "mine", "type": "group", "name": "Mine", "members": [40, 41]]])
+        let all = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "mine") != nil }
+        XCTAssertEqual(byGid(all, "stray")?.archived, true)
+        XCTAssertEqual(byGid(all, "empty")?.archived, true)
+        XCTAssertEqual(byGid(all, "mine")?.archived, false)
+    }
+
     /// A group still on the list although the account is out of it: leaving it is refused by the server ("not in the
     /// chat"), which is all it takes to take it off the list.
     func testLeavingAGroupTheAccountIsNoLongerInTakesItOffTheList() async throws {
@@ -155,6 +175,24 @@ final class XxdChatGroupTests: RepositoryTestCase {
         try await connectAndWait()
         let left = await repo.leaveGroupChat(accountId: acc, chatGid: "g1")
         XCTAssertNotNil(left.value)
+        _ = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.archived == true }
+    }
+
+    /// A group already stored although the account is out of it (left before the app knew to take it off): opening it
+    /// asks for its newest messages, the server refuses, and the group goes off the list.
+    func testOpeningAGroupTheAccountIsNoLongerInTakesItOffTheList() async throws {
+        notInChat.with { $0 = true }
+        try await connectAndWait()
+        let refreshed = await repo.refreshMessages(accountId: acc, chatGid: "g1")
+        XCTAssertNotNil(refreshed.failure, "the refusal is still told")
+        _ = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.archived == true }
+    }
+
+    func testAskingForTheMembersOfAGroupTheAccountIsNotInTakesItOffTheList() async throws {
+        notInChat.with { $0 = true }
+        try await connectAndWait()
+        let members = await repo.members(accountId: acc, chatGid: "g1")
+        XCTAssertNotNil(members.failure)
         _ = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.archived == true }
     }
 
