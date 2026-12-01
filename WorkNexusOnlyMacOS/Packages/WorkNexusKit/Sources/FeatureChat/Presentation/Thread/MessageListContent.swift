@@ -14,6 +14,10 @@ struct MessageListContent: View {
     @State private var model: MessageTimelineModel
     /// The list comes in a frame or two after the rest of the chat (see `ChatOpeningStage`).
     @State private var stage = ChatOpeningStage.chrome
+    /// Notes a list that has messages and shows none, and has it built again: kept across those builds.
+    @State private var emptyLog = ChatEmptyListLog()
+    /// The build of the list on screen: a new one replaces a list found blank (`ChatEmptyListLog`).
+    @State private var listBuild = 0
     let actions: ChatThreadActions
 
     init(state: ChatThreadState, services: ChatServices, actions: ChatThreadActions) {
@@ -31,7 +35,11 @@ struct MessageListContent: View {
                 // fading them reads as a flicker. Only the opacity animates, never the rows coming in.
                 // An island: the list's content size changes with every row measured, which must not re-measure the chat
                 // around it on every frame of a scroll.
-                LayoutIsland { MessageListScroll(ctx: ThreadContext(model: model, actions: actions), showSenders: showSenders, stage: stage) }
+                LayoutIsland {
+                    MessageListScroll(ctx: ThreadContext(model: model, actions: actions), showSenders: showSenders, stage: stage,
+                                      emptyLog: emptyLog, build: listBuild) { listBuild = emptyLog.build }
+                        .id(listBuild)
+                }
                     .animation(reduceMotion ? nil : .easeOut(duration: theme.motion.base)) { $0.opacity(stage.isVisible ? 1 : 0) }
             }
             if stage.showsList && model.rows.isEmpty && !model.loadFailed {

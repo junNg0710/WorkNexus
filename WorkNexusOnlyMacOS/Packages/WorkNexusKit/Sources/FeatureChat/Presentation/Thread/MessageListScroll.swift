@@ -42,6 +42,11 @@ struct MessageListScroll: View {
     let showSenders: Bool
     /// While the chat opens, only the newest rows are built at first (see `ChatOpeningStage`).
     var stage = ChatOpeningStage.all
+    /// Says to the log when the list has messages and shows none, and asks for it to be built again (`rebuild`), as build
+    /// `build` of this chat's list.
+    let emptyLog: ChatEmptyListLog
+    let build: Int
+    let rebuild: () -> Void
     /// Where the list is scrolled. Like `visible`, read only by the load checks, never drawn: as state it redrew the list
     /// whenever the content height changed, which it does as rows scroll in and get measured.
     @State private var scrolled = ScrollMemo()
@@ -61,8 +66,6 @@ struct MessageListScroll: View {
     @State private var handledPrepends = 0
     /// Position changes made by a scroll request settle first; loads wait until then.
     @State private var quietUntil = Date.distantPast
-    /// Says to the log when the list has messages and shows none (never drawn).
-    @State private var emptyLog = ChatEmptyListLog()
 
     private static let bottomId = "#bottom"
 
@@ -107,7 +110,7 @@ struct MessageListScroll: View {
             .keptAwake(while: activity.motion)
             .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.1) { ids in
                 visible.ids = Set(ids)
-                if ids.isEmpty { noteIfBlank(after: "its rows left the screen") }
+                if ids.isEmpty { noteIfBlank(after: ChatEmptyListLog.rowsLeft) }
                 if PerformanceLog.isEnabled { PerformanceLog.setContext("chat", ChatRowsOnScreen.describe(model.rows, visible: visible.ids)) }
                 // While older rows are on their way, the row at the top is the one to come back to - until they arrive.
                 if model.loadingOlder, handledPrepends == model.prependCount { restoreId = topVisibleMessageId }
@@ -274,15 +277,18 @@ struct MessageListScroll: View {
     /// How many times a trip to the bottom is checked (and finished) after it was made.
     private static let settleTries = 4
 
-    /// A moment after `event`: on screen with messages and none of them showing, the list says what it knows to the log.
+    /// A moment after `event`: on screen with messages and none of them showing, the list says what it knows to the log
+    /// and may be built again.
     private func noteIfBlank(after event: String) {
         Task { @MainActor in
             try? await Task.sleep(for: ChatEmptyListLog.patience)
             let model = ctx.model
-            emptyLog.note(.init(chat: ctx.state.chatGid, after: event, rows: model.rows.count, visible: visible.ids.count,
-                                onScreen: ctx.state.isOnScreen, stage: "\(stage)", loaded: model.loaded, around: model.window.isAround,
-                                metrics: scrolled.metrics, held: scrolled.pin.held, positioned: positioned, opened: opened,
-                                scrolling: activity.isScrolling))
+            let reading = ChatEmptyListLog.Reading(
+                chat: ctx.state.chatGid, after: event, rows: model.rows.count, visible: visible.ids.count,
+                onScreen: ctx.state.isOnScreen, stage: "\(stage)", loaded: model.loaded, around: model.window.isAround,
+                metrics: scrolled.metrics, held: scrolled.pin.held, positioned: positioned, opened: opened,
+                scrolling: activity.isScrolling)
+            if emptyLog.note(reading, build: build) { rebuild() }
         }
     }
 }
