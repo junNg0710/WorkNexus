@@ -34,6 +34,17 @@ enum ChatMappers {
         return v
     }
 
+    /// The members a copy of a chat names: ids or user objects, depending on the server. Empty when it names none.
+    static func memberIds(of chat: JSONObject) -> Set<Int> {
+        Set((chat["members"]?.array ?? []).compactMap { m -> Int? in
+            if case .object(let user) = m { return int(user["id"]) }
+            return int(m)
+        })
+    }
+
+    /// The server's answer to a request about a chat this account is not in (xxd: "No such chat, or you are not in the chat.").
+    static func saysNotInChat(_ message: String) -> Bool { message.lowercased().contains("not in the chat") }
+
     /// The pinned/admin id list as stored: a JSON array of ints.
     static func pinnedJson(_ pinned: JSONValue?) -> String {
         JSONValue.array((pinned?.array ?? []).compactMap { int($0) }.map { .int($0) }).serialized()

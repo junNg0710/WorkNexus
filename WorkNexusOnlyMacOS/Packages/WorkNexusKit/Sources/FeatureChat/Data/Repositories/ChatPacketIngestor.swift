@@ -28,11 +28,11 @@ final class ChatPacketIngestor: @unchecked Sendable {
         switch packet.apiName {
         case "chatgetlist":
             let chats = Self.objects(data)
-            try await storeChats(accountId, chats)
+            try await storeChats(accountId, chats, selfUserId: selfUserId)
             return IngestFollowUp(userIds: try await unknownUsers(accountId, Set(chats.compactMap { ChatMappers.peer(of: ChatMappers.text($0["gid"]), selfUserId: selfUserId) })))
         case "chatgetbygid", "chatcreate":
             guard case .object(let chat)? = data else { break }
-            try await storeChats(accountId, [chat])
+            try await storeChats(accountId, [chat], selfUserId: selfUserId)
             let peer = ChatMappers.peer(of: ChatMappers.text(chat["gid"]), selfUserId: selfUserId)
             return IngestFollowUp(userIds: try await unknownUsers(accountId, peer.map { [$0] } ?? []))
         // A retracted/edited message arrives whole (e.g. `deleted: true`).
@@ -85,16 +85,9 @@ final class ChatPacketIngestor: @unchecked Sendable {
         let gid = o["gid"]?.string
         switch api {
         // Members joined or left: the reply is the group itself. This account leaving or being removed takes the group off
-        // its list, as the official client does.
+        // its list, as the official client does (`storeChats`).
         case "chatinvite", "chatkick", "chatleave":
-            guard let gid else { return }
-            try await storeChats(accountId, [o])
-            // Ids or user objects, depending on the server.
-            let members = Set((o["members"]?.array ?? []).compactMap { m -> Int? in
-                if case .object(let u) = m { return ChatMappers.int(u["id"]) }
-                return ChatMappers.int(m)
-            })
-            if let me = selfUserId, !members.isEmpty, !members.contains(me) { try await local.setArchived(accountId, gid, archived: true) }
+            if gid != nil { try await storeChats(accountId, [o], selfUserId: selfUserId) }
         // The group's settings changed (`chatsetconfig`), or one of them on older servers; each carries only what it changed.
         case "chatsetconfig", "chatsetcommitters", "chatsetvisibility":
             guard let gid else { return }
@@ -109,7 +102,7 @@ final class ChatPacketIngestor: @unchecked Sendable {
             if let gid { try await local.setAdmins(accountId, gid, json: ChatMappers.pinnedJson(o["admins"])) }
         // The whole group, with its new owner.
         case "chatchangeownership":
-            if gid != nil { try await storeChats(accountId, [o]) }
+            if gid != nil { try await storeChats(accountId, [o], selfUserId: selfUserId) }
         case "chatrename":
             if let gid, let name = o["name"]?.string { try await local.setChatName(accountId, gid, name) }
         // A dismissed group is archived, as the chat list maps `dismissDate`.
@@ -124,7 +117,7 @@ final class ChatPacketIngestor: @unchecked Sendable {
         guard !rows.isEmpty else { return IngestFollowUp() }
         let bot = ChatMappers.xuanbotGid(selfUserId)
         if rows.contains(where: { $0.string("cgid") == bot }), try await local.conversation(accountId, bot) == nil {
-            try await storeChats(accountId, [JSONObject([("gid", .string(bot)), ("type", "bot"), ("name", "Xuanbot")])])
+            try await storeChats(accountId, [JSONObject([("gid", .string(bot)), ("type", "bot"), ("name", "Xuanbot")])], selfUserId: selfUserId)
         }
         try await local.upsertMessages(rows)
         for r in rows {
@@ -177,13 +170,31 @@ final class ChatPacketIngestor: @unchecked Sendable {
         return r
     }
 
-    private func storeChats(_ accountId: String, _ chats: [JSONObject]) async throws {
+    /// Stores chats as the server gives them. A group this account is not a member of stays off its list (kept as
+    /// archived, which is how a dismissed one is kept): a later copy of the group - the list read again after a reconnect,
+    /// another member leaving, its owner changing - must not bring back a group the account left.
+    private func storeChats(_ accountId: String, _ chats: [JSONObject], selfUserId: Int?) async throws {
         let valid = chats.filter { $0["gid"]?.string != nil }
+        var rows: [ColumnValues] = []
+        for chat in valid {
+            var row = ChatMappers.conversationValues(accountId, chat)
+            if try await isOut(accountId, of: chat, selfUserId: selfUserId) { row.set("archived", true) }
+            rows.append(row)
+        }
         let last = valid.compactMap { chat -> ColumnValues? in
             guard let m = ChatMappers.lastMessage(of: chat), m["cgid"]?.string != nil else { return nil }
             return ChatMappers.messageValues(accountId, m)
         }
-        try await local.upsertConversationsWithMessages(valid.map { ChatMappers.conversationValues(accountId, $0) }, last)
+        try await local.upsertConversationsWithMessages(rows, last)
+    }
+
+    /// Whether this account is out of group `chat`: not among the members the copy names. A copy that names none says
+    /// nothing either way, so a group already kept off the list stays off it.
+    private func isOut(_ accountId: String, of chat: JSONObject, selfUserId: Int?) async throws -> Bool {
+        guard ChatMappers.text(chat["type"]) == "group", let gid = chat["gid"]?.string else { return false }
+        let members = ChatMappers.memberIds(of: chat)
+        if let me = selfUserId, !members.isEmpty { return !members.contains(me) }
+        return try await local.conversation(accountId, gid)?.archived ?? false
     }
 
     private func unknownUsers(_ accountId: String, _ ids: Set<Int>) async throws -> Set<Int> {

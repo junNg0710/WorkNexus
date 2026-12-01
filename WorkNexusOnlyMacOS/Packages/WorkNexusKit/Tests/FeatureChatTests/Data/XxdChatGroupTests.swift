@@ -7,10 +7,12 @@ import XCTest
 final class XxdChatGroupTests: RepositoryTestCase {
     /// When set, `chatsetconfig` is refused (a server older than it).
     let refuseConfig = Locked(false)
+    /// When set, `chatleave` is refused as for a chat this account is not in.
+    let notInChat = Locked(false)
 
     override func setUp() async throws {
         try await super.setUp()
-        let base = server.onRequest, refuseConfig = refuseConfig
+        let base = server.onRequest, refuseConfig = refuseConfig, notInChat = notInChat
         server.onRequest = { req in
             let params = req["params"]?.array ?? []
             let method = req["method"]?.string ?? ""
@@ -29,7 +31,11 @@ final class XxdChatGroupTests: RepositoryTestCase {
             case "chatsetcategory": data = ["gids": params[0], "category": params[1]]
             case "chataddadmins": data = ["gid": params[0], "admins": params[1]]
             case "chatchangeownership": data = ["gid": params[0], "type": "group", "name": "Group", "ownedBy": .string("u\(JS.toString(params[1]))")]
-            case "chatleave": data = ["gid": params[0], "type": "group", "name": "Group", "members": [41]]
+            case "chatleave":
+                if notInChat.current {
+                    return ["method": .string(method), "rid": req["rid"] ?? .null, "result": "fail", "message": "No such chat, or you are not in the chat."]
+                }
+                data = ["gid": params[0], "type": "group", "name": "Group", "members": [41]]
             // As if someone else's kick also removed this account (40); members as user objects.
             case "chatkick": data = ["gid": params[0], "type": "group", "name": "Group", "members": [["id": 41]]]
             default: return base?(req)
@@ -116,6 +122,39 @@ final class XxdChatGroupTests: RepositoryTestCase {
         let o8 = await repo.leaveGroupChat(accountId: acc, chatGid: "g1")
         XCTAssertNotNil(o8.value)
         XCTAssertEqual(params("chatleave"), ["g1"])
+        _ = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.archived == true }
+    }
+
+    /// A group came again after the account left it - the list read after a reconnect, its owner changing: it stays off
+    /// the list until the account is a member once more.
+    func testAGroupLeftStaysOffTheListWhenItComesAgain() async throws {
+        try await connectAndWait()
+        _ = await repo.leaveGroupChat(accountId: acc, chatGid: "g1")
+        _ = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.archived == true }
+        // The list again: the group names its members, and this account (40) is not one.
+        server.current.push(["method": "chatgetlist", "result": "success",
+                             "data": [["gid": "g1", "type": "group", "name": "Listed again", "members": [41, 42]]]])
+        let listed = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.name == "Listed again" }
+        XCTAssertEqual(byGid(listed, "g1")?.archived, true)
+        // A copy that names no members says nothing about who is in it.
+        server.current.push(["method": "chatchangeownership", "result": "success",
+                             "data": ["gid": "g1", "type": "group", "name": "New owner", "ownedBy": "u41"]])
+        let owned = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.name == "New owner" }
+        XCTAssertEqual(byGid(owned, "g1")?.archived, true)
+        // Invited back: it is on the list again.
+        server.current.push(["method": "chatinvite", "result": "success",
+                             "data": ["gid": "g1", "type": "group", "name": "Back", "members": [40, 41]]])
+        let back = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.name == "Back" }
+        XCTAssertEqual(byGid(back, "g1")?.archived, false)
+    }
+
+    /// A group still on the list although the account is out of it: leaving it is refused by the server ("not in the
+    /// chat"), which is all it takes to take it off the list.
+    func testLeavingAGroupTheAccountIsNoLongerInTakesItOffTheList() async throws {
+        notInChat.with { $0 = true }
+        try await connectAndWait()
+        let left = await repo.leaveGroupChat(accountId: acc, chatGid: "g1")
+        XCTAssertNotNil(left.value)
         _ = try await eventually(repo.watchConversations(accountId: acc)) { self.byGid($0, "g1")?.archived == true }
     }
 
