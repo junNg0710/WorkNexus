@@ -19,6 +19,8 @@ struct WindowConfigurator: NSViewRepresentable {
             PointerMovePace.shared.start()
             // A button that had to be clicked twice leaves a line in the log, to find what took the first click.
             RepeatedClickLog.shared.start()
+            // A list whose AppKit container was left smaller than the list takes no click: put right at the next press.
+            PlatformFrameRepair.shared.start()
             if let w = v.window { keeper.watch(w); onWindow(w) }
         }
         return v

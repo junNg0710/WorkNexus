@@ -61,7 +61,10 @@ public final class RepeatedClickLog {
         let point = CGPoint(x: at.x, y: window.frame.height - at.y)
         let what = Self.target(of: event, in: window) + (up.isEmpty ? "" : " {over the content: \(up.sorted().joined(separator: ", "))}")
         guard let earlier = gate.note(point, window: window.windowNumber, time: event.timestamp, what: what) else { return }
-        Diagnostics.info("clicks", "Clicked again at \(Int(point.x)),\(Int(point.y)) after \(Int(earlier.gap * 1000)) ms. First: \(earlier.first). Now: \(what)")
+        // Only for a click made again: the views that stop short of it (`PlatformFrameRepair.viewsEnding`).
+        let short = PlatformFrameRepair.viewsEnding(leftOf: at, in: window)
+        Diagnostics.info("clicks", "Clicked again at \(Int(point.x)),\(Int(point.y)) after \(Int(earlier.gap * 1000)) ms. First: \(earlier.first). Now: \(what)"
+                         + (short.isEmpty ? "" : ". Ending left of it: \(short.joined(separator: ", "))"))
     }
 
     /// What a click lands on, and how the app is at that moment.
@@ -78,6 +81,8 @@ public final class RepeatedClickLog {
         if NSApp.modalWindow != nil { state.append("modal") }
         if ScrollPointerPause.shared.isPaused(window) { state.append("scrolling") }
         if window.attachedSheet != nil { state.append("sheet") }
+        // A zoomed window is where clicks on a list were seen to die (`PlatformFrameRepair`).
+        if window.isZoomed { state.append("zoomed") }
         let children = window.childWindows?.count ?? 0
         if children > 0 { state.append("\(children) child windows") }
         let size = "\(Int(window.frame.width))×\(Int(window.frame.height))"
