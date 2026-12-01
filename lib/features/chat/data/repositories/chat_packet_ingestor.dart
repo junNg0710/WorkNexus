@@ -53,6 +53,10 @@ class ChatPacketIngestor {
       case 'chatgetbygid' || 'chatcreate':
         if (data is! Map) break;
         final chat = Map<String, Object?>.from(data);
+        // Fetched because a message for it arrived, but xxd also pushes
+        // notices (e.g. someone leaving) of groups this account is not in;
+        // the server answers `chatgetbygid` for those too.
+        if (chat['type'] == 'group' && _excludes(chat, selfUserId)) break;
         await _storeChats(accountId, [chat]);
         return IngestFollowUp(
           userIds: await _unknownUsers(accountId, {
@@ -144,16 +148,8 @@ class ChatPacketIngestor {
         if (data is! Map || data['gid'] is! String) break;
         final chat = Map<String, Object?>.from(data);
         await _storeChats(accountId, [chat]);
-        // Ids or user objects, depending on the server.
-        final members = {
-          if (chat['members'] case final List<Object?> list)
-            for (final m in list)
-              ?(m is Map ? num.tryParse('${m['id']}') : num.tryParse('$m'))
-                  ?.toInt(),
-        };
-        if (selfUserId != null &&
-            members.isNotEmpty &&
-            !members.contains(selfUserId)) {
+        // An empty list (the last member left) excludes this account too.
+        if (_excludes(chat, selfUserId)) {
           await _local.groups.setArchived(
             accountId,
             chat['gid']! as String,
@@ -365,6 +361,19 @@ class ChatPacketIngestor {
     final wanted = ids.where((id) => id > 0).toSet();
     if (wanted.isEmpty) return const {};
     return wanted.difference(await _local.knownUserIds(accountId));
+  }
+
+  /// Whether [chat] lists its members and [selfUserId] is not among them;
+  /// false when the packet carries no member list.
+  static bool _excludes(Map<String, Object?> chat, int? selfUserId) {
+    final list = chat['members'];
+    if (selfUserId == null || list is! List) return false;
+    // Ids or user objects, depending on the server.
+    final members = {
+      for (final m in list)
+        ?(m is Map ? num.tryParse('${m['id']}') : num.tryParse('$m'))?.toInt(),
+    };
+    return !members.contains(selfUserId);
   }
 
   static List<Map<String, Object?>> _maps(Object? data) => [
