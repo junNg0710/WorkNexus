@@ -87,12 +87,11 @@ struct MessageListScroll: View {
                     Color.clear.frame(height: theme.spacing.s16).id(Self.bottomId)
                 }
                 .scrollTargetLayout()
+                .modifier(ScrollHoverGate(shield: activity.shield))
                 // A notched mouse wheel glides instead of jumping a few lines at a time (a trackpad already does).
                 .smoothWheelScrolling(onTurn: { activity.userScrolls += 1 }, onMoving: { activity.scrolling($0) })
-                // While the list scrolls, a clear sheet lies over the rows (inside the scrolled content, so the wheel
-                // still lands in the scroll view): what is under the still pointer is asked on every frame of a scroll,
-                // and without it the answer was looked for through every row's hover areas - a twelfth of the main
-                // thread in a fast scroll, measured in the installed app.
+                // While the list scrolls, the rows take no pointer (`ScrollHoverGate`, above) and a clear sheet lies over
+                // them instead, inside the scrolled content, so the wheel still lands in the scroll view.
                 .overlay { ScrollHoverShield(activity: activity) }
                 .padding(.top, theme.spacing.s16)
                 // The messages span the chat's frame at any width, in line with the header and the composer: other

@@ -51,11 +51,22 @@ extension EnvironmentValues {
 /// Whether the list is scrolling, for `ScrollHoverShield` to observe.
 @Observable final class ScrollShieldState { var on = false }
 
-/// A clear, hit-testable sheet over the rows while the list scrolls: the pointer is "over the sheet", so nothing asks
-/// each row whether it is under it. Gone the moment the scroll stops, when the row under the pointer is found once.
+/// A clear, hit-testable sheet over the rows while the list scrolls, so the wheel still finds the scroll view while the
+/// rows take no pointer (`ScrollHoverGate`). Gone the moment the scroll stops, when the row under the pointer is found once.
 struct ScrollHoverShield: View {
     let activity: ChatScrollActivity
     var body: some View {
         if activity.shield.on { Color.clear.contentShape(Rectangle()) }
+    }
+}
+
+/// The rows take no pointer while the list scrolls. Each frame of a scroll moves every row's hover areas, and SwiftUI then
+/// looks again, through all of them, for the one under the still pointer: 13 % of the main thread while scrolling the
+/// installed app, 8 % with this (a sheet laid over the rows did not lower it, as that search asks hover areas alone).
+/// Only this modifier observes the state, so a scroll starting or stopping redraws no row.
+struct ScrollHoverGate: ViewModifier {
+    let shield: ScrollShieldState
+    func body(content: Content) -> some View {
+        content.allowsHitTesting(!shield.on)
     }
 }
