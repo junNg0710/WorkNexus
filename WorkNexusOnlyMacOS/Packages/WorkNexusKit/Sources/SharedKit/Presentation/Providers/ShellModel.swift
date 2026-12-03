@@ -41,10 +41,8 @@ public final class ShellModel {
     public var customAccentRequested = false
     /// Asks the host to present the workspace editor (name, badge, colour, icon) for this workspace (the switcher's pencil).
     public var editWorkspaceRequested: Workspace?
-    /// Bumped by the ⌘K command when no board is on screen; the title bar's search field takes focus when it changes.
-    public var searchFocusTick = 0
-    /// Bumped when the place on screen did what ends a search (a chat message was sent); the title bar's search closes.
-    public var searchDismissTick = 0
+    /// The app's search (`SpotlightSearch`) is open over the window: ⌘K or the title bar's search button.
+    public var spotlightOpen = false
     /// Bumped by ⌘N; the rail's "+" menu opens when it changes.
     public var newTicketMenuTick = 0
     /// Window-level dialogs (`.appDialog` registers here; `AppShell` draws them over everything).

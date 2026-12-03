@@ -66,6 +66,10 @@ extension DemoSeed {
         if let ticket = env["WN_DEMO_TICKET"] {
             Task { @MainActor in try? await Task.sleep(for: .seconds(4)); shell.nav.openTicket(ticket) }
         }
+        // `WN_DEMO_SPOTLIGHT=<query>`: opens the app's search with that typed (`SpotlightSearch` reads it).
+        if env["WN_DEMO_SPOTLIGHT"] != nil {
+            Task { @MainActor in try? await Task.sleep(for: .seconds(4)); shell.spotlightOpen = true }
+        }
         guard let spec = env["WN_DEMO_NAV"] else { return }
         let p = spec.split(separator: ":").map(String.init)
         switch p.first {

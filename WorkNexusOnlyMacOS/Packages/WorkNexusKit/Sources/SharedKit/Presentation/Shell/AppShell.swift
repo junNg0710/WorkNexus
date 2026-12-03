@@ -39,6 +39,7 @@ public struct AppShell: View {
         .detailOverlay(model.detail, railInset: theme.sizes.rail + theme.spacing.s8)
         .overlay { CelebrationOverlay(controller: model.celebration).ignoresSafeArea() }
         .overlay { PetLayer(model: model) }
+        .overlay { if model.spotlightOpen { SpotlightSearch(model: model) } }
         .ignoresSafeArea(.container, edges: .top)
         .foregroundStyle(theme.colors.tx)
         .environment(\.celebrate) { model.celebrate() }

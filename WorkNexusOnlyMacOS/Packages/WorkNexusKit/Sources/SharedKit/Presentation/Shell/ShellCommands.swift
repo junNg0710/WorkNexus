@@ -6,8 +6,8 @@ private struct BoardSearchKey: FocusedValueKey { typealias Value = () -> Void }
 private struct BoardRefreshKey: FocusedValueKey { typealias Value = () -> Void }
 
 public extension FocusedValues {
-    /// Focuses the search field of the board on screen. Set by `ContextualSearchField` while its section is the active one, so
-    /// the menu's ⌘K reaches the board first and falls back to the title bar's search (`ShellModel.searchFocusTick`).
+    /// Focuses the search field of the board on screen (the menu's ⌘F). Set by `ContextualSearchField` while its section is
+    /// the active one; nil elsewhere, which leaves ⌘F to the page on screen (a document's own find).
     var boardSearch: (() -> Void)? {
         get { self[BoardSearchKey.self] }
         set { self[BoardSearchKey.self] = newValue }
@@ -22,9 +22,10 @@ public extension FocusedValues {
 
 extension ShellModel {
     /// Esc, offered by the window-level monitor before any view sees it. Closes what is on top and says whether it did:
-    /// the detail slide-over, else the host's overlay (the notifications panel). A dialog or an IME composition keeps its Esc.
+    /// the app's search, else the detail slide-over, else the host's overlay (the notifications panel). A dialog or an IME composition keeps its Esc.
     func handleEscape() -> Bool {
         if dialogs.isPresenting { return false }
+        if spotlightOpen { spotlightOpen = false; return true }
         if nav.openTicketId != nil { nav.closeTicket(); return true }
         return host.dismissOverlay()
     }

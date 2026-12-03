@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Ported from: lib/shared/board/presentation/widgets/{contextual_search_field,search_trailing_affordance}.dart
 /// The toolbar's quick search over cached tickets in scope: debounced (150 ms), ↑/↓ + Return to open one, Esc to
-/// clear, ⌘K to focus. Results appear under the field in `SearchResultsOverlay`.
+/// clear, ⌘F to focus (⌘K is the app's search). Results appear under the field in `SearchResultsOverlay`.
 public struct ContextualSearchField: View {
     @Environment(\.appTheme) private var theme
     let controller: BoardController; let scope: String?
@@ -61,21 +61,17 @@ public struct ContextualSearchField: View {
                 .onKeyPress(.upArrow) { if !results.isEmpty { highlight = (highlight - 1 + results.count) % results.count }; return .handled }
                 .onKeyPress(.escape) { if text.isEmpty { focused = false } else { text = "" }; showing = false; return .handled }
             if text.isEmpty {
-                Text(verbatim: "⌘K").font(theme.typography.mono).foregroundStyle(c.tx3)
+                Text(verbatim: "⌘F").font(theme.typography.mono).foregroundStyle(c.tx3)
                     .padding(.horizontal, theme.spacing.s4)
                     .background(c.panel2, in: RoundedRectangle(cornerRadius: theme.radii.xs))
             } else {
                 AppSmallButton(outset: theme.spacing.s8, action: { text = "" }) { Image(systemName: "xmark").font(.system(size: theme.sizes.icon12)).foregroundStyle(c.tx3) }
             }
         }
-        .help(appString("tipSearch", "Quick search of the tickets already loaded (⌘K). Type an id such as #123 and press Return to look it up on the server"))
+        .help(appString("tipSearch", "Quick search of the tickets already loaded (⌘F). Type an id such as #123 and press Return to look it up on the server"))
         .padding(.horizontal, theme.spacing.s6).frame(height: theme.sizes.control32)
         .background(c.panel, in: RoundedRectangle(cornerRadius: theme.radii.md))
         .overlay(RoundedRectangle(cornerRadius: theme.radii.md).stroke(c.line, lineWidth: theme.borders.hairline))
-        .background {
-            Button("") { focused = true; if !text.trimmingCharacters(in: .whitespaces).isEmpty { showing = true } }
-                .keptShortcut("k", modifiers: .command).opacity(0).frame(width: 0, height: 0)
-        }
         .overlay(alignment: .topLeading) {
             if showing {
                 SearchResultsOverlay(results: results, highlight: highlight, registry: controller.registry, onSelect: open,
@@ -89,7 +85,7 @@ public struct ContextualSearchField: View {
         .onChange(of: showing, initial: true) { _, up in RepeatedClickLog.shared.mark("board search results", up: up) }
         // A click outside the field and its results closes them (the typed text stays).
         .onOutsideClick(isActive: showing, extra: CGRect(x: 0, y: theme.sizes.control32 + theme.spacing.s4, width: 480, height: overlayHeight)) { showing = false }
-        // The menu's ⌘K reaches the board on screen first (a hidden, kept-alive board must not answer it).
+        // The menu's ⌘F reaches the board on screen (a hidden, kept-alive board must not answer it).
         .focusedSceneValue(\.boardSearch, sectionActive ? { focused = true; if !text.trimmingCharacters(in: .whitespaces).isEmpty { showing = true } } : nil)
     }
 }

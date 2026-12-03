@@ -2035,7 +2035,7 @@
   "tipScopeAllBugs": "此产品所有未关闭的 Bug",
   "tipScopeRelated": "仅与你相关的工单：指派给你、由你创建或由你解决",
   "tipScopeWithClosed": "同时在“已关闭”列中显示已关闭的 Bug",
-  "tipSearch": "快速搜索已加载的工单（⌘K）。输入 ID（如 #123）并按 Return 键可在服务器上查找",
+  "tipSearch": "快速搜索已加载的工单（⌘F）。输入 ID（如 #123）并按 Return 键可在服务器上查找",
   "tipSelectAllHere": "全选这些",
   "tipSelectMode": "选择多个工单，一起指派、调整优先级或关闭",
   "tipSelectModeDone": "停止选择并取消所选（Esc）",

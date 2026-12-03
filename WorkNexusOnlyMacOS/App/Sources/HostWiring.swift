@@ -116,10 +116,10 @@ struct HostWiring {
         host.petDemo = { r.panic.model.demoAvailable ? { r.panic.model.petTriggered(.demo) } : nil }
         // The panic switch's settings page is listed only for the ZenTao the feature is offered for.
         host.settingsSectionVisible = { $0 != "panicSwitch" || r.panic.model.account != nil }
-        // On the Chat page the title bar searches the chats and their stored messages (`ChatPlaceSearch`).
+        // The app's search (⌘K) looks through the chats and their stored messages too (`ChatPlaceSearch`).
         let chat = r.chat
-        host.placeSearch = { rail in
-            guard rail == .chat, let account = shell.chatAccount else { return nil }
+        host.chatSearch = {
+            guard let account = shell.chatAccount else { return nil }
             return ChatPlaceSearch.make(chat: chat, accountId: account.id, isDemo: r.isDemo)
         }
         host.miniAppName = { id in r.miniApps.model.apps.first { $0.id == id }?.name }

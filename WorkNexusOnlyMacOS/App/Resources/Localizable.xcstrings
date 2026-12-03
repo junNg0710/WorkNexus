@@ -45179,19 +45179,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick search of the tickets already loaded (⌘K). Type an id such as #123 and press Return to look it up on the server"
+            "value": "Quick search of the tickets already loaded (⌘F). Type an id such as #123 and press Return to look it up on the server"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tìm nhanh trong ticket đã tải (⌘K). Gõ id như #123 rồi nhấn Return để tìm trên máy chủ"
+            "value": "Tìm nhanh trong ticket đã tải (⌘F). Gõ id như #123 rồi nhấn Return để tìm trên máy chủ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "快速搜索已加载的工单（⌘K）。输入 ID（如 #123）并按 Return 键可在服务器上查找"
+            "value": "快速搜索已加载的工单（⌘F）。输入 ID（如 #123）并按 Return 键可在服务器上查找"
           }
         }
       }
@@ -52805,6 +52805,190 @@
           "stringUnit": {
             "state": "translated",
             "value": "缺陷、任务等其他标签页会保持离开时的样子,但打开过它们之后聊天滚动会不那么流畅。关闭:在聊天时关闭这些标签页,返回时重新加载。"
+          }
+        }
+      }
+    },
+    "spotlightPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search bugs, tasks, chats and messages…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm bug, task, chat và tin nhắn…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索缺陷、任务、会话和消息…"
+          }
+        }
+      }
+    },
+    "spotlightButton": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search bugs, tasks, chats…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm bug, task, chat…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索缺陷、任务、会话…"
+          }
+        }
+      }
+    },
+    "spotlightHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search bugs, tasks, chats and messages (⌘K)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm bug, task, chat và tin nhắn (⌘K)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索缺陷、任务、会话和消息（⌘K）"
+          }
+        }
+      }
+    },
+    "spotlightNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searches the bugs, tasks and chats stored on this Mac. In chats, narrow it with from:name, in:chat, has:file or \"exact words\"."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm trong bug, task và chat đã lưu trên máy Mac này. Với chat, thu hẹp bằng from:tên, in:chat, has:file hoặc \"đúng cụm từ\"."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索存储在这台 Mac 上的缺陷、任务和会话。在会话中可用 from:姓名、in:会话、has:file 或 \"完整词组\" 缩小范围。"
+          }
+        }
+      }
+    },
+    "spotlightOtherTickets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other tickets"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticket khác"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他工单"
+          }
+        }
+      }
+    },
+    "spotlightAllBugs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all {count} bugs"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem tất cả {count} bug"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示全部 {count} 个缺陷"
+          }
+        }
+      }
+    },
+    "spotlightAllTasks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all {count} tasks"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem tất cả {count} task"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示全部 {count} 个任务"
+          }
+        }
+      }
+    },
+    "findInBoard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find in Board"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm trong bảng"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在看板中查找"
           }
         }
       }

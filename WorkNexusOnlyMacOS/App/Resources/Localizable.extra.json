@@ -1248,8 +1248,8 @@
     "vi": "Hiện cả bug đã đóng, trong cột Closed"
   },
   "tipSearch": {
-    "en": "Quick search of the tickets already loaded (⌘K). Type an id such as #123 and press Return to look it up on the server",
-    "vi": "Tìm nhanh trong ticket đã tải (⌘K). Gõ id như #123 rồi nhấn Return để tìm trên máy chủ"
+    "en": "Quick search of the tickets already loaded (⌘F). Type an id such as #123 and press Return to look it up on the server",
+    "vi": "Tìm nhanh trong ticket đã tải (⌘F). Gõ id như #123 rồi nhấn Return để tìm trên máy chủ"
   },
   "tipSeverity": {
     "en": "Severity: %1$@",
@@ -2560,5 +2560,45 @@
     "en": "Bugs, Tasks and the other tabs stay as you left them, but the chat scrolls less smoothly after you have opened them. Off: they close while the chat is on screen and load again when you go back.",
     "vi": "Bug, Task và các tab khác giữ nguyên như lúc bạn rời đi, nhưng chat cuộn kém mượt hơn sau khi đã mở chúng. Tắt: các tab đó được đóng khi đang ở Chat và tải lại khi bạn quay về.",
     "zh-Hans": "缺陷、任务等其他标签页会保持离开时的样子,但打开过它们之后聊天滚动会不那么流畅。关闭:在聊天时关闭这些标签页,返回时重新加载。"
+  },
+  "spotlightPlaceholder": {
+    "en": "Search bugs, tasks, chats and messages…",
+    "vi": "Tìm bug, task, chat và tin nhắn…",
+    "zh-Hans": "搜索缺陷、任务、会话和消息…"
+  },
+  "spotlightButton": {
+    "en": "Search bugs, tasks, chats…",
+    "vi": "Tìm bug, task, chat…",
+    "zh-Hans": "搜索缺陷、任务、会话…"
+  },
+  "spotlightHelp": {
+    "en": "Search bugs, tasks, chats and messages (⌘K)",
+    "vi": "Tìm bug, task, chat và tin nhắn (⌘K)",
+    "zh-Hans": "搜索缺陷、任务、会话和消息（⌘K）"
+  },
+  "spotlightNote": {
+    "en": "Searches the bugs, tasks and chats stored on this Mac. In chats, narrow it with from:name, in:chat, has:file or \"exact words\".",
+    "vi": "Tìm trong bug, task và chat đã lưu trên máy Mac này. Với chat, thu hẹp bằng from:tên, in:chat, has:file hoặc \"đúng cụm từ\".",
+    "zh-Hans": "搜索存储在这台 Mac 上的缺陷、任务和会话。在会话中可用 from:姓名、in:会话、has:file 或 \"完整词组\" 缩小范围。"
+  },
+  "spotlightOtherTickets": {
+    "en": "Other tickets",
+    "vi": "Ticket khác",
+    "zh-Hans": "其他工单"
+  },
+  "spotlightAllBugs": {
+    "en": "Show all {count} bugs",
+    "vi": "Xem tất cả {count} bug",
+    "zh-Hans": "显示全部 {count} 个缺陷"
+  },
+  "spotlightAllTasks": {
+    "en": "Show all {count} tasks",
+    "vi": "Xem tất cả {count} task",
+    "zh-Hans": "显示全部 {count} 个任务"
+  },
+  "findInBoard": {
+    "en": "Find in Board",
+    "vi": "Tìm trong bảng",
+    "zh-Hans": "在看板中查找"
   }
 }

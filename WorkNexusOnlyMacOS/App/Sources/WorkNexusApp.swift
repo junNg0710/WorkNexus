@@ -126,9 +126,9 @@ enum AppQuit {
     }
 }
 
-/// Menu-bar commands (Settings…, search, refresh, new bug/task) so the app behaves like a Mac app, not a web view. ⌘K and ⌘R
-/// go to the board on screen first (`\.boardSearch` / `\.boardRefresh` focused values) and only then to the global action,
-/// so the menu no longer shadows the boards' own shortcuts.
+/// Menu-bar commands (Settings…, search, refresh, new bug/task) so the app behaves like a Mac app, not a web view. ⌘K opens
+/// the app's search (`SpotlightSearch`) from anywhere; ⌘F finds in the board on screen and ⌘R refreshes it first
+/// (`\.boardSearch` / `\.boardRefresh` focused values), ⌘R then syncing the open account.
 private struct AppCommands: Commands {
     let root: CompositionRoot?
     @FocusedValue(\.boardSearch) private var boardSearch
@@ -152,10 +152,11 @@ private struct AppCommands: Commands {
                 .disabled((root?.shell.host.newTicketTargets?() ?? []).isEmpty)
         }
         CommandGroup(after: .toolbar) {
-            Button(appString("searchTickets", "Search")) {
-                if let boardSearch { boardSearch() } else { root?.shell.searchFocusTick += 1 }
-            }
-            .keyboardShortcut("k", modifiers: .command)
+            Button(appString("searchTickets", "Search")) { root?.shell.spotlightOpen = true }
+                .keyboardShortcut("k", modifiers: .command).disabled(root == nil)
+            // Disabled without a board on screen, so ⌘F reaches the page instead (a document's own find).
+            Button(appString("findInBoard", "Find in Board")) { boardSearch?() }
+                .keyboardShortcut("f", modifiers: .command).disabled(boardSearch == nil)
             Button(appString("refresh", "Refresh")) {
                 if let boardRefresh { boardRefresh() }
                 else if let id = accountId, let sync = root?.shell.services.sync { Task { _ = await sync.sync(accountId: id) } }

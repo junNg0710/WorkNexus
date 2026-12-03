@@ -45,9 +45,9 @@ public struct ShellHost {
     /// The bugs and tasks left unfinished, listed under those choices: picking one opens the editor on it again. Runs in a
     /// view body, like `newTicketTargets`.
     public var newTicketDrafts: (() -> [NewTicketDraft])?
-    /// What the title bar's search looks through on `rail` when that place has a search of its own (the Chat page);
-    /// nil: the workspace's tickets.
-    public var placeSearch: (RailTarget) -> PlaceSearch? = { _ in nil }
+    /// The chat's search (chats, people, messages), which the app's search (⌘K) looks through with the workspace's tickets;
+    /// nil: no chat account.
+    public var chatSearch: () -> PlaceSearch? = { nil }
     /// The sprite sheet of the pet chosen in the settings; nil: the TBChat character that ships with the app.
     public var petSheet: () -> PetSpriteSheet? = { nil }
     /// How many things wait for the user (unread ZenTao notifications): the pet waits with them and says how many.

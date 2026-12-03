@@ -4,9 +4,9 @@ import Foundation
 import SharedKit
 import SwiftUI
 
-/// The title bar's search on the Chat page: chats by name and their stored messages. Each hit shows its chat's picture
-/// and the words searched where they were found; a "Show all" row lists every match; clicked while empty, the field
-/// offers the last searches and the chats last active. A hit opens the chat (at the message).
+/// The chat's part of the app's search (⌘K, `WorkspaceSearch`): chats by name and their stored messages. Each hit shows its
+/// chat's picture and the words searched where they were found; a "Show all" row lists every match; opened with nothing
+/// typed, the search offers the last searches and the chats last active. A hit opens the chat (at the message).
 @MainActor
 enum ChatPlaceSearch {
     static func make(chat: ChatWiring, accountId: String, isDemo: Bool) -> PlaceSearch {
@@ -41,9 +41,10 @@ enum ChatPlaceSearch {
                 hits += section(found.people, found.peopleCount, "people", appString("chatSearchPeopleHeading", "People"), appString("chatSearchAllPeople", "Show all {count} people"), found, chat, accountId)
                 // Narrowed to a kind, they are listed under its name (files under "Files").
                 let heading = ChatSearchChoices.kinds.first { $0.id == request.scope && $0.id != ChatSearchChoices.allKinds }?.title
-                hits += section(found.messages, found.messageCount, "messages", heading ?? appString("chatGlobalSearchMessages", "Messages"),
-                                appString("chatSearchAllResults", "Show all {count} results"), found, chat, accountId, capped: found.messagesCapped)
-                return hits
+                let messages = section(found.messages, found.messageCount, "messages", heading ?? appString("chatGlobalSearchMessages", "Messages"),
+                                       appString("chatSearchAllResults", "Show all {count} results"), found, chat, accountId, capped: found.messagesCapped)
+                // The messages can be many: the app's search lists the bugs and tasks found before them.
+                return hits + messages.map { var hit = $0; hit.later = true; return hit }
             })
     }
 

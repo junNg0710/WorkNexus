@@ -2,8 +2,8 @@
 import CoreUI
 import SwiftUI
 
-/// What the title bar's search looks through on a place that has its own (the Chat page: chats, people and messages)
-/// instead of the workspace's tickets. The app provides it (`ShellHost.placeSearch`); the shell knows nothing of chat.
+/// One thing the workspace search looks through, or the search itself (`WorkspaceSearch`): the chat's own (chats, people
+/// and messages) comes from the app (`ShellHost.chatSearch`), as the shell knows nothing of chat.
 public struct PlaceSearch {
     public var placeholder: String
     /// The kinds of thing it can be narrowed to, as tabs over the results; the first is "all" and is where it starts.
@@ -61,6 +61,8 @@ public struct PlaceSearchHit: Identifiable {
         case fill(String)
         /// Lists every match instead of the first few.
         case showAll
+        /// Lists every match of one kind: the search moves to that tab.
+        case narrow(String)
     }
 
     /// A small button at the end of the row for something else to do with the hit (search on inside its chat).
@@ -87,6 +89,8 @@ public struct PlaceSearchHit: Identifiable {
     public var leading: AnyView?
     public var extra: Extra?
     public var action: Action
+    /// One of a long list (a chat's messages) that the app's search puts after what its other parts found.
+    public var later = false
 
     public init(id: String, section: String, icon: String, title: String, lead: String = "", subtitle: String = "", detail: String = "",
                 marks: [String] = [], marksTitle: Bool = false, leading: AnyView? = nil, extra: Extra? = nil, action: Action) {
@@ -98,5 +102,7 @@ public struct PlaceSearchHit: Identifiable {
         self.init(id: id, section: section, icon: icon, title: title, subtitle: subtitle, detail: detail, action: .open(open))
     }
 
-    var showsAll: Bool { if case .showAll = action { true } else { false } }
+    var showsAll: Bool {
+        switch action { case .showAll, .narrow: true; default: false }
+    }
 }

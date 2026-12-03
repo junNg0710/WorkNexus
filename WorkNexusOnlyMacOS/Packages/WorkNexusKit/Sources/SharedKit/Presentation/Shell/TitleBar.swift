@@ -3,8 +3,8 @@ import CoreUI
 import SwiftUI
 
 /// Ported from: app/shell/title_bar — 52pt on macOS; the traffic lights live inside it (hidden-title-bar window).
-/// The breadcrumb on the left, a global ticket search (where there is something to search) and the quick-settings gear
-/// on the right.
+/// The breadcrumb on the left, the button of the app's search (`SpotlightSearch`, ⌘K) and the quick-settings gear on the
+/// right.
 struct TitleBar: View {
     @Environment(\.appTheme) private var theme
     let model: ShellModel
@@ -17,7 +17,7 @@ struct TitleBar: View {
             AppGlassContainer(spacing: theme.spacing.s8) {
                 HStack(spacing: theme.spacing.s8) {
                     if model.showsGlobalSearch {
-                        GlobalSearchField(model: model)
+                        SpotlightButton(model: model)
                             .frame(width: theme.sizes.dialogSm - theme.spacing.s40 - theme.spacing.s20, height: theme.sizes.control36)
                             .appGlass(in: Capsule(), fallback: theme.colors.panel2)
                             .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .trailing)))
