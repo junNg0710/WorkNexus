@@ -64,6 +64,7 @@ enum ChatPlaceSearch {
         let words = ChatSearchChoices.words(found.terms)
         let further = hit.kind == .message && !words.isEmpty
             ? PlaceSearchHit.Extra(icon: "text.magnifyingglass", help: appString("chatSearchInThisChat", "Search in this chat")) {
+                chat.bringForward(accountId: accountId)
                 chat.events.open(chatGid: hit.chatGid, searching: words)
             } : nil
         return PlaceSearchHit(id: hit.id, section: section, icon: hit.kind == .person ? "person" : hit.kind == .chat ? "bubble.left.and.bubble.right" : "text.bubble",
@@ -79,8 +80,10 @@ enum ChatPlaceSearch {
         return chatGid.flatMap { found.conversations[$0] }.map { AnyView(ChatSearchAvatar(chat: $0, users: found.users)) }
     }
 
-    /// A message opens its chat at it, a chat opens, a person opens the one-to-one chat with them (made on first use).
+    /// A message opens its chat at it, a chat opens, a person opens the one-to-one chat with them (made on first use) -
+    /// in the chat, brought on screen from whichever place the search was opened over.
     private static func open(_ hit: ChatSearchHit, _ chat: ChatWiring, _ accountId: String) {
+        chat.bringForward(accountId: accountId)
         if let userId = hit.userId, hit.kind == .person {
             Task { @MainActor in
                 if case .success(let gid) = await OpenDirectChat(chat.repository)(accountId: accountId, userId: userId) { chat.events.open(chatGid: gid) }

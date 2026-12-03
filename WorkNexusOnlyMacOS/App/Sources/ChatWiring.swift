@@ -172,10 +172,16 @@ final class ChatWiring {
     /// Shows a chat from a person chip: a detail open over the chat would stay on top of the chat it opens, so it closes;
     /// one on another place waits there (lib/features/chat/presentation/widgets/chat_person_chip.dart `openDirectChatWith`).
     func show(accountId: String, chatGid: String) {
+        bringForward(accountId: accountId)
+        events.open(chatGid: chatGid)
+    }
+
+    /// Puts the chat of `accountId` on screen, so what is opened in it next is seen: the search (⌘K) lists chats and
+    /// messages over any place, and a result picked on Bugs opened its chat out of sight. A detail open over the chat closes.
+    func bringForward(accountId: String) {
         if shell.nav.rail == .chat { shell.nav.closeTicket() }
         shell.chatAccountId = accountId
-        shell.nav.select(.chat)
-        events.open(chatGid: chatGid)
+        if shell.nav.rail != .chat { shell.nav.select(.chat) }
     }
 
     /// A clicked chat notification: the app comes forward on that chat.
