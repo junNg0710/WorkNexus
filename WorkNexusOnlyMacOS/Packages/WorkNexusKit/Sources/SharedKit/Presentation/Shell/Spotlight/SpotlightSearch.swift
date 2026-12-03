@@ -50,7 +50,6 @@ struct SpotlightSearch: View {
         }
         .onAppear {
             search = WorkspaceSearch.make(model: model, chat: model.host.chatSearch())
-            focused = true
             #if DEBUG
             if let demo = ProcessInfo.processInfo.environment["WN_DEMO_SPOTLIGHT"] { text = demo }
             #endif
@@ -167,5 +166,8 @@ private struct SpotlightField: View {
             .padding(.horizontal, theme.spacing.s16).padding(.vertical, theme.spacing.s12)
             .background(c.panel.opacity(0.88))
         }
+        // The field asks for the keyboard itself, once it is there: the search builds it only when the window's size is
+        // known, after the search's own `onAppear`, and a focus asked for before then went to the page's own field.
+        .onAppear { focused.wrappedValue = true }
     }
 }
