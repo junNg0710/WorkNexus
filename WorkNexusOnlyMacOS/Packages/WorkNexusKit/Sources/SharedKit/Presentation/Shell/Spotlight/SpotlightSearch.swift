@@ -2,8 +2,8 @@
 import CoreUI
 import SwiftUI
 
-/// The app's one search, as Spotlight: ⌘K (or a click on the title bar's search) brings a field to the top of the window
-/// over a dimmed page, the results under it (`WorkspaceSearch`: bugs, tasks, chats, people, messages). ↑ / ↓ + Return or
+/// The app's one search, as Spotlight: ⌘K (or a click on the title bar's search) brings a field a little above the middle
+/// of the window over a dimmed page, the results under it (`WorkspaceSearch`: bugs, tasks, chats, people, messages). ↑ / ↓ + Return or
 /// a click open one, Tab steps through the tabs, Esc or a click outside closes it. Clicked open with nothing typed, it
 /// offers the last searches and the chats last active.
 struct SpotlightSearch: View {
@@ -32,18 +32,21 @@ struct SpotlightSearch: View {
             theme.colors.scrim.opacity(0.18).ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { close() }
-            VStack(spacing: theme.spacing.s8) {
-                SpotlightField(text: $text, placeholder: search?.placeholder ?? "", focused: $focused,
-                               onSubmit: { if hits.indices.contains(highlight) { pick(hits[highlight]) } },
-                               onMove: move, onTab: nextScope, onClear: { text = "" })
-                if let search {
-                    PlaceSearchResults(place: search, hits: hits, highlight: highlight, searching: searching, offering: typed.isEmpty && !narrowed,
-                                       scope: Binding(get: { scopeId ?? "" }, set: { scope = $0; focused = true }),
-                                       chosen: Binding(get: { chosen }, set: { chosen = $0; focused = true }), onSelect: pick, onExtra: extra)
+            GeometryReader { window in
+                VStack(spacing: theme.spacing.s8) {
+                    SpotlightField(text: $text, placeholder: search?.placeholder ?? "", focused: $focused,
+                                   onSubmit: { if hits.indices.contains(highlight) { pick(hits[highlight]) } },
+                                   onMove: move, onTab: nextScope, onClear: { text = "" })
+                    if let search {
+                        PlaceSearchResults(place: search, hits: hits, highlight: highlight, searching: searching, offering: typed.isEmpty && !narrowed,
+                                           scope: Binding(get: { scopeId ?? "" }, set: { scope = $0; focused = true }),
+                                           chosen: Binding(get: { chosen }, set: { chosen = $0; focused = true }), onSelect: pick, onExtra: extra)
+                    }
                 }
+                .frame(width: theme.sizes.dialogLg)
+                .padding(.top, fieldTop(window.size.height))
+                .frame(maxWidth: .infinity)
             }
-            .frame(width: theme.sizes.dialogLg)
-            .padding(.top, theme.sizes.titleBar + theme.spacing.s40)
         }
         .onAppear {
             search = WorkspaceSearch.make(model: model, chat: model.host.chatSearch())
@@ -60,6 +63,18 @@ struct SpotlightSearch: View {
         .onChange(of: model.nav.rail) { _, _ in close() }
         .onChange(of: model.nav.openTicketId) { _, id in if id != nil { close() } }
     }
+
+    /// Where the field sits, as Spotlight's: a little above the middle of the window, and still there as the results
+    /// under it grow and shrink. Higher in a short window, so the panel at its tallest stays inside it.
+    private func fieldTop(_ height: CGFloat) -> CGFloat {
+        let lowest = height - Self.tallestPanel - theme.spacing.s24
+        return max(theme.sizes.titleBar + theme.spacing.s16, min(height * Self.fieldHeight, lowest))
+    }
+
+    /// The field's place down the window, as a share of its height (Spotlight's bar sits about there on the screen).
+    private static let fieldHeight: CGFloat = 0.3
+    /// The field, the tabs, the list at its tallest and the note under it.
+    private static let tallestPanel: CGFloat = 580
 
     /// Searches what is typed (a moment after the last key, so not on every letter); with nothing typed on "All", lists
     /// what is offered instead.
