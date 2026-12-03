@@ -26,7 +26,9 @@ struct ChatMembersPanel: View {
                             model.groupDialog = .addMembers(chat, members: Set(ids))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, theme.spacing.s12).padding(.top, theme.spacing.s8)
+                        // Room all round, on the tabs' own ground: it is the head of the list, not one of its rows.
+                        .padding(.horizontal, theme.spacing.s12).padding(.vertical, theme.spacing.s8)
+                        .background(theme.colors.panel)
                     }
                     ChatRoleTabs(roles: ids.map { users[$0]?.role }, serverNames: model.roleNames, selected: $role)
                     ScrollView {
