@@ -46,6 +46,31 @@ final class TicketKeptDetailTests: XCTestCase {
         XCTAssertEqual(merged.openedBy, "cat")
     }
 
+    private func bug(_ body: String, _ files: [TicketAttachment]) -> Ticket {
+        Ticket(id: "zt:bug:7", accountId: "zt", projectId: "zt:Bug", providerType: .zentao, externalKey: "7", title: "Bug", body: body,
+               priority: .medium, status: .todo, providerStatus: "active", sourceHash: body,
+               providerEntity: .zentaoBug(ZenTaoBugEntity(attachments: files)))
+    }
+
+    private let file = TicketAttachment(id: "35556", title: "shot.png", url: "https://z/file-download-35556.png")
+
+    func testABugKeepsTheFilesItsPageListedAndItsStepsAsThePageWroteThem() {
+        let page = bug(#"<p><img onload="setImageSize(this,0)" src="https://z/file-read-1.png" alt="a" /></p>"#, [file])
+        let listed = bug(#"<p><img src="https://z/file-read-1.png" alt="a" /></p>"#, [])
+        let merged = listed.keepingDetail(of: page)
+        XCTAssertEqual(merged, page, "nothing new: the row is left as it is")
+    }
+
+    func testABugsNewStepsAndFilesFromTheListWin() {
+        let page = bug("<p>old</p>", [file])
+        let other = TicketAttachment(id: "9", title: "log.txt", url: "https://z/file-download-9.txt")
+        let merged = bug("<p>new</p>", [other]).keepingDetail(of: page)
+        XCTAssertEqual(merged.body, "<p>new</p>")
+        XCTAssertEqual(merged.sourceHash, "<p>new</p>")
+        if case .zentaoBug(let e)? = merged.providerEntity { XCTAssertEqual(e.attachments, [other]) } else { XCTFail("not a bug") }
+        XCTAssertEqual(bug("<p>new</p>", []).keepingDetail(of: page).body, "<p>new</p>")
+    }
+
     func testWithNothingStoredOrAnotherKindTheListedTicketIsWritten() {
         let listed = task(ZenTaoTaskEntity(execution: "9"))
         XCTAssertEqual(listed.keepingDetail(of: nil), listed)

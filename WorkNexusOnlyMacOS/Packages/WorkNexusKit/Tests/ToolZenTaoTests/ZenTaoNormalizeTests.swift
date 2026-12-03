@@ -303,6 +303,14 @@ final class ZenTaoNormalizeTests: XCTestCase {
         XCTAssertEqual(zentaoOrderBy(TicketSort(.resolution), bug: true), "resolution_asc")
     }
 
+    func testAListsImageByFileBecomesTheLinkTheTicketsPageGives() {
+        let t = normalize(["id": 7727, "title": "x", "steps": #"<p><img src="{35522.png}" alt="file-read-35522.png" /> {not} </p>"#], .bug,
+                          base: "https://z/zentao/")
+        XCTAssertEqual(t.body, #"<p><img src="https://z/zentao/file-read-35522.png" alt="file-read-35522.png" /> {not} </p>"#)
+        let page = #"<img onload="setImageSize(this,0)" src="https://z/zentao/file-read-1.png" />"#
+        XCTAssertEqual(zentaoImageLinks(page, baseUrl: "https://z/zentao"), page)
+    }
+
     func testHtmlEntitiesDecodeNamedAndNumericReferences() {
         XCTAssertEqual(decodeHtmlEntities("a &quot;b&quot; &#39;c&#39; &#x2F; &amp; &unknown; &lt;"), "a \"b\" 'c' / & &unknown; <")
         XCTAssertEqual(decodeHtmlEntities("no entities"), "no entities")

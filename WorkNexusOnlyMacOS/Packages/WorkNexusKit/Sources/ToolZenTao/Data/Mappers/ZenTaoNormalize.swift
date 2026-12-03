@@ -130,6 +130,17 @@ func assigneeHandle(_ value: Any?) -> String? {
 
 private func trimTrailingSlash(_ s: String) -> String { s.hasSuffix("/") ? String(s.dropLast()) : s }
 
+/// ZenTao's lists give an image pasted into rich text by its file alone, `src="{35522.png}"`; a ticket's own page gives
+/// the link its editor wrote, `{base}/file-read-35522.png`. Not in the Flutter app: written as a list gave it, the image
+/// of a bug the board had just read again could not load.
+func zentaoImageLinks(_ html: String, baseUrl: String) -> String {
+    guard html.contains("{") else { return html }
+    return zentaoFileRef.stringByReplacingMatches(in: html, range: NSRange(html.startIndex..., in: html),
+                                                  withTemplate: "$1\(NSRegularExpression.escapedTemplate(for: baseUrl))/file-read-$2$3")
+}
+
+private let zentaoFileRef = try! NSRegularExpression(pattern: #"(\bsrc\s*=\s*["'])\{([0-9]+(?:\.[A-Za-z0-9]+)?)\}(["'])"#)
+
 /// Normalizes a typed ZenTao `ZenTaoEntity` into a unified `Ticket`.
 func normalizeZenTao(_ e: ZenTaoEntity, type: ZenTaoType, accountId: String, baseUrl: String) -> Ticket {
     let id = e.idString
@@ -143,7 +154,7 @@ func normalizeZenTao(_ e: ZenTaoEntity, type: ZenTaoType, accountId: String, bas
     }
     let normalizedBase = trimTrailingSlash(baseUrl)
     // Kept as ZenTao's editor wrote it (HTML), and shown as HTML.
-    let body = rawBody.trimmingCharacters(in: .whitespacesAndNewlines)
+    let body = zentaoImageLinks(rawBody.trimmingCharacters(in: .whitespacesAndNewlines), baseUrl: normalizedBase)
     let rawStatus = str(e.status) ?? ""
     let status = mapZenTaoStatus(type, rawStatus, confirmed: e.confirmed)
 

@@ -8,6 +8,9 @@ extension Ticket {
     /// written as it is, it would empty the task's page while it is being read. What the list does tell stays the
     /// newer word, on the subtasks it names too.
     public func keepingDetail(of stored: Ticket?) -> Ticket {
+        if case .zentaoBug(let listed)? = providerEntity, case .zentaoBug(let kept)? = stored?.providerEntity, let stored {
+            return keepingBugDetail(listed, kept, stored)
+        }
         guard case .zentaoTask(var listed)? = providerEntity, case .zentaoTask(let kept)? = stored?.providerEntity else { return self }
         listed.subtasks = TicketSubtask.keeping(kept.subtasks, listed: listed.subtasks)
         listed.isParent = listed.isParent || !listed.subtasks.isEmpty
@@ -24,6 +27,29 @@ extension Ticket {
         var out = self
         out.providerEntity = .zentaoTask(listed)
         return out
+    }
+
+    /// A bug as a list gave it: the list names none of its files (they are only on its own page). Written as it was,
+    /// the bug open in the detail panel lost its attachments at the board's next read, every 2 minutes. A file removed
+    /// is told by the bug's own page. Its page also writes the steps' images with the editor's `onload` hook.
+    private func keepingBugDetail(_ listed: ZenTaoBugEntity, _ kept: ZenTaoBugEntity, _ stored: Ticket) -> Ticket {
+        var bug = listed
+        if bug.attachments.isEmpty { bug.attachments = kept.attachments }
+        var out = self
+        out.providerEntity = .zentaoBug(bug)
+        // The same steps, only written the list's way: the page's stay, so the row is not written again for nothing.
+        if body != stored.body, Self.withoutImageHooks(body) == Self.withoutImageHooks(stored.body) {
+            out.body = stored.body
+            out.sourceHash = stored.sourceHash
+        }
+        return out
+    }
+
+    private static let imageHook = try! NSRegularExpression(pattern: #"\s+onload\s*=\s*("[^"]*"|'[^']*')"#)
+
+    private static func withoutImageHooks(_ html: String) -> String {
+        guard html.contains("onload") else { return html }
+        return imageHook.stringByReplacingMatches(in: html, range: NSRange(html.startIndex..., in: html), withTemplate: "")
     }
 }
 
