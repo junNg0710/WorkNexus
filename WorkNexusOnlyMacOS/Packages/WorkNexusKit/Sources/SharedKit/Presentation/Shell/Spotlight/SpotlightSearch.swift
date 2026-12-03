@@ -2,8 +2,8 @@
 import CoreUI
 import SwiftUI
 
-/// The app's one search, as Spotlight: ⌘K (or a click on the title bar's search) brings a field a little above the middle
-/// of the window over a dimmed page, the results under it (`WorkspaceSearch`: bugs, tasks, chats, people, messages). ↑ / ↓ + Return or
+/// The app's one search, as Spotlight: ⌘K (or a click on the title bar's search) brings a field a fifth of the way down
+/// the window over a dimmed page, the results under it (`WorkspaceSearch`: bugs, tasks, chats, people, messages). ↑ / ↓ + Return or
 /// a click open one, Tab steps through the tabs, Esc or a click outside closes it. Clicked open with nothing typed, it
 /// offers the last searches and the chats last active.
 struct SpotlightSearch: View {
@@ -64,15 +64,16 @@ struct SpotlightSearch: View {
         .onChange(of: model.nav.openTicketId) { _, id in if id != nil { close() } }
     }
 
-    /// Where the field sits, as Spotlight's: a little above the middle of the window, and still there as the results
+    /// Where the field sits, as Spotlight's: a fifth of the way down the window, and still there as the results
     /// under it grow and shrink. Higher in a short window, so the panel at its tallest stays inside it.
     private func fieldTop(_ height: CGFloat) -> CGFloat {
         let lowest = height - Self.tallestPanel - theme.spacing.s24
         return max(theme.sizes.titleBar + theme.spacing.s16, min(height * Self.fieldHeight, lowest))
     }
 
-    /// The field's place down the window, as a share of its height (Spotlight's bar sits about there on the screen).
-    private static let fieldHeight: CGFloat = 0.3
+    /// The field's top down the window, as a share of its height: where Spotlight's bar starts on a screen the window
+    /// fills (measured side by side, 2026-12-03; 0.3 sat clearly lower).
+    private static let fieldHeight: CGFloat = 0.2
     /// The field, the tabs, the list at its tallest and the note under it.
     private static let tallestPanel: CGFloat = 580
 
