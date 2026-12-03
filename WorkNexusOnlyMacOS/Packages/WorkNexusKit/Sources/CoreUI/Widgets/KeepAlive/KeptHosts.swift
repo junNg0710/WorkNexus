@@ -2,7 +2,10 @@ import AppKit
 import SwiftUI
 
 /// Views kept alive each in a hosting view of its own, only `shown` on screen. An experiment (off unless
-/// `KeptHosts.isOn`): the chats last opened.
+/// `KeptHostsExperiment.isOn`): the chats last opened. Tried for the shell's places too (2026-12-02, real account):
+/// a hidden place no longer cost anything, but the place on screen, laid out from its own root, cost more than that
+/// saved - scrolling a chat took 364-419 ms of the main thread a second against 272-350 in the window's one tree
+/// (the same with the root laid out without alignment queries).
 ///
 /// `KeptAlive` keeps its views in the window's one view tree, where a hidden view is still there for everything that
 /// walks the tree: every hit test of a pointer move goes through it (measured: each kept view adds to every hit test,
@@ -49,6 +52,12 @@ private struct KeptHostsRepresentable<Content: View>: NSViewRepresentable {
 
     func makeNSView(context: Context) -> KeptHostsView { KeptHostsView() }
 
+    /// All the room it is offered, as the stack of views in the window's tree took: by default an AppKit view is as large
+    /// as its own content says, and this one says nothing - it stayed 0 × 0 and showed no place at all.
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: KeptHostsView, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
     func updateNSView(_ view: KeptHostsView, context: Context) {
         let environment = context.environment, wake = wake, content = content
         view.update(keys: keys, shown: shown) { key in
@@ -81,8 +90,9 @@ final class KeptHostsView: NSView {
                 host.isHidden = key != shown
                 addSubview(host)
                 hosts[key] = host
-                // Built now, also behind the view on screen: a view kept ahead of its first visit is ready for it.
-                host.layoutSubtreeIfNeeded()
+                // Not laid out here: building a view inside SwiftUI's own update of this one (the Overview page, when
+                // tried for places) left SwiftUI never updating it again - the window stayed on the first view shown.
+                // It is laid out with the window, when it is first shown.
             }
         }
         for (key, host) in hosts {
@@ -93,9 +103,20 @@ final class KeptHostsView: NSView {
         self.shown = shown
     }
 
+    // A hidden view keeps the size it last had on screen and takes the new one when it is shown. SwiftUI sizes this view
+    // by setting its frame, which calls no `layout()` here: the view shown follows each new size at once (it stayed at
+    // the size it was made with, nothing, and the place showed blank).
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        fitShown()
+    }
+
     override func layout() {
         super.layout()
-        // A hidden view keeps the size it last had on screen and takes the new one when it is shown.
+        fitShown()
+    }
+
+    private func fitShown() {
         if let shown, let host = hosts[shown], host.frame != bounds { host.frame = bounds }
     }
 
