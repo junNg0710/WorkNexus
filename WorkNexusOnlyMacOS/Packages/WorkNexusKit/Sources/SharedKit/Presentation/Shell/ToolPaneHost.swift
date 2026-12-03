@@ -30,7 +30,8 @@ struct ToolPaneHost: View {
         let place = self.place
         let shown = Self.isVisible(model)
         KeepAliveStack(activeKey: place.key, visible: shown, limit: Viewport.keepAliveLimit,
-                       generation: model.activeWorkspaceId.hashValue, content: place.view)
+                       generation: model.activeWorkspaceId.hashValue,
+                       alone: model.chatAlone, content: place.view)
             .frame(width: theme.sizes.toolPane)
             .frame(width: shown ? theme.sizes.toolPane : 0, alignment: .leading)
             .clipped()

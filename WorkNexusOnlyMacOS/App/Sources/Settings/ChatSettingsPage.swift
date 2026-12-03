@@ -44,6 +44,9 @@ struct ChatSettingsPage: View {
                     }
                 }
                 .disabled(!s.chatSmoothWheel)
+                SettingsToggleRow(label: appString("keepPlacesBehindChat", "Keep other tabs open behind the chat"),
+                                  hint: appString("keepPlacesBehindChatHint", "Bugs, Tasks and the other tabs stay as you left them, but the chat scrolls less smoothly after you have opened them. Off: they close while the chat is on screen and load again when you go back."),
+                                  isOn: s.keepPlacesBehindChat) { on in shell.updateSettings { $0.keepPlacesBehindChat = on } }
             }
             // The privacy mode (hiding chats on screen, ⌘⇧H) and whether others see you typing.
             SettingsCard(title: appString("chatPrivacy", "Privacy")) { ChatPrivacySettingsRows(shell: shell) }

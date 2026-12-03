@@ -1,6 +1,7 @@
 import CoreDomain
 import CoreTools
 import Foundation
+import SwiftUI
 import XCTest
 @testable import SharedKit
 
@@ -191,6 +192,25 @@ final class KeepAliveLRUTests: XCTestCase {
     }
 
     func testLimitIsAtLeastOne() { var l = KeepAliveLRU(limit: 0); XCTAssertNil(l.touch("a")); XCTAssertEqual(l.touch("b"), "a") }
+}
+
+@MainActor
+final class KeepAliveStoreTests: XCTestCase {
+    func testKeepOnlyDropsTheOtherViews() {
+        let store = KeepAliveStore(limit: 5)
+        for k in ["bugs", "tasks", "chat"] { store.remember(k, AnyView(EmptyView())) }
+        store.keepOnly("chat")
+        XCTAssertEqual(store.lru.keys, ["chat"])
+        XCTAssertEqual(Array(store.views.keys), ["chat"])
+        store.remember("bugs", AnyView(EmptyView()))
+        XCTAssertEqual(store.lru.keys, ["chat", "bugs"], "a dropped place is kept again once it is shown")
+    }
+
+    func testSettingKeepsPlacesBehindTheChatByDefault() throws {
+        XCTAssertTrue(AppSettings().keepPlacesBehindChat)
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
+        XCTAssertTrue(old.keepPlacesBehindChat, "settings saved before the option keep the places")
+    }
 }
 
 final class SectionHealthTests: XCTestCase {

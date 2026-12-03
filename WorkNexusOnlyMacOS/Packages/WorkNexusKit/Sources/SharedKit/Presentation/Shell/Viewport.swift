@@ -15,7 +15,8 @@ struct Viewport: View {
         let place = self.place
         ZStack {
             KeepAliveStack(activeKey: place.key, visible: !model.miniAppOnScreen, limit: Self.keepAliveLimit,
-                           generation: model.activeWorkspaceId.hashValue, content: place.view)
+                           generation: model.activeWorkspaceId.hashValue,
+                           alone: model.chatAlone, content: place.view)
                 .contentArrival(on: place.key, backdrop: theme.colors.bg)
             model.host.miniAppStack()
         }

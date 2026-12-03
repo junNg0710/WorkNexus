@@ -137,6 +137,8 @@ public final class ShellModel {
     }
     /// A mini app is on screen (it replaces the nav pane and the viewport, like the Dart shell).
     public var miniAppOnScreen: Bool { nav.miniAppId != nil }
+    /// Whether the chat is on screen with the other places dropped behind it (`AppSettings.keepPlacesBehindChat` off).
+    public var chatAlone: Bool { nav.rail == .chat && !settings.keepPlacesBehindChat }
     /// The title bar is folded away: a mini app is on screen with its bars collapsed (`AppSettings.miniAppBarsCollapsed`), so
     /// the page reaches the top of the window. Every other place keeps the title bar.
     public var titleBarHidden: Bool { miniAppOnScreen && settings.miniAppBarsCollapsed }

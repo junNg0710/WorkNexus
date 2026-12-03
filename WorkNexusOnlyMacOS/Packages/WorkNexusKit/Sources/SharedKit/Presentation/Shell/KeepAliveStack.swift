@@ -15,6 +15,12 @@ final class KeepAliveStore {
         if let evicted = lru.touch(key) { views[evicted] = nil }
     }
     func removeAll() { lru.removeAll(); views = [:] }
+    /// Drops every view but `key`'s.
+    func keepOnly(_ key: String?) {
+        guard lru.keys.contains(where: { $0 != key }) else { return }
+        lru.retain { $0 == key }
+        views = views.filter { $0.key == key }
+    }
 }
 
 /// Ported from: lib/app/shell/viewport.dart (`_updateCache` + the `IndexedStack`) and tool_pane_host.dart: the last `limit`
@@ -28,18 +34,22 @@ struct KeepAliveStack: View {
     var limit = 5
     /// Changing this empties the cache (a workspace switch: the old workspace's views would only hold memory).
     var generation = 0
+    /// Whether the view on screen is kept alone: the others are dropped while it is shown (built again when next shown).
+    var alone = false
     let content: AnyView?
     @State private var store: KeepAliveStore
     @State private var seenGeneration = 0
 
-    init(activeKey: String?, visible: Bool = true, limit: Int = 5, generation: Int = 0, content: AnyView?) {
-        self.activeKey = activeKey; self.visible = visible; self.limit = limit; self.generation = generation; self.content = content
+    init(activeKey: String?, visible: Bool = true, limit: Int = 5, generation: Int = 0, alone: Bool = false, content: AnyView?) {
+        self.activeKey = activeKey; self.visible = visible; self.limit = limit; self.generation = generation; self.alone = alone
+        self.content = content
         _store = State(initialValue: KeepAliveStore(limit: limit))
     }
 
     var body: some View {
         if seenGeneration != generation { store.removeAll() }
         if let content { store.remember(activeKey, content) }
+        if alone { store.keepOnly(activeKey) }
         return KeptAlive(shown: visible ? activeKey : nil, keys: store.lru.keys) { wake in
             ForEach(store.lru.keys, id: \.self) { key in
                 let active = key == activeKey && visible

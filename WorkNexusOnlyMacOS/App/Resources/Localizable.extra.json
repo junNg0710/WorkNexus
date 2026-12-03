@@ -2550,5 +2550,15 @@
     "en": "Deleted #%1$@",
     "vi": "Đã xoá #%1$@",
     "zh-Hans": "已删除 #%1$@"
+  },
+  "keepPlacesBehindChat": {
+    "en": "Keep other tabs open behind the chat",
+    "vi": "Giữ các tab khác khi đang ở Chat",
+    "zh-Hans": "在聊天时保留其他标签页"
+  },
+  "keepPlacesBehindChatHint": {
+    "en": "Bugs, Tasks and the other tabs stay as you left them, but the chat scrolls less smoothly after you have opened them. Off: they close while the chat is on screen and load again when you go back.",
+    "vi": "Bug, Task và các tab khác giữ nguyên như lúc bạn rời đi, nhưng chat cuộn kém mượt hơn sau khi đã mở chúng. Tắt: các tab đó được đóng khi đang ở Chat và tải lại khi bạn quay về.",
+    "zh-Hans": "缺陷、任务等其他标签页会保持离开时的样子,但打开过它们之后聊天滚动会不那么流畅。关闭:在聊天时关闭这些标签页,返回时重新加载。"
   }
 }

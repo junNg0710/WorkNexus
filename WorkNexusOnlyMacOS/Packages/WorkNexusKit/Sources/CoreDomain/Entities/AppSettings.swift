@@ -42,6 +42,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var chatSmoothWheel = true
     /// How far one turn of such a wheel scrolls the chat's messages, against the distance macOS gives it (macOS only).
     public var chatWheelTravel: Double = 4
+    /// Whether the places opened before (Bugs, Tasks, …) stay mounted behind the chat. Off, they are dropped while the chat
+    /// is on screen and built again on the way back: the chat scrolls without them in the window's display list (macOS only).
+    public var keepPlacesBehindChat = true
     /// The distances the wheel can be set to (`chatWheelTravel`).
     public static let chatWheelTravelRange: ClosedRange<Double> = 1...8
     /// Hiding chats on screen; see `ChatPrivacy`.
@@ -115,6 +118,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         s.chatTextScale = v(.chatTextScale, s.chatTextScale); s.chatPrivacy = v(.chatPrivacy, s.chatPrivacy)
         s.chatLocalApi = v(.chatLocalApi, s.chatLocalApi)
         s.chatSmoothWheel = v(.chatSmoothWheel, s.chatSmoothWheel); s.chatWheelTravel = v(.chatWheelTravel, s.chatWheelTravel)
+        s.keepPlacesBehindChat = v(.keepPlacesBehindChat, s.keepPlacesBehindChat)
         s.chatStickerSuggestions = v(.chatStickerSuggestions, s.chatStickerSuggestions); s.chatAiReplyRole = v(.chatAiReplyRole, s.chatAiReplyRole); s.miniAppLiveLimit = v(.miniAppLiveLimit, s.miniAppLiveLimit)
         s.miniAppNotifyInBackground = v(.miniAppNotifyInBackground, s.miniAppNotifyInBackground)
         s.miniAppBarsCollapsed = v(.miniAppBarsCollapsed, s.miniAppBarsCollapsed)
