@@ -4,8 +4,8 @@ import Observation
 /// What the TBChat character is doing: which animation and frame, and where it stands. It idles, waves when poked, jumps
 /// when something is celebrated, shows how the app is doing (working / offline / in trouble), and now and then walks to
 /// another spot or does a little something. Where a walk ended it stands a moment, rests there (seated, on a sheet that
-/// has it seated), gets up again, and only after a while walks on. Every third walk takes it to the right end of its
-/// room, its corner, where it sits down at once.
+/// has it seated), gets up again, and only after a while walks on. Every third walk takes it to its corner, near
+/// the right end of its room, where it sits down at once.
 ///
 /// Standing, its frames advance with `tick()` (once per `frameDuration`). Walking, one clock drives both its place and
 /// its legs: where it is is a function of time (`x(at:)`), read as each frame is drawn, and its legs follow the ground it
@@ -122,8 +122,10 @@ public final class PetDirector {
     static let sitAfter: ClosedRange<Double> = 2...4
     /// The seconds it rests seated before it stands up again.
     static let restFor: ClosedRange<Double> = 10...20
-    /// One walk in this many takes it to the right end of its room, where it sits down at once.
+    /// One walk in this many takes it to its corner, where it sits down at once.
     static let cornerEvery = 3
+    /// How far from the right end of its room its corner is, in points: near the edge, not up against it.
+    static let cornerGap = 40.0
     /// How long a line stays in its speech bubble.
     public static let speechDuration: TimeInterval = 6
 
@@ -267,11 +269,11 @@ public final class PetDirector {
         else if idleGestures, mood == .calm { gesture(random() < 0.5 ? .review : .waving, cycles: 1) }
     }
 
-    /// At the end of a walk, whatever its mood: in its corner (the right end of its room) it sits down at once; anywhere
+    /// At the end of a walk, whatever its mood: in its corner (near the right end of its room) it sits down at once; anywhere
     /// else it means to after a moment.
     private func planRest() {
         guard !Self.walksOnly else { return }
-        if x >= 1 { sitDown(); return }
+        if x >= corner { sitDown(); return }
         sitsNext = true
         idleFor = 0
         nextFlourish = roll(Self.sitAfter)
@@ -294,6 +296,9 @@ public final class PetDirector {
     /// Playing its mood's own animation (or resting): no gesture, no walk.
     private var isStandingAbout: Bool { !animation.isGesture && !isWalking }
 
+    /// Its corner: a little way in from the right end of its room (the right half of a room too small for that).
+    var corner: Double { max(1 - Self.cornerGap / max(roomWidth, 1), 0.5) }
+
     /// Walks to somewhere else along the bottom.
     private func wander() {
         var target = random()
@@ -301,8 +306,9 @@ public final class PetDirector {
         if abs(target - x) < 0.15 { target = x > 0.5 ? max(x - 0.3, 0) : min(x + 0.3, 1) }
         // Every third walk goes to its corner (unless it is there, or all but there, already).
         walksSinceCorner += 1
-        if walksSinceCorner >= Self.cornerEvery, x < 0.85 { target = 1 }
-        if target >= 1 { walksSinceCorner = 0 }
+        if walksSinceCorner >= Self.cornerEvery, x < corner - 0.15 { target = corner }
+        target = min(target, corner)                       // no walk of its own ends up against the edge
+        if target >= corner { walksSinceCorner = 0 }
         if Self.walksOnly { target = x > 0.5 ? 0 : 1 }
         let points = abs(target - x) * max(roomWidth, 1)
         let walk = Walk(from: x, to: target, start: now(), duration: Walk.duration(points: points, speed: max(pace, 1)))

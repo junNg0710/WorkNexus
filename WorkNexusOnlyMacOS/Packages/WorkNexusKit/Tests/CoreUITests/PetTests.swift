@@ -399,8 +399,8 @@ final class PetTests: XCTestCase {
         return to
     }
 
-    /// Every third walk goes to its corner, the right end of its room, and there it sits down at once - whatever its
-    /// mood - before it stands up and walks on.
+    /// Every third walk goes to its corner, a little way in from the right end of its room, and there it sits down at
+    /// once - whatever its mood - before it stands up and walks on.
     func testEveryThirdWalkGoesToItsCornerAndThereItSitsDownAtOnce() {
         for mood in [PetDirector.Mood.calm, .attention] {
             let d = director()
@@ -410,12 +410,13 @@ final class PetTests: XCTestCase {
             for n in 1...6 {
                 let to = walkOn(d)
                 guard n % PetDirector.cornerEvery == 0 else {
-                    XCTAssertLessThan(to, 1, "walk \(n)")
+                    XCTAssertLessThan(to, d.corner, "walk \(n)")
                     XCTAssertFalse(d.isResting, "elsewhere it stands a moment first")
                     continue
                 }
-                XCTAssertEqual(to, 1, "walk \(n)")
-                XCTAssertEqual(d.x, 1)
+                XCTAssertEqual(to, d.corner, "walk \(n)")
+                XCTAssertEqual(d.x, d.corner)
+                XCTAssertEqual((1 - d.x) * d.roomWidth, PetDirector.cornerGap, accuracy: 0.001, "near the edge, not up against it")
                 XCTAssertTrue(d.isResting, "seated as soon as it got there")
                 XCTAssertEqual(d.animation, .running)
                 let start = clock.date
@@ -431,12 +432,25 @@ final class PetTests: XCTestCase {
         let d = director()
         d.roomWidth = 900
         d.place(x: 0.2, y: 1)
-        XCTAssertLessThan(walkOn(d), 1)
-        XCTAssertLessThan(walkOn(d), 1)
+        XCTAssertLessThan(walkOn(d), d.corner)
+        XCTAssertLessThan(walkOn(d), d.corner)
         d.place(x: 0.9, y: 1)
-        XCTAssertLessThan(walkOn(d), 0.85)
-        XCTAssertEqual(walkOn(d), 1)
-        XCTAssertLessThan(walkOn(d), 1, "and the count starts over")
+        XCTAssertLessThan(walkOn(d), 0.8)
+        XCTAssertEqual(walkOn(d), d.corner)
+        XCTAssertLessThan(walkOn(d), d.corner, "and the count starts over")
+    }
+
+    /// No walk of its own ends up against the right edge: one that would stops in its corner, and counts as a visit.
+    func testNoWalkEndsPastItsCorner() {
+        // Rolls: the first wait, the next wait, "walk", where to (all the way right).
+        let d = director([0.0, 0.5, 0.1, 0.999])
+        d.roomWidth = 900
+        d.place(x: 0.2, y: 1)
+        XCTAssertEqual(walkOn(d), d.corner)
+        XCTAssertTrue(d.isResting)
+        // A room too small to leave that much free keeps its corner in its right half.
+        d.roomWidth = 60
+        XCTAssertEqual(d.corner, 0.5)
     }
 
     func testPlacingOrPokingItMidWalkLeavesItWhereItHadGotTo() {
