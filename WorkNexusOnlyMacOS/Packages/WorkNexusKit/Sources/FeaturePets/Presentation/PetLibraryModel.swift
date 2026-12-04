@@ -14,6 +14,10 @@ public final class PetLibraryModel {
     /// What went wrong with the last install or removal; nil once one goes through.
     public private(set) var lastError: String?
     private var sheets: [String: PetSpriteSheet] = [:]
+    /// The pets whose sheets are kept, the one shown last. A sheet is some 12 MB once read, so only the pet shown and the
+    /// one before it stay (to go back to without reading it again), not every pet tried on.
+    @ObservationIgnored private var kept: [String] = []
+    static let sheetsKept = 2
 
     @ObservationIgnored private let services: PetsFeature.Services
     @ObservationIgnored private var reading: Set<String> = []
@@ -33,7 +37,10 @@ public final class PetLibraryModel {
     /// The sheet of installed pet `id`; nil for the TBChat character (`id` nil), a pet not installed, or one still being read.
     public func sheet(for id: String?) -> PetSpriteSheet? {
         guard let id, let pet = installed.first(where: { $0.id == id }) else { return nil }
-        if let sheet = sheets[id] { return sheet }
+        if let sheet = sheets[id] {
+            if kept.last != id { kept.removeAll { $0 == id }; kept.append(id) }   // the one shown is the last to go
+            return sheet
+        }
         guard !reading.contains(id), !unreadable.contains(id) else { return nil }
         reading.insert(id)
         let url = pet.spritesheetURL
@@ -41,9 +48,16 @@ public final class PetLibraryModel {
         Task {
             let sheet = await Task.detached(priority: .userInitiated) { PetSpriteSheet(contentsOf: url) }.value
             reading.remove(id)
-            if let sheet { sheets[id] = sheet } else { unreadable.insert(id) }
+            if let sheet { keep(sheet, for: id) } else { unreadable.insert(id) }
         }
         return nil
+    }
+
+    private func keep(_ sheet: PetSpriteSheet, for id: String) {
+        sheets[id] = sheet
+        kept.removeAll { $0 == id }
+        kept.append(id)
+        while kept.count > Self.sheetsKept { sheets[kept.removeFirst()] = nil }
     }
 
     /// Downloads `pet`; true once it is installed.
@@ -72,6 +86,7 @@ public final class PetLibraryModel {
         case .success:
             installed.removeAll { $0.id == id }
             sheets[id] = nil
+            kept.removeAll { $0 == id }
             lastError = nil
         case .failure(let f):
             lastError = f.message
