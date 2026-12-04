@@ -5,7 +5,8 @@ import SwiftUI
 /// The app's one search, as Spotlight: ⌘K (or a click on the title bar's search) brings a field a fifth of the way down
 /// the window over a dimmed page, the results under it (`WorkspaceSearch`: bugs, tasks, chats, people, messages). ↑ / ↓ + Return or
 /// a click open one, Tab steps through the tabs, Esc or a click outside closes it. Clicked open with nothing typed, it
-/// offers the last searches and the chats last active.
+/// offers the last searches and the chats last active. Opened again, it holds what was typed last time, selected, so
+/// typing replaces it and ↑ / ↓ or Return go on with it.
 struct SpotlightSearch: View {
     @Environment(\.appTheme) private var theme
     let model: ShellModel
@@ -34,7 +35,7 @@ struct SpotlightSearch: View {
                 .onTapGesture { close() }
             GeometryReader { window in
                 VStack(spacing: theme.spacing.s8) {
-                    SpotlightField(text: $text, placeholder: search?.placeholder ?? "", focused: $focused,
+                    SpotlightField(text: $text, placeholder: search?.placeholder ?? "", focused: $focused, selectsText: !model.spotlightQuery.isEmpty,
                                    onSubmit: { if hits.indices.contains(highlight) { pick(hits[highlight]) } },
                                    onMove: move, onTab: nextScope, onClear: { text = "" })
                     if let search {
@@ -50,12 +51,13 @@ struct SpotlightSearch: View {
         }
         .onAppear {
             search = WorkspaceSearch.make(model: model, chat: model.host.chatSearch())
+            text = model.spotlightQuery
             #if DEBUG
             if let demo = ProcessInfo.processInfo.environment["WN_DEMO_SPOTLIGHT"] { text = demo }
             #endif
             run()
         }
-        .onDisappear { task?.cancel() }
+        .onDisappear { task?.cancel(); model.spotlightQuery = text }
         .onChange(of: text) { _, _ in all = false; run() }
         .onChange(of: scope) { _, _ in all = false; run() }
         .onChange(of: chosen) { _, _ in all = false; run() }
@@ -141,6 +143,7 @@ private struct SpotlightField: View {
     @Binding var text: String
     let placeholder: String
     var focused: FocusState<Bool>.Binding
+    let selectsText: Bool
     let onSubmit: () -> Void
     let onMove: (Int) -> KeyPress.Result
     let onTab: () -> KeyPress.Result
@@ -164,6 +167,7 @@ private struct SpotlightField: View {
                 }
             }
             .padding(.horizontal, theme.spacing.s16).padding(.vertical, theme.spacing.s12)
+            .background(SpotlightKeyboard(selectsText: selectsText))
             .background(c.panel.opacity(0.88))
         }
         // The field asks for the keyboard itself, once it is there: the search builds it only when the window's size is

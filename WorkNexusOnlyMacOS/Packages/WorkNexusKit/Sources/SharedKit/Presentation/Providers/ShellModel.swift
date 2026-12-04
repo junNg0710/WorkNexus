@@ -43,6 +43,8 @@ public final class ShellModel {
     public var editWorkspaceRequested: Workspace?
     /// The app's search (`SpotlightSearch`) is open over the window: ⌘K or the title bar's search button.
     public var spotlightOpen = false
+    /// What was typed in the search when it last closed: it opens again with it (selected), until the app quits.
+    @ObservationIgnored public var spotlightQuery = ""
     /// Bumped by ⌘N; the rail's "+" menu opens when it changes.
     public var newTicketMenuTick = 0
     /// Window-level dialogs (`.appDialog` registers here; `AppShell` draws them over everything).
