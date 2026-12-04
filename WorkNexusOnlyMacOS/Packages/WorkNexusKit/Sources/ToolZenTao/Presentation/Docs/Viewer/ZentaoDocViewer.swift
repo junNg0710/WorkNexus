@@ -27,6 +27,7 @@ final class ZentaoDocPreparedCache {
 /// room, in a popover otherwise - work on the body as prepared here.
 struct ZentaoDocViewer: View {
     @Environment(\.appTheme) private var appTheme
+    @Environment(\.appShortcuts) private var keys
     @State private var reader = ZentaoDocReader()
     @State private var cache = ZentaoDocPreparedCache()
     @State private var finding = false
@@ -106,10 +107,10 @@ struct ZentaoDocViewer: View {
 
     private struct PrepKey: Equatable { var html: String; var query: String }
 
-    /// Cmd+F and Ctrl+F open the find bar.
+    /// The app's find keys (⌘F unless the user chose others) and Ctrl+F open the find bar.
     private var shortcuts: some View {
         ZStack {
-            Button("") { openFind() }.keptShortcut("f", modifiers: .command)
+            Button("") { openFind() }.keptShortcut(keys[.find]?.keyboardShortcut)
             Button("") { openFind() }.keptShortcut("f", modifiers: .control)
         }
         .opacity(0).allowsHitTesting(false)

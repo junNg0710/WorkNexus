@@ -199,6 +199,18 @@ final class MiniAppShortcutsTests: XCTestCase {
         XCTAssertEqual(key(48, "", .control), .nextTab); XCTAssertEqual(key(48, "", [.control, .shift]), .previousTab)
     }
 
+    /// Keys the user chose in Settings replace the browser's, which then belong to the page; F5 and its kind still work.
+    func testTheKeysTheUserChoseReplaceTheBrowsers() {
+        var chosen = AppShortcuts()
+        chosen.assign(KeyShortcut(keyCode: 15, label: "R", modifiers: [.command, .option]), to: .pageReload)
+        chosen.assign(nil, to: .tabClose)
+        let bindings = chosen.resolved
+        XCTAssertEqual(miniAppShortcut(keyCode: 15, characters: "r", modifiers: [.command, .option], bindings: bindings), .reload)
+        XCTAssertNil(miniAppShortcut(keyCode: 15, characters: "r", modifiers: .command, bindings: bindings))
+        XCTAssertNil(miniAppShortcut(keyCode: 13, characters: "w", modifiers: .command, bindings: bindings), "⌘W goes on to the window")
+        XCTAssertEqual(miniAppShortcut(keyCode: 96, characters: "", modifiers: [], bindings: bindings), .reload)
+    }
+
     func testOtherKeysAreTheirOwn() {
         XCTAssertNil(key(0, "a", .command)); XCTAssertNil(key(15, "r")); XCTAssertNil(key(13, "w"))
         XCTAssertNil(key(13, "w", [.command, .shift])); XCTAssertNil(key(13, "w", [.command, .option]))

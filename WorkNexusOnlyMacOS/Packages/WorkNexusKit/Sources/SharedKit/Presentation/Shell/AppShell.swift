@@ -47,6 +47,8 @@ public struct AppShell: View {
         .background(RailShortcutMonitor(handle: { model.handleRailShortcut($0) }, held: { model.railHints.modifiersChanged($0) }))
         .toastHost(model.toasts)
         .dialogHost(model.dialogs)
+        // The keys of the app's commands as the user set them, for every view in the window that carries one.
+        .environment(\.appShortcuts, model.settings.appShortcuts.resolved)
     }
 }
 

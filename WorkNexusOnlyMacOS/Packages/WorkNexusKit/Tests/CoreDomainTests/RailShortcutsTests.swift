@@ -21,11 +21,14 @@ final class RailShortcutsTests: XCTestCase {
         XCTAssertNil(keys(11, "B", .command).problem)
         XCTAssertNil(keys(11, "B", .control).problem)
         XCTAssertNil(keys(96, "F5", []).problem, "a function key needs nothing held")
-        // The app's menus and text editing keep theirs, with or without ⇧.
-        for (code, label) in [(8, "C"), (9, "V"), (40, "K"), (45, "N"), (13, "W"), (12, "Q"), (43, ","), (15, "R")] {
+        // macOS and text editing keep theirs.
+        for (code, label) in [(8, "C"), (9, "V"), (7, "X"), (6, "Z"), (0, "A"), (13, "W"), (12, "Q"), (4, "H"), (46, "M")] {
             XCTAssertEqual(keys(code, label, .command).problem, .reserved, label)
         }
-        XCTAssertEqual(keys(4, "H", [.command, .shift]).problem, .reserved, "the chat privacy mode")
+        XCTAssertEqual(keys(6, "Z", [.command, .shift]).problem, .reserved, "redo")
+        // The app's own commands are not refused here: they can be given other keys, and a clash with one is named.
+        for (code, label) in [(40, "K"), (45, "N"), (43, ","), (15, "R")] { XCTAssertNil(keys(code, label, .command).problem, label) }
+        XCTAssertNil(keys(4, "H", [.command, .shift]).problem, "the chat privacy mode's own keys")
         XCTAssertNil(keys(8, "C", [.command, .option]).problem)
         XCTAssertNil(keys(8, "C", .control).problem)
     }

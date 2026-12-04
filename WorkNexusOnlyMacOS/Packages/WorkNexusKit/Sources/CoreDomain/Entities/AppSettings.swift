@@ -93,6 +93,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var petBehavior = PetBehavior()
     /// The keys that open the places of the rail (⌘1 … ⌘0, then ⌥⌘1 … ⌥⌘0 from the top unless chosen otherwise).
     public var railShortcuts = RailShortcuts()
+    /// The keys of the app's commands (search, refresh, a mini app's tabs …), where the user chose others (macOS only).
+    public var appShortcuts = AppShortcuts()
 
     public init() {}
 
@@ -133,6 +135,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         s.petShowsDetails = v(.petShowsDetails, s.petShowsDetails); s.petStaysWhenAppHides = v(.petStaysWhenAppHides, s.petStaysWhenAppHides)
         s.petClickGoesBack = v(.petClickGoesBack, s.petClickGoesBack); s.petScale = v(.petScale, s.petScale)
         s.petBehavior = v(.petBehavior, s.petBehavior); s.railShortcuts = v(.railShortcuts, s.railShortcuts)
+        s.appShortcuts = v(.appShortcuts, s.appShortcuts)
         self = s
     }
 }

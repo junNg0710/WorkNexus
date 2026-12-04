@@ -29,6 +29,7 @@ private struct MiniAppPageBody: View {
     let cookies: CookieImportModel
     let active: Bool
     @Environment(\.miniAppBars) private var bars
+    @Environment(\.appShortcuts) private var shortcuts
     @State private var address = ""
     @State private var keys = MiniAppKeyMonitor()
     @FocusState private var addressFocused: Bool
@@ -63,6 +64,7 @@ private struct MiniAppPageBody: View {
         .onChange(of: tabs.selectedId) { _, _ in address = tabs.selected.address }
         .onChange(of: active, initial: true) { _, on in listen(on) }
         .onChange(of: bars.collapsed) { _, _ in listen(active) }
+        .onChange(of: shortcuts) { _, keys in self.keys.bindings = keys }
         .onDisappear { keys.stop() }
     }
 
@@ -91,6 +93,7 @@ private struct MiniAppPageBody: View {
     /// Hears the browser's keys while this app is the one on screen.
     private func listen(_ on: Bool) {
         keys.web = { [tabs] in tabs.selected.parts?.web }
+        keys.bindings = shortcuts
         keys.perform = { [tabs, model, app, bars] shortcut in
             switch shortcut {
             case .reload: tabs.selected.reload()

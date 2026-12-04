@@ -53,12 +53,13 @@ public extension View {
         modifier(KeptShortcut(shortcut: KeyboardShortcut(key, modifiers: modifiers)))
     }
 
-    func keptShortcut(_ shortcut: KeyboardShortcut) -> some View { modifier(KeptShortcut(shortcut: shortcut)) }
+    /// Nil: no shortcut (the user removed it).
+    func keptShortcut(_ shortcut: KeyboardShortcut?) -> some View { modifier(KeptShortcut(shortcut: shortcut)) }
 }
 
 private struct KeptShortcut: ViewModifier {
     @KeptAwake private var awake
-    let shortcut: KeyboardShortcut
+    let shortcut: KeyboardShortcut?
 
     func body(content: Content) -> some View { content.keyboardShortcut(awake ? shortcut : nil) }
 }

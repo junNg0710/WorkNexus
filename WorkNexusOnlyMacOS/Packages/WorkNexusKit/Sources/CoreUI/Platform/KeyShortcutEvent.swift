@@ -7,7 +7,9 @@ public extension KeyShortcut {
     init?(event: NSEvent) {
         guard event.type == .keyDown else { return nil }
         let code = Int(event.keyCode)
-        self.init(keyCode: code, label: Self.label(keyCode: code, characters: event.charactersIgnoringModifiers ?? ""),
+        // What the key types with nothing held: ⇧⌘[ shows as that, not as ⇧⌘{.
+        let typed = event.characters(byApplyingModifiers: []) ?? event.charactersIgnoringModifiers ?? ""
+        self.init(keyCode: code, label: Self.label(keyCode: code, characters: typed),
                   modifiers: Modifiers(event.modifierFlags))
     }
 

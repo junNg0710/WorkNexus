@@ -2336,8 +2336,9 @@
     "vi": "Nhấn tổ hợp phím…"
   },
   "shortcutReserved": {
-    "en": "WorkNexus already uses these keys",
-    "vi": "WorkNexus đã dùng tổ hợp phím này"
+    "en": "macOS or text editing uses these keys",
+    "vi": "macOS hoặc ô nhập chữ đã dùng tổ hợp phím này",
+    "zh-Hans": "macOS 或文本编辑已使用这组按键"
   },
   "shortcutsRailEnabled": {
     "en": "Open places with the keyboard",
@@ -2600,5 +2601,120 @@
     "en": "Find in Board",
     "vi": "Tìm trong bảng",
     "zh-Hans": "在看板中查找"
+  },
+  "shortcutClash": {
+    "en": "Already used by %1$@ (%2$@)",
+    "vi": "Đang trùng với %1$@ (%2$@)",
+    "zh-Hans": "已被“%1$@”使用（%2$@）"
+  },
+  "shortcutsAppTitle": {
+    "en": "App commands",
+    "vi": "Lệnh của ứng dụng",
+    "zh-Hans": "应用命令"
+  },
+  "shortcutsAppHint": {
+    "en": "They work wherever you are in the window. Click a shortcut, then press the new keys; Delete removes it.",
+    "vi": "Dùng được ở mọi nơi trong cửa sổ. Bấm vào một phím tắt rồi nhấn tổ hợp phím mới; phím Delete để bỏ phím tắt.",
+    "zh-Hans": "在窗口中任何位置都可使用。点击快捷键，然后按下新的按键；按 Delete 可移除。"
+  },
+  "shortcutsMiniAppTitle": {
+    "en": "Mini apps",
+    "vi": "Mini app",
+    "zh-Hans": "小程序"
+  },
+  "shortcutsMiniAppHint": {
+    "en": "While a mini app's page is on screen these come before the app's commands. F5, F6, F12, ⌥← / ⌥→ and ⌃Tab always work too.",
+    "vi": "Khi trang của mini app đang mở, các phím này được ưu tiên hơn lệnh của ứng dụng. F5, F6, F12, ⌥← / ⌥→ và ⌃Tab luôn dùng được.",
+    "zh-Hans": "小程序页面显示时，这些按键优先于应用命令。F5、F6、F12、⌥← / ⌥→ 和 ⌃Tab 也始终可用。"
+  },
+  "shortcutsResetAll": {
+    "en": "Put every shortcut here back to its own keys",
+    "vi": "Đưa mọi phím tắt ở đây về phím mặc định",
+    "zh-Hans": "将此处的所有快捷键恢复为默认按键"
+  },
+  "shortcutActionSearch": {
+    "en": "Open the search",
+    "vi": "Mở khung tìm kiếm",
+    "zh-Hans": "打开搜索"
+  },
+  "shortcutActionNewTicket": {
+    "en": "New bug or task",
+    "vi": "Tạo bug hoặc task mới",
+    "zh-Hans": "新建缺陷或任务"
+  },
+  "shortcutActionSettings": {
+    "en": "Open Settings",
+    "vi": "Mở Cài đặt",
+    "zh-Hans": "打开设置"
+  },
+  "shortcutActionRefresh": {
+    "en": "Refresh the board",
+    "vi": "Làm mới bảng",
+    "zh-Hans": "刷新看板"
+  },
+  "shortcutActionFind": {
+    "en": "Find in the board or document",
+    "vi": "Tìm trong bảng hoặc tài liệu",
+    "zh-Hans": "在看板或文档中查找"
+  },
+  "shortcutActionTicketBack": {
+    "en": "Back to the previous ticket",
+    "vi": "Quay lại ticket trước",
+    "zh-Hans": "返回上一个工单"
+  },
+  "shortcutActionEditorSave": {
+    "en": "Save in the editor",
+    "vi": "Lưu trong trình soạn thảo",
+    "zh-Hans": "在编辑器中保存"
+  },
+  "shortcutActionPageReload": {
+    "en": "Reload the page",
+    "vi": "Tải lại trang",
+    "zh-Hans": "重新加载页面"
+  },
+  "shortcutActionPageHardReload": {
+    "en": "Reload ignoring the cache",
+    "vi": "Tải lại, bỏ qua bộ nhớ đệm",
+    "zh-Hans": "忽略缓存重新加载"
+  },
+  "shortcutActionPageAddress": {
+    "en": "Go to the address bar",
+    "vi": "Đến thanh địa chỉ",
+    "zh-Hans": "转到地址栏"
+  },
+  "shortcutActionPageInspector": {
+    "en": "Open the inspector",
+    "vi": "Mở trình kiểm tra",
+    "zh-Hans": "打开检查器"
+  },
+  "shortcutActionPageBack": {
+    "en": "Back",
+    "vi": "Quay lại",
+    "zh-Hans": "后退"
+  },
+  "shortcutActionPageForward": {
+    "en": "Forward",
+    "vi": "Tiến tới",
+    "zh-Hans": "前进"
+  },
+  "shortcutActionTabNew": {
+    "en": "New tab",
+    "vi": "Tab mới",
+    "zh-Hans": "新建标签页"
+  },
+  "shortcutActionTabClose": {
+    "en": "Close the tab",
+    "vi": "Đóng tab",
+    "zh-Hans": "关闭标签页"
+  },
+  "shortcutActionTabNext": {
+    "en": "Next tab",
+    "vi": "Tab kế tiếp",
+    "zh-Hans": "下一个标签页"
+  },
+  "shortcutActionTabPrevious": {
+    "en": "Previous tab",
+    "vi": "Tab trước",
+    "zh-Hans": "上一个标签页"
   }
 }

@@ -3,15 +3,6 @@ import CoreUI
 import SharedKit
 import SwiftUI
 
-/// The privacy mode's shortcut: a menu command (View ▸ Privacy mode), so it works wherever focus is in the app.
-/// Ported from: lib/features/chat/presentation/widgets/chat_privacy_shortcut.dart
-enum ChatPrivacyShortcut {
-    static let key: KeyEquivalent = "h"
-    static let modifiers: EventModifiers = [.command, .shift]
-    /// As shown to the user.
-    static let label = "⌘⇧H"
-}
-
 /// The chat's privacy settings: the privacy mode (hiding chats on screen) with the parts it hides, and whether chat peers see
 /// when the user is typing. Shown in Quick Settings ▸ Chat and on the Chat settings page.
 /// Ported from: lib/features/chat/presentation/widgets/chat_privacy_settings.dart
@@ -20,8 +11,10 @@ struct ChatPrivacySettingsRows: View {
 
     var body: some View {
         let privacy = shell.settings.chatPrivacy
+        // A menu command (View ▸ Privacy mode), so its keys work wherever focus is in the app; ⇧⌘H unless chosen otherwise.
+        let keys = shell.settings.appShortcuts.keys(.privacyMode)?.display ?? appString("shortcutNone", "None")
         SettingsToggleRow(label: appString("chatPrivacyMode", "Privacy mode"),
-                          hint: appFormat("chatPrivacyModeHint", "Hides chats on screen until you point at them, for a shared screen or a look over your shoulder: names and previews turn into dots, avatars into a placeholder, messages fade out. Nothing stored or sent changes. Shortcut: %1$@.", ChatPrivacyShortcut.label),
+                          hint: appFormat("chatPrivacyModeHint", "Hides chats on screen until you point at them, for a shared screen or a look over your shoulder: names and previews turn into dots, avatars into a placeholder, messages fade out. Nothing stored or sent changes. Shortcut: %1$@.", keys),
                           isOn: privacy.enabled) { on in shell.updateSettings { $0.chatPrivacy.enabled = on } }
         // The parts mean nothing while the mode is off.
         Group {

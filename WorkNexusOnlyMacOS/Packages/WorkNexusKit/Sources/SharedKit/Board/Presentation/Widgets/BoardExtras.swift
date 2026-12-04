@@ -4,10 +4,11 @@ import SwiftUI
 
 /// Ported from: lib/shared/board/presentation/widgets/{board_refresh_button,board_layout_toggle,empty_state}.dart
 
-/// Refresh button (⌘R) with a spinner while `loading`.
+/// Refresh button (⌘R unless the user chose other keys) with a spinner while `loading`.
 public struct BoardRefreshButton: View {
     @Environment(\.appTheme) private var theme
     @KeptAwake private var sectionActive
+    @Environment(\.appShortcuts) private var shortcuts
     let loading: Bool; let onPressed: () -> Void
     public init(loading: Bool, onPressed: @escaping () -> Void) { self.loading = loading; self.onPressed = onPressed }
     public var body: some View {
@@ -20,7 +21,7 @@ public struct BoardRefreshButton: View {
             .background(theme.colors.panel, in: RoundedRectangle(cornerRadius: theme.radii.md))
             .overlay { if theme.showOutline { RoundedRectangle(cornerRadius: theme.radii.md).stroke(theme.colors.line, lineWidth: theme.borders.hairline) } }
         }
-        .buttonStyle(.plain).keptShortcut("r", modifiers: .command).help(appString("refresh", "Refresh"))
+        .buttonStyle(.plain).keptShortcut(shortcuts[.refresh]?.keyboardShortcut).help(appString("refresh", "Refresh"))
         // The menu's ⌘R refreshes the board on screen first (a hidden, kept-alive board must not answer it).
         .focusedSceneValue(\.boardRefresh, sectionActive && !loading ? onPressed : nil)
     }

@@ -1,4 +1,5 @@
 import AppKit
+import CoreDomain
 import WebKit
 
 /// Listens, for as long as it is started, to the keys and mouse buttons a browser reacts to and hands them to `perform`.
@@ -8,6 +9,8 @@ import WebKit
 final class MiniAppKeyMonitor {
     /// Runs the shortcut; true when it did something (the key is then swallowed).
     var perform: (MiniAppShortcut) -> Bool = { _ in false }
+    /// The keys of the mini app's commands, as the user set them.
+    var bindings = AppShortcuts().resolved
     /// The page that mouse back / forward buttons are over, and that the page-editing check asks.
     var web: () -> WKWebView? = { nil }
     private var token: Any?
@@ -35,7 +38,7 @@ final class MiniAppKeyMonitor {
         guard let page = web(), let window = page.window, event.window === window else { return false }
         if event.type == .otherMouseDown { return mouse(event, page) }
         guard let shortcut = miniAppShortcut(keyCode: event.keyCode, characters: event.charactersIgnoringModifiers ?? "",
-                                             modifiers: event.modifierFlags) else { return false }
+                                             modifiers: event.modifierFlags, bindings: bindings) else { return false }
         // ⌥← and ⌥→ move by a word in a text field: in the address field or a text box of the page they are the field's.
         if event.modifierFlags.contains(.option), shortcut == .back || shortcut == .forward {
             if !(window.firstResponder is NSText) { runUnlessEditing(shortcut, in: page) }

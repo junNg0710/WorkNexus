@@ -58,24 +58,25 @@ public struct KeyShortcut: Codable, Hashable, Sendable {
     }
 }
 
-/// Why a key combination cannot be a shortcut for a place.
+/// Why a key combination cannot be a shortcut.
 public enum KeyShortcutProblem: Equatable, Sendable {
     /// A plain key (or one with only ⇧ / ⌥) would be typed into every text field.
     case needsCommandOrControl
-    /// The app's menus already use it (⌘C, ⌘K, ⌘W …).
+    /// macOS and text editing already use it (⌘C, ⌘Q, ⌘W …).
     case reserved
 }
 
 public extension KeyShortcut {
-    /// ⌘ with these keys belongs to the app's menus and to editing text (with or without ⇧).
-    private static let menuKeyCodes: Set<Int> = [
-        12, 13, 4, 46, 43, 45, 40, 15, 8, 9, 7, 0, 6, 3, 1, 17, 37, 33, 30, 35, 31, 50, 48, 49, 53, 36,
-    ]
+    /// ⌘ with these keys belongs to macOS and to editing text: quit, close, hide, minimise, copy, paste, cut, undo, select
+    /// all, the next window, the next app, Spotlight, force quit, a line break. The app's own commands are not here: they
+    /// can be given other keys, and a clash with one is named (`FindShortcutClash`).
+    private static let systemKeyCodes: Set<Int> = [12, 13, 4, 46, 8, 9, 7, 6, 0, 50, 48, 49, 53, 36]
 
-    /// Whether these keys can open a place, and why not.
+    /// Whether these keys can be a shortcut, and why not.
     var problem: KeyShortcutProblem? {
         if !isFunctionKey, modifiers.isDisjoint(with: [.command, .control]) { return .needsCommandOrControl }
-        if modifiers.contains(.command), modifiers.isDisjoint(with: [.control, .option]), Self.menuKeyCodes.contains(keyCode) { return .reserved }
+        if modifiers == .command, Self.systemKeyCodes.contains(keyCode) { return .reserved }
+        if modifiers == [.command, .shift], keyCode == 6 || keyCode == 50 { return .reserved }   // redo, the previous window
         return nil
     }
 }

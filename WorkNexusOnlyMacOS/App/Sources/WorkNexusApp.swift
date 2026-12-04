@@ -128,7 +128,8 @@ enum AppQuit {
 
 /// Menu-bar commands (Settings…, search, refresh, new bug/task) so the app behaves like a Mac app, not a web view. ⌘K opens
 /// the app's search (`SpotlightSearch`) from anywhere; ⌘F finds in the board on screen and ⌘R refreshes it first
-/// (`\.boardSearch` / `\.boardRefresh` focused values), ⌘R then syncing the open account.
+/// (`\.boardSearch` / `\.boardRefresh` focused values), ⌘R then syncing the open account. Each answers to the keys the
+/// user chose for it in Settings ▸ Shortcuts (these unless chosen otherwise).
 private struct AppCommands: Commands {
     let root: CompositionRoot?
     @FocusedValue(\.boardSearch) private var boardSearch
@@ -142,32 +143,33 @@ private struct AppCommands: Commands {
     var body: some Commands {
         // Read so the menu is rebuilt (and re-titled) when the language changes.
         let _ = root?.shell.settings.localeCode
+        let keys = root?.shell.settings.appShortcuts ?? AppShortcuts()
         CommandGroup(replacing: .appSettings) {
-            Button(appString("settings", "Settings") + "…") { root?.shell.nav.select(.settings) }.keyboardShortcut(",", modifiers: .command)
+            Button(appString("settings", "Settings") + "…") { root?.shell.nav.select(.settings) }.keyboardShortcut(keys.keys(.settings)?.keyboardShortcut)
         }
         CommandGroup(replacing: .newItem) {
             // Opens the rail's "+" menu (a bug and a task per ZenTao account, filed into the open scope).
             Button(appString("newBugOrTask", "New bug or task…")) { root?.shell.newTicketMenuTick += 1 }
-                .keyboardShortcut("n", modifiers: .command)
+                .keyboardShortcut(keys.keys(.newTicket)?.keyboardShortcut)
                 .disabled((root?.shell.host.newTicketTargets?() ?? []).isEmpty)
         }
         CommandGroup(after: .toolbar) {
             Button(appString("searchTickets", "Search")) { root?.shell.spotlightOpen = true }
-                .keyboardShortcut("k", modifiers: .command).disabled(root == nil)
+                .keyboardShortcut(keys.keys(.search)?.keyboardShortcut).disabled(root == nil)
             // Disabled without a board on screen, so ⌘F reaches the page instead (a document's own find).
             Button(appString("findInBoard", "Find in Board")) { boardSearch?() }
-                .keyboardShortcut("f", modifiers: .command).disabled(boardSearch == nil)
+                .keyboardShortcut(keys.keys(.find)?.keyboardShortcut).disabled(boardSearch == nil)
             Button(appString("refresh", "Refresh")) {
                 if let boardRefresh { boardRefresh() }
                 else if let id = accountId, let sync = root?.shell.services.sync { Task { _ = await sync.sync(accountId: id) } }
             }
-            .keyboardShortcut("r", modifiers: .command).disabled(boardRefresh == nil && accountId == nil)
+            .keyboardShortcut(keys.keys(.refresh)?.keyboardShortcut).disabled(boardRefresh == nil && accountId == nil)
             Divider()
             // The chat's privacy mode, from anywhere in the app: at hand the moment a screen is shared.
             Toggle(appString("chatPrivacyMode", "Privacy mode"), isOn: Binding(
                 get: { root?.shell.settings.chatPrivacy.enabled ?? false },
                 set: { on in root?.shell.updateSettings { $0.chatPrivacy.enabled = on } }))
-                .keyboardShortcut(ChatPrivacyShortcut.key, modifiers: ChatPrivacyShortcut.modifiers)
+                .keyboardShortcut(keys.keys(.privacyMode)?.keyboardShortcut)
                 .disabled(root == nil)
         }
     }

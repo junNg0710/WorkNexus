@@ -22,6 +22,7 @@ public struct DetailOverlayHost: View {
 struct DetailSlideOver: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appShortcuts) private var shortcuts
     let controller: DetailController; var railInset: CGFloat?
     /// The ticket each place's panel shows. Every place keeps its own panel (built, so its scroll and tab stay): going
     /// elsewhere hides it at once and coming back shows it as it was left.
@@ -110,7 +111,7 @@ struct DetailSlideOver: View {
             .onKeyPress(.escape) { controller.nav.closeTicket(); return .handled }
             .onBackMouseButton(enabled: isHere) { controller.nav.goBackTicket() }
             .background {
-                if isHere { Button("") { controller.nav.goBackTicket() }.keyboardShortcut("[", modifiers: .command).opacity(0) }
+                if isHere { Button("") { controller.nav.goBackTicket() }.keyboardShortcut(shortcuts[.ticketBack]?.keyboardShortcut).opacity(0) }
             }
     }
 }
