@@ -119,7 +119,7 @@ private struct ComposerInputRow: View {
             ZStack(alignment: .topLeading) {
                 ChatComposerTextView(
                     model: model, font: font, textColor: NSColor(theme.colors.tx), accent: NSColor(theme.colors.accent),
-                    revision: model.revision, focusTick: model.focusTick, resetUndoTick: model.resetUndoTick,
+                    revision: model.revision, focusTick: model.focusTick, resetUndoTick: model.resetUndoTick, onScreen: state.isOnScreen,
                     onKey: { controller.handle($0) }, onPaste: { controller.pasteAttachments() },
                     onDropFiles: { controller.dropAttachments($0) },
                     onChange: { controller.textChanged() }, contentHeight: $height)

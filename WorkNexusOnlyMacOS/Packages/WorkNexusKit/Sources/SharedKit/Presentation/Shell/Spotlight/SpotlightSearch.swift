@@ -169,5 +169,10 @@ private struct SpotlightField: View {
         // The field asks for the keyboard itself, once it is there: the search builds it only when the window's size is
         // known, after the search's own `onAppear`, and a focus asked for before then went to the page's own field.
         .onAppear { focused.wrappedValue = true }
+        // While the search is open the keyboard is its field's: something of the page behind that takes it (a chat's
+        // input did, as it was built) gives it back.
+        .onChange(of: focused.wrappedValue) { _, on in
+            if !on { Task { @MainActor in focused.wrappedValue = true } }
+        }
     }
 }

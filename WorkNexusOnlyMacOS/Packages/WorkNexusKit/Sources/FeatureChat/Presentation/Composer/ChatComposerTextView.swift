@@ -96,6 +96,10 @@ struct ChatComposerTextView: NSViewRepresentable {
     var revision: Int
     var focusTick: Int
     var resetUndoTick: Int
+    /// Whether its chat is the one on screen. A chat built behind another (`ChatShellModel.warm`) must leave the keyboard
+    /// where it is: its input took it as soon as it was made, out of the input being typed in or the app's search.
+    /// It takes the keyboard when its chat is first shown instead.
+    var onScreen = true
     var onKey: (ComposerKeyEvent) -> Bool
     var onPaste: () -> Bool
     /// Files or pictures dropped on the input (see `ComposerNSTextView.onDropFiles`).
@@ -154,7 +158,7 @@ struct ChatComposerTextView: NSViewRepresentable {
             c.applying = true; tv.setSelectedRange(want); c.applying = false
         }
         c.restyle(tv)
-        if c.lastFocus != focusTick { c.lastFocus = focusTick; DispatchQueue.main.async { tv.window?.makeFirstResponder(tv) } }
+        if onScreen, c.lastFocus != focusTick { c.lastFocus = focusTick; DispatchQueue.main.async { tv.window?.makeFirstResponder(tv) } }
         if c.lastReset != resetUndoTick { c.lastReset = resetUndoTick; tv.undoManager?.removeAllActions() }
         c.measure(tv)
     }

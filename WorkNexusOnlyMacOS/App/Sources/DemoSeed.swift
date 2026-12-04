@@ -75,9 +75,13 @@ extension DemoSeed {
             Task { @MainActor in try? await Task.sleep(for: .seconds(4)); shell.nav.openTicket(ticket) }
         }
         // `WN_DEMO_SPOTLIGHT=<query>`: opens the app's search with that typed (`SpotlightSearch` reads it).
+        #if DEBUG
+        SpotlightFocusBench.run(shell: shell)
+        #else
         if env["WN_DEMO_SPOTLIGHT"] != nil {
             Task { @MainActor in try? await Task.sleep(for: .seconds(4)); shell.spotlightOpen = true }
         }
+        #endif
         guard let spec = env["WN_DEMO_NAV"] else { return }
         let p = spec.split(separator: ":").map(String.init)
         switch p.first {
