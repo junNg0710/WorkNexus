@@ -131,6 +131,59 @@ final class PetTests: XCTestCase {
         XCTAssertEqual(d.x, 0.1, accuracy: 0.001)
     }
 
+    /// A calm pet that has walked somewhere stands a moment, sits down for a rest, stands up, and walks on only later.
+    func testAfterAWalkItSitsDownForARestThenStandsUpAndWalksOnLater() {
+        let d = director([0.0, 0.5, 0.1, 0.1])
+        d.roomWidth = 900
+        d.place(x: 0.9, y: 1)
+        tick(d) { d.isWalking }
+        tick(d) { !d.isWalking }
+        XCTAssertEqual(d.animation, .idle)
+        XCTAssertFalse(d.isResting)
+        var start = clock.date
+        tick(d) { d.isResting }
+        XCTAssertEqual(d.animation, .running, "seated: the working row")
+        XCTAssertLessThanOrEqual(clock.date.timeIntervalSince(start), 4 + 2)   // 2-4 s of standing, to the end of an idle cycle
+        start = clock.date
+        tick(d) { !d.isResting }
+        XCTAssertEqual(d.animation, .idle)
+        XCTAssertGreaterThanOrEqual(clock.date.timeIntervalSince(start), 10)
+        XCTAssertLessThanOrEqual(clock.date.timeIntervalSince(start), 20 + 2)
+        XCTAssertEqual(d.x, 0.1, accuracy: 0.001, "it rested where the walk ended")
+        // Up again, it stands about a while before it walks on.
+        start = clock.date
+        tick(d) { d.isWalking || d.animation.isGesture }
+        XCTAssertGreaterThanOrEqual(clock.date.timeIntervalSince(start), 8)
+    }
+
+    /// A rest gives way to anything that happens: a poke, or the app getting busy.
+    func testARestEndsWhenItIsPokedOrTheMoodChanges() {
+        let d = director([0.0, 0.5, 0.1, 0.1])
+        d.roomWidth = 900
+        d.place(x: 0.9, y: 1)
+        tick(d) { d.isResting }
+        d.poke()
+        XCTAssertFalse(d.isResting)
+        XCTAssertEqual(d.animation, .waving)
+        tick(d) { !d.animation.isGesture }
+        XCTAssertEqual(d.animation, .idle, "it stays standing after the wave")
+
+        let busy = director([0.0, 0.5, 0.1, 0.1])
+        busy.roomWidth = 900
+        busy.place(x: 0.9, y: 1)
+        tick(busy) { busy.isResting }
+        busy.mood = .attention
+        XCTAssertFalse(busy.isResting)
+        XCTAssertEqual(busy.animation, .waiting)
+        // Not calm: a walk ends in its mood's own animation, with no rest after it.
+        busy.place(x: 0.9, y: 1)
+        tick(busy) { busy.isWalking }
+        tick(busy) { !busy.isWalking }
+        var rested = false
+        tick(busy, limit: 300) { rested = busy.isResting; return rested }
+        XCTAssertFalse(rested)
+    }
+
     /// Its place while walking is a smooth function of time: it never jumps, never goes back, eases out of the start and
     /// into the end, and is exactly at the target when the walk is over.
     func testAWalkGlidesFromStartToTarget() {

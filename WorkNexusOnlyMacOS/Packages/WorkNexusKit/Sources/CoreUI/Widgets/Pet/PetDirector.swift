@@ -3,7 +3,8 @@ import Observation
 
 /// What the TBChat character is doing: which animation and frame, and where it stands. It idles, waves when poked, jumps
 /// when something is celebrated, shows how the app is doing (working / offline / in trouble), and now and then walks to
-/// another spot or does a little something.
+/// another spot or does a little something. A calm pet that has walked somewhere sits down there for a rest, stands up
+/// again, and only after a while walks on.
 ///
 /// Two clocks: the sprite's frames advance with `tick()` (once per `frameDuration`), while its place while walking is a
 /// function of time (`x(at:)`), read at the display's rate - so it glides instead of stepping once per sprite frame.
@@ -35,6 +36,8 @@ public final class PetDirector {
     public var y = 1.0
     /// The walk under way; nil while it stands.
     public private(set) var walk: Walk?
+    /// Sitting for a rest after a walk (a calm pet only): it plays the working row, where the character is seated.
+    public private(set) var isResting = false
     public var mood: Mood = .calm { didSet { if mood != oldValue { moodChanged() } } }
     /// With reduced motion the character keeps still: its first frame, no walking, no gestures.
     public var reduceMotion = false
@@ -71,12 +74,18 @@ public final class PetDirector {
     static let walkSpeed = 90.0
     /// `pause`, unless set.
     static let flourishAfter: ClosedRange<Double> = 8...20
+    /// The seconds it stands where a walk ended before it sits down.
+    static let sitAfter: ClosedRange<Double> = 2...4
+    /// The seconds it rests seated before it stands up again.
+    static let restFor: ClosedRange<Double> = 10...20
     /// How long a line stays in its speech bubble.
     public static let speechDuration: TimeInterval = 6
 
     @ObservationIgnored private var idleFor = 0.0
     @ObservationIgnored private var nextFlourish: Double
     @ObservationIgnored private var gestureCycles = 0
+    /// A walk has just ended: what it does next, once it has stood a moment, is sit down.
+    @ObservationIgnored private var sitsNext = false
     @ObservationIgnored private let random: () -> Double
     @ObservationIgnored private let now: () -> Date
 
@@ -88,8 +97,10 @@ public final class PetDirector {
     /// When it next does something of its own, counted from now.
     private func planFlourish() {
         idleFor = 0
-        nextFlourish = pause.lowerBound + random() * (pause.upperBound - pause.lowerBound)
+        nextFlourish = roll(pause)
     }
+
+    private func roll(_ range: ClosedRange<Double>) -> Double { range.lowerBound + random() * (range.upperBound - range.lowerBound) }
 
     /// Where the character is at `date`, walking or not.
     public func x(at date: Date) -> Double { walk?.x(at: date) ?? x }
@@ -148,7 +159,7 @@ public final class PetDirector {
         let dt = frameDuration
         frame += 1
         // The walk is over once its time is up: the character is at its target and goes back to what it was doing.
-        if let w = walk, w.isOver(at: now()) { x = w.to; walk = nil; setBase(); return }
+        if let w = walk, w.isOver(at: now()) { x = w.to; walk = nil; setBase(); planRest(); return }
         if isStandingAbout { idleFor += dt }
         if frame >= animation.frames { frame = 0; cycleEnded() }
     }
@@ -162,12 +173,36 @@ public final class PetDirector {
         // Whatever its mood, it walks to another spot now and then; only a calm pet also waves or looks things over
         // (in another mood a gesture would read as news).
         guard isStandingAbout, idleFor >= nextFlourish else { return }
+        if isResting { standUp(); return }
+        if sitsNext { sitDown(); return }
         planFlourish()
         if canWander, random() < 0.75 { wander() }
         else if idleGestures, mood == .calm { gesture(random() < 0.5 ? .review : .waving, cycles: 1) }
     }
 
-    /// Playing its mood's own animation: no gesture, no walk.
+    /// At the end of a walk, a calm pet means to sit down there after a moment.
+    private func planRest() {
+        guard mood == .calm else { return }
+        sitsNext = true
+        idleFor = 0
+        nextFlourish = roll(Self.sitAfter)
+    }
+
+    private func sitDown() {
+        sitsNext = false
+        isResting = true
+        start(.running)
+        nextFlourish = roll(Self.restFor)
+    }
+
+    /// Up again: standing about as before, a walk or a gesture only after a while.
+    private func standUp() {
+        isResting = false
+        start(.idle)
+        planFlourish()
+    }
+
+    /// Playing its mood's own animation (or resting): no gesture, no walk.
     private var isStandingAbout: Bool { !animation.isGesture && !isWalking }
 
     /// Walks to somewhere else along the bottom.
@@ -182,6 +217,7 @@ public final class PetDirector {
 
     private func gesture(_ a: PetAnimation, cycles: Int) {
         stopWalking()
+        isResting = false
         gestureCycles = cycles
         start(a)
     }
@@ -199,6 +235,7 @@ public final class PetDirector {
 
     private func setBase() {
         stopWalking()
+        isResting = false; sitsNext = false
         switch mood {
         case .calm, .trouble, .offline: start(.idle)
         case .busy: start(.running)
