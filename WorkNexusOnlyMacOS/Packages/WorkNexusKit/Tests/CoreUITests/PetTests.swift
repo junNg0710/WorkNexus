@@ -31,10 +31,7 @@ final class PetTests: XCTestCase {
 
     /// The sheet that ships with the app has a character in the cell of every frame and nothing in the unused cells.
     func testTheShippedSheetHasAFigureInEveryFrame() throws {
-        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("App/Resources/Pet/tbchat-pet.png")
-        let source = try XCTUnwrap(CGImageSourceCreateWithURL(file as CFURL, nil), "sheet missing at \(file.path)")
-        let atlas = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let atlas = try shippedAtlas()
         XCTAssertEqual(atlas.width, 1536); XCTAssertEqual(atlas.height, 1872)
         let sheet = try XCTUnwrap(PetSpriteSheet(atlas: atlas))
         for a in PetAnimation.allCases { for i in 0..<a.frames {
@@ -44,6 +41,44 @@ final class PetTests: XCTestCase {
         let rep = NSBitmapImageRep(cgImage: atlas)
         let unusedX = 7 * 192 + 96, row = PetAnimation.waving.row * 208 + 100
         XCTAssertEqual(rep.colorAt(x: unusedX, y: row)?.alphaComponent ?? 1, 0, accuracy: 0.01)
+    }
+
+    private func shippedAtlas() throws -> CGImage {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("App/Resources/Pet/tbchat-pet.png")
+        let source = try XCTUnwrap(CGImageSourceCreateWithURL(file as CFURL, nil), "sheet missing at \(file.path)")
+        return try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+    }
+
+    /// A sheet whose working row has a figure that moves `shift` points from one frame to the next.
+    private func atlas(workingRowShift shift: Int) -> CGImage {
+        let w = PetSpriteSheet.columns * PetSpriteSheet.cellWidth, h = PetSpriteSheet.rows * PetSpriteSheet.cellHeight
+        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+        let bottom = h - (PetAnimation.running.row + 1) * PetSpriteSheet.cellHeight      // a context counts from the bottom
+        for frame in 0..<PetAnimation.running.frames {
+            ctx.fill(CGRect(x: frame * PetSpriteSheet.cellWidth + 40 + (frame % 2) * shift, y: bottom + 20, width: 80, height: 120))
+        }
+        return ctx.makeImage()!
+    }
+
+    /// The format does not say whether a pet sits at its work or runs on the spot, so the frames do: a figure that keeps
+    /// its outline through the working row is settled there. The TBChat character is; a row with nothing in it is not.
+    func testASheetTellsWhetherItsWorkingRowIsSettled() throws {
+        XCTAssertTrue(PetSpriteSheet.sitsAtWork(try shippedAtlas()), "seated at its laptop")
+        XCTAssertTrue(PetSpriteSheet.sitsAtWork(atlas(workingRowShift: 1)))
+        XCTAssertFalse(PetSpriteSheet.sitsAtWork(atlas(workingRowShift: 30)), "running on the spot")
+        XCTAssertFalse(PetSpriteSheet.sitsAtWork(blankAtlas()))
+        XCTAssertEqual(PetSpriteSheet(atlas: blankAtlas())?.sitsAtWork, false)
+        // Read from a file, it is measured unless the caller knows.
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("pet-\(UUID().uuidString).png")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let out = try XCTUnwrap(CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(out, atlas(workingRowShift: 1), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(out))
+        XCTAssertEqual(PetSpriteSheet(contentsOf: file)?.sitsAtWork, true)
+        XCTAssertEqual(PetSpriteSheet(contentsOf: file, sitsAtWork: false)?.sitsAtWork, false)
     }
 
     private func opaquePixels(_ image: CGImage) -> Int {
@@ -123,8 +158,8 @@ final class PetTests: XCTestCase {
         XCTAssertEqual(d.animation, .runningLeft)         // the target is to its left
         let walk = try! XCTUnwrap(d.walk)
         XCTAssertEqual(walk.to, 0.1, accuracy: 0.001)
-        // 0.8 of a 900 pt room at 90 pt/s: it takes 8 s whatever the window's width.
-        XCTAssertEqual(walk.duration, 8, accuracy: 0.01)
+        // 0.8 of a 900 pt room at 90 pt/s: 8 s of walking whatever the window's width, and the time to gather pace and stop.
+        XCTAssertEqual(walk.duration, 8 + PetDirector.Walk.ramp, accuracy: 0.01)
         tick(d) { !d.isWalking }
         XCTAssertEqual(d.animation, .idle)
         XCTAssertNil(d.walk)
@@ -175,17 +210,56 @@ final class PetTests: XCTestCase {
         busy.mood = .attention
         XCTAssertFalse(busy.isResting)
         XCTAssertEqual(busy.animation, .waiting)
-        // Not calm: a walk ends in its mood's own animation, with no rest after it.
+        // In another mood it rests after a walk all the same (with unread notifications waiting it never sat down at
+        // all), and stands up into what that mood has it do.
         busy.place(x: 0.9, y: 1)
         tick(busy) { busy.isWalking }
         tick(busy) { !busy.isWalking }
-        var rested = false
-        tick(busy, limit: 300) { rested = busy.isResting; return rested }
-        XCTAssertFalse(rested)
+        XCTAssertEqual(busy.animation, .waiting)
+        tick(busy) { busy.isResting }
+        XCTAssertEqual(busy.animation, .running)
+        tick(busy) { !busy.isResting }
+        XCTAssertEqual(busy.animation, .waiting)
     }
 
-    /// Its place while walking is a smooth function of time: it never jumps, never goes back, eases out of the start and
-    /// into the end, and is exactly at the target when the walk is over.
+    /// A pet whose sheet has no seated frames (its working row runs on the spot) rests standing: as long, where the walk
+    /// ended, in what its mood has it do.
+    func testAPetWithNoSeatedFramesRestsStanding() {
+        let d = director([0.0, 0.5, 0.1, 0.1])
+        d.sitsToRest = false
+        d.roomWidth = 900
+        d.place(x: 0.9, y: 1)
+        tick(d) { d.isResting }
+        XCTAssertEqual(d.animation, .idle)
+        let start = clock.date
+        var ran = false
+        tick(d) { ran = ran || d.animation == .running; return !d.isResting }
+        XCTAssertFalse(ran)
+        XCTAssertGreaterThanOrEqual(clock.date.timeIntervalSince(start), 10)
+        XCTAssertEqual(d.x, 0.1, accuracy: 0.001)
+        tick(d) { d.isWalking }
+        XCTAssertTrue(d.isWalking, "and it walks on")
+    }
+
+    /// A downloaded pet's legs go by its own sheet's timings: at full pace each frame shows as long as its format says.
+    func testADownloadedPetsLegsGoByItsOwnTimings() {
+        let d = director([0.0, 0.5, 0.1, 0.1])
+        d.timing = .codex
+        d.roomWidth = 900
+        d.place(x: 0.9, y: 1)
+        tick(d) { d.isWalking }
+        let walk = try! XCTUnwrap(d.walk), timing = PetTiming.codex, a = PetAnimation.runningLeft, ramp = PetDirector.Walk.ramp
+        let atPace = d.legs.filter { $0.at > ramp + 0.3 && $0.at < walk.duration - ramp - 0.3 }
+        XCTAssertGreaterThan(atPace.count, 2 * a.frames)
+        for (one, next) in zip(atPace, atPace.dropFirst()) {
+            XCTAssertEqual(next.frame, (one.frame + 1) % a.frames)
+            XCTAssertEqual(next.at - one.at, timing.duration(a, frame: one.frame), accuracy: 1e-6)
+        }
+        XCTAssertEqual(Double(d.legs.count), 720 / (PetDirector.walkSpeed * timing.cycle(a)) * Double(a.frames), accuracy: 2)
+    }
+
+    /// Its place while walking is a smooth function of time: it never jumps, never goes back, gathers pace at the start,
+    /// slows down into the end, and is exactly at the target when the walk is over.
     func testAWalkGlidesFromStartToTarget() {
         let start = Date(timeIntervalSince1970: 0)
         let walk = PetDirector.Walk(from: 0.2, to: 0.8, start: start, duration: 4)
@@ -207,12 +281,170 @@ final class PetTests: XCTestCase {
         XCTAssertFalse(walk.isOver(at: start + 3.9)); XCTAssertTrue(walk.isOver(at: start + 4))
     }
 
+    /// Between gathering pace and slowing down it goes at one pace, the same on a short walk as on a long one; a walk
+    /// too short to get up to that pace is still at its target on time, and never went faster.
+    func testAWalkGoesAtOnePaceBetweenItsEnds() {
+        let start = Date(timeIntervalSince1970: 0), speed = PetDirector.walkSpeed, ramp = PetDirector.Walk.ramp
+        for points in [60.0, 300, 1800] {
+            let walk = PetDirector.Walk(from: 0, to: 1, start: start, duration: PetDirector.Walk.duration(points: points, speed: speed))
+            XCTAssertEqual(walk.duration, points / speed + ramp, accuracy: 1e-9)
+            // Points a second, measured over a hundredth of a second: full pace all the way between the two ramps.
+            func pace(_ t: Double) -> Double { (walk.x(at: start + t + 0.005) - walk.x(at: start + t - 0.005)) * points / 0.01 }
+            XCTAssertEqual(pace(ramp + 0.01), speed, accuracy: 0.01)
+            XCTAssertEqual(pace(walk.duration / 2), speed, accuracy: 0.01)
+            XCTAssertEqual(pace(walk.duration - ramp - 0.01), speed, accuracy: 0.01)
+            XCTAssertEqual(pace(ramp / 2), speed / 2, accuracy: 0.01, "half way up the ramp, half the pace")
+            XCTAssertEqual(walk.x(at: start + walk.duration), 1, accuracy: 1e-9)
+        }
+        let short = PetDirector.Walk(from: 0.5, to: 0.4, start: start, duration: PetDirector.Walk.duration(points: 10, speed: speed))
+        XCTAssertLessThan(short.duration, 2 * ramp)
+        XCTAssertEqual(short.x(at: start + short.duration / 2), 0.45, accuracy: 1e-6)   // a date is no finer than that
+        XCTAssertEqual(short.x(at: start + short.duration), 0.4, accuracy: 1e-6)
+        var last = 0.5, fastest = 0.0
+        for i in 1...Int(short.duration * 1000) {
+            let x = short.x(at: start + Double(i) / 1000)
+            XCTAssertLessThanOrEqual(x, last)
+            fastest = max(fastest, (last - x) * 100 * 1000); last = x       // a tenth of the room is 10 points
+        }
+        XCTAssertLessThan(fastest, speed)
+    }
+
+    /// Walking, its legs follow the ground it has covered: slow while it gathers pace, at the sheet's own pace at full
+    /// speed, one frame after the other - worked out once as it sets off, for the sprite's layer to play.
+    func testItsLegsKeepUpWithTheGroundItCovers() {
+        let d = director([0.0, 0.5, 0.1, 0.1])
+        d.roomWidth = 900
+        d.place(x: 0.9, y: 1)
+        XCTAssertTrue(d.legs.isEmpty)
+        tick(d) { d.isWalking }
+        let walk = try! XCTUnwrap(d.walk), frames = PetAnimation.runningLeft.frames, each = PetAnimation.runningLeft.frameDuration
+        XCTAssertEqual(d.legs.first, PetDirector.Step(frame: 0, at: 0))
+        for (a, b) in zip(d.legs, d.legs.dropFirst()) {
+            XCTAssertEqual(b.frame, (a.frame + 1) % frames, "one frame on, never back")
+            XCTAssertGreaterThan(b.at, a.at)
+        }
+        XCTAssertLessThan(try XCTUnwrap(d.legs.last).at, walk.duration)
+        // 720 points at a round of the legs every 64.8: a little over eleven rounds.
+        XCTAssertEqual(Double(d.legs.count), 720 / (PetDirector.walkSpeed * each * Double(frames)) * Double(frames), accuracy: 2)
+        // At full pace a frame shows as long as the sheet says.
+        let ramp = PetDirector.Walk.ramp
+        let atPace = d.legs.filter { $0.at > ramp + each && $0.at < walk.duration - ramp - each }
+        for (a, b) in zip(atPace, atPace.dropFirst()) { XCTAssertEqual(b.at - a.at, each, accuracy: 1e-6) }
+        // Gathering pace it covers half the ground, so its legs go half as often; the first step comes early.
+        XCTAssertEqual(Double(d.legs.filter { $0.at > 0 && $0.at <= ramp }.count), ramp / each / 2, accuracy: 1)
+        XCTAssertEqual(Double(d.legs.filter { $0.at >= walk.duration - ramp }.count), ramp / each / 2, accuracy: 1)
+        XCTAssertLessThan(d.legs[1].at, 0.2)
+        // Its frame clock leaves the legs alone on the way, and is due again just as the walk ends.
+        clock.date = walk.start + walk.duration - 0.1
+        d.tick()
+        XCTAssertNotNil(d.walk)
+        XCTAssertEqual(d.frame, 0)
+        XCTAssertEqual(d.tickInterval, 0.1, accuracy: 1e-6)
+        clock.date = walk.start + walk.duration
+        d.tick()
+        XCTAssertNil(d.walk)
+        XCTAssertTrue(d.legs.isEmpty)
+    }
+
+    /// A pet told to go at another pace (the floating one, a whole point each frame of its screen) takes that long over
+    /// a walk, and its legs still go with the ground: faster, the same number of steps.
+    func testAtAnotherPaceItsLegsStillGoWithTheGround() {
+        func walked(pace: Double) -> (duration: TimeInterval, steps: Int) {
+            let d = director([0.0, 0.5, 0.1, 0.1])
+            d.roomWidth = 900; d.pace = pace
+            d.place(x: 0.9, y: 1)
+            tick(d) { d.isWalking }
+            return (d.walk?.duration ?? 0, d.legs.count)
+        }
+        let usual = walked(pace: PetDirector.walkSpeed), fast = walked(pace: 120)
+        XCTAssertEqual(fast.duration, 720 / 120 + PetDirector.Walk.ramp, accuracy: 0.01)
+        XCTAssertEqual(fast.steps, usual.steps)
+    }
+
+    /// When it has come how far, and how far it has come when: the same walk read both ways.
+    func testAWalkCanBeReadByTimeOrByGround() {
+        let start = Date(timeIntervalSince1970: 0)
+        for duration in [0.3, 0.7, 4.0, 21.5] {
+            let walk = PetDirector.Walk(from: 0, to: 1, start: start, duration: duration)
+            for i in 0...200 {
+                let p = Double(i) / 200
+                XCTAssertEqual(walk.progress(at: start + walk.time(atProgress: p)), p, accuracy: 1e-6)
+            }
+            XCTAssertEqual(walk.time(atProgress: 0), 0); XCTAssertEqual(walk.time(atProgress: 1), duration, accuracy: 1e-9)
+        }
+    }
+
+    /// The legs as the layer plays them: a cell from its time to the next one's, begun when the walk began.
+    func testTheLayerPlaysTheLegsOnTime() throws {
+        let start = Date(timeIntervalSince1970: 0)
+        let cells = (0..<4).map { CGRect(x: Double($0) / 8, y: 0.25, width: 0.125, height: 0.125) }
+        let legs = PetWalkLegs(start: start, duration: 2, times: [0, 0.5, 1, 1.5], cells: cells)
+        let layer = CALayer()
+        let play = try XCTUnwrap(PetSpriteLayer.animation(legs, elapsed: 0.4, layer: layer))
+        XCTAssertEqual(play.calculationMode, .discrete)
+        XCTAssertEqual(play.keyTimes?.map(\.doubleValue), [0, 0.25, 0.5, 0.75, 1])
+        XCTAssertEqual(play.values?.count, 4)
+        XCTAssertEqual((play.values?.first as? NSValue)?.rectValue, PetSpriteLayer.layerRect(cells[0]))
+        XCTAssertEqual(play.duration, 2)
+        XCTAssertEqual(play.beginTime, layer.convertTime(CACurrentMediaTime(), from: nil) - 0.4, accuracy: 0.05)
+        // A walk that is over already (the view came late) plays nothing.
+        XCTAssertNil(PetSpriteLayer.animation(legs, elapsed: 2.5, layer: layer))
+    }
+
+    /// Sets off on its next walk and gets there; where the walk went.
+    private func walkOn(_ d: PetDirector) -> Double {
+        tick(d) { d.isWalking }
+        let to = d.walk?.to ?? -1
+        tick(d) { !d.isWalking }
+        return to
+    }
+
+    /// Every third walk goes to its corner, the right end of its room, and there it sits down at once - whatever its
+    /// mood - before it stands up and walks on.
+    func testEveryThirdWalkGoesToItsCornerAndThereItSitsDownAtOnce() {
+        for mood in [PetDirector.Mood.calm, .attention] {
+            let d = director()
+            d.mood = mood
+            d.roomWidth = 900
+            d.place(x: 0.2, y: 1)
+            for n in 1...6 {
+                let to = walkOn(d)
+                guard n % PetDirector.cornerEvery == 0 else {
+                    XCTAssertLessThan(to, 1, "walk \(n)")
+                    XCTAssertFalse(d.isResting, "elsewhere it stands a moment first")
+                    continue
+                }
+                XCTAssertEqual(to, 1, "walk \(n)")
+                XCTAssertEqual(d.x, 1)
+                XCTAssertTrue(d.isResting, "seated as soon as it got there")
+                XCTAssertEqual(d.animation, .running)
+                let start = clock.date
+                tick(d) { !d.isResting }
+                XCTAssertGreaterThanOrEqual(clock.date.timeIntervalSince(start), 10)
+                XCTAssertEqual(d.animation, mood == .calm ? .idle : .waiting, "up again, back to what its mood has it do")
+            }
+        }
+    }
+
+    /// All but in its corner when that walk is due (dragged there, say), it walks off first and goes there the time after.
+    func testAllButInItsCornerItGoesThereOnTheWalkAfter() {
+        let d = director()
+        d.roomWidth = 900
+        d.place(x: 0.2, y: 1)
+        XCTAssertLessThan(walkOn(d), 1)
+        XCTAssertLessThan(walkOn(d), 1)
+        d.place(x: 0.9, y: 1)
+        XCTAssertLessThan(walkOn(d), 0.85)
+        XCTAssertEqual(walkOn(d), 1)
+        XCTAssertLessThan(walkOn(d), 1, "and the count starts over")
+    }
+
     func testPlacingOrPokingItMidWalkLeavesItWhereItHadGotTo() {
         let d = director([0.0, 0.5, 0.1, 0.1])
         d.roomWidth = 900
         d.place(x: 0.9, y: 1)
         tick(d) { d.isWalking }
-        clock.date += 4                                                   // half way
+        clock.date += (d.walk?.duration ?? 0) / 2                         // half way
         let midway = d.x(at: clock.date)
         XCTAssertEqual(midway, 0.5, accuracy: 0.01)
         d.poke()

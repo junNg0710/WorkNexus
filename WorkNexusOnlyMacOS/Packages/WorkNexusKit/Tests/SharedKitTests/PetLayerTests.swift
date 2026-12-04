@@ -114,9 +114,45 @@ final class PetLayerTests: XCTestCase {
     func testAFloatingWalkGoesFromWhereThePetStands() {
         let start = Date(timeIntervalSince1970: 0)
         let walk = PetDirector.Walk(from: 0.2, to: 0.8, start: start, duration: 2)
-        XCTAssertEqual(FloatingPetPanel.progress(walk, at: start), 0)
-        XCTAssertEqual(FloatingPetPanel.progress(walk, at: start.addingTimeInterval(1)), 0.5, accuracy: 0.001)
-        XCTAssertEqual(FloatingPetPanel.progress(walk, at: start.addingTimeInterval(3)), 1)
+        XCTAssertEqual(walk.progress(at: start), 0)
+        XCTAssertEqual(walk.progress(at: start.addingTimeInterval(1)), 0.5, accuracy: 0.001)
+        XCTAssertEqual(walk.progress(at: start.addingTimeInterval(3)), 1)
+        // A walk that goes nowhere is no division by nothing.
+        XCTAssertEqual(PetDirector.Walk(from: 0.4, to: 0.4, start: start, duration: 0).progress(at: start.addingTimeInterval(1)), 1)
+    }
+
+    /// The floating pet walks a whole point each step: a point every frame, or every other frame of a fast screen.
+    func testTheFloatingPetWalksAWholePointAStep() {
+        XCTAssertEqual(FloatingPetPanel.pace(refresh: 60), 60)
+        XCTAssertEqual(FloatingPetPanel.pace(refresh: 100), 100)
+        XCTAssertEqual(FloatingPetPanel.pace(refresh: 120), 120)
+        XCTAssertEqual(FloatingPetPanel.pace(refresh: 144), 72)
+        XCTAssertEqual(FloatingPetPanel.pace(refresh: 240), 80)
+        XCTAssertEqual(FloatingPetPanel.pace(refresh: 0), PetDirector.walkSpeed)
+        // At that pace every step of the way between gathering pace and slowing down moves the panel one point.
+        let start = Date(timeIntervalSince1970: 0), points = 600.0, pace = FloatingPetPanel.pace(refresh: 120)
+        let walk = PetDirector.Walk(from: 0, to: 1, start: start, duration: PetDirector.Walk.duration(points: points, speed: pace))
+        var last = FloatingPetPanel.origin(anchor: NSPoint(x: 200 + points * walk.progress(at: start + 1), y: 0), petWidth: 96)
+        for frame in 1...240 {
+            let o = FloatingPetPanel.origin(anchor: NSPoint(x: 200 + points * walk.progress(at: start + 1 + Double(frame) / 120), y: 0), petWidth: 96)
+            XCTAssertEqual(o.x - last.x, 1, "frame \(frame)")
+            last = o
+        }
+    }
+
+    /// A step of a walk moves the panel only when the pet has come to another whole point: a window stands on those.
+    func testTheFloatingPanelStandsOnWholePoints() {
+        XCTAssertEqual(FloatingPetPanel.origin(anchor: NSPoint(x: 700.2, y: 204), petWidth: 96), NSPoint(x: 652, y: 204))
+        XCTAssertEqual(FloatingPetPanel.origin(anchor: NSPoint(x: 700.6, y: 204.4), petWidth: 96), NSPoint(x: 653, y: 204))
+        // A pet whose width is no whole number (the size setting) too.
+        XCTAssertEqual(FloatingPetPanel.origin(anchor: NSPoint(x: 700, y: 204), petWidth: 105.6), NSPoint(x: 647, y: 204))
+        // Three quarters of a point a frame (90 pt/s at 120 Hz): it moves on three frames out of four, a point each.
+        var moves = 0, last = FloatingPetPanel.origin(anchor: NSPoint(x: 700, y: 0), petWidth: 96)
+        for i in 1...120 {
+            let o = FloatingPetPanel.origin(anchor: NSPoint(x: 700 + Double(i) * 0.75, y: 0), petWidth: 96)
+            if o != last { XCTAssertEqual(abs(o.x - last.x), 1); moves += 1; last = o }
+        }
+        XCTAssertEqual(moves, 90)
     }
 
     func testTheFloatingPetStaysOnAScreen() {

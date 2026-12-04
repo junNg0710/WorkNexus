@@ -56,6 +56,14 @@ extension DemoSeed {
         if let t = env["WN_DEMO_THEME"], let v = ThemeVariant(rawValue: t) { shell.updateSettings { $0.variant = v } }
         // `WN_DEMO_LANG=zh-Hans`: the UI in that language (a demo run writes only its own support folder).
         if let lang = env["WN_DEMO_LANG"] { shell.updateSettings { $0.localeCode = lang } }
+        // `WN_DEMO_PET=floating|window|off`: where the pet is (with `WN_DEMO_PET_WALK=1` it keeps walking: `PetDirector`).
+        if let pet = env["WN_DEMO_PET"] {
+            shell.updateSettings {
+                $0.showPet = pet != "off"
+                $0.petDisplay = pet == "window" ? .inWindow : .floating
+                $0.petBehavior.activity = .lively; $0.petBehavior.roam = .screen
+            }
+        }
         if let size = env["WN_DEMO_SIZE"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 {
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1))

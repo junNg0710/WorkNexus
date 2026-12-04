@@ -18,6 +18,21 @@ public enum PetTiming: Sendable, Equatable {
         }
     }
 
+    /// How long one round of `animation` takes.
+    public func cycle(_ animation: PetAnimation) -> TimeInterval {
+        (0..<animation.frames).reduce(0) { $0 + duration(animation, frame: $1) }
+    }
+
+    /// The frame of `animation` that shows `phase` of the way through a round (0 its start, 1 its end; it wraps).
+    public func frame(_ animation: PetAnimation, phase: Double) -> Int {
+        var left = (phase - phase.rounded(.down)) * cycle(animation)
+        for i in 0..<animation.frames {
+            left -= duration(animation, frame: i)
+            if left < 0 { return i }
+        }
+        return animation.frames - 1
+    }
+
     /// The Codex timings, in milliseconds, one per frame of the row.
     static func codexMilliseconds(_ animation: PetAnimation) -> [Double] {
         switch animation {

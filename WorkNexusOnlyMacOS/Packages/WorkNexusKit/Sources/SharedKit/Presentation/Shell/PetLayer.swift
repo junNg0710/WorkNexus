@@ -175,10 +175,13 @@ struct PetLayer: View {
         FloatingPetPanel.shared.roamsScreen = behavior.roam == .screen
         let stroll = FloatingPetPanel.shared.stroll
         director.roomWidth = stroll.points; director.place(x: stroll.x, y: director.y)
+        // A window stands on whole points: it walks at the pace that is a whole point each frame of its screen.
+        director.pace = FloatingPetPanel.shared.pace
     }
 
     /// Where it was left in the window, if anywhere.
     private func placeInWindow() {
+        director.pace = PetDirector.walkSpeed
         let d = UserDefaults.standard
         if d.object(forKey: Self.xKey) != nil { director.place(x: d.double(forKey: Self.xKey), y: d.double(forKey: Self.yKey)) }
     }

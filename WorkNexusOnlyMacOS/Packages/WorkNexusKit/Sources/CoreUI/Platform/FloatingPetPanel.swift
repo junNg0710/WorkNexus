@@ -14,7 +14,10 @@ import SwiftUI
 ///
 /// Now and then the pet strolls: across the whole width of the app's window when it stands over it, else along a strip
 /// around the place it was put (`strollSpan`); kept on its screen. Its director decides the walk, the panel follows it
-/// at the display's rate (`follow`), from wherever the pet stands to the walk's end. A bubble that says something the
+/// frame by frame (`follow`), from wherever the pet stands to the walk's end. A step of a walk only moves the panel
+/// (`move`): nothing in it is laid out or drawn again. A window stands on whole points, so the pet walks at the pace
+/// that is a whole point each frame of its screen (`pace`): every frame moves it as far as the one before, where another
+/// pace had it stand still on some frames and jump on others. A bubble that says something the
 /// user can open (a message, a notification) takes the click; any other lets the pointer through. Not in the Flutter app.
 @MainActor
 public final class FloatingPetPanel {
@@ -36,6 +39,8 @@ public final class FloatingPetPanel {
     private var walk: PetDirector.Walk?
     /// Where the walk under way set off from and goes to (the pet's middle).
     private var walkFrom: CGFloat = 0, walkTo: CGFloat = 0
+    /// The screen the walk under way is on: looked up once, when it sets off.
+    private var walkScreen: CGRect?
     private var ticker: DisplayTicker?
     /// What a click on the bubble does; nil: the bubble lets the pointer through.
     private var bubbleTap: (() -> Void)?
@@ -144,26 +149,60 @@ public final class FloatingPetPanel {
     /// Moves the panel along with the pet's walk until it is over (nil: it stands, wherever it got to). The walk goes
     /// from where the pet stands now - the window may have moved since it was planned - to its end along the strip.
     public func follow(_ walk: PetDirector.Walk?) {
+        // Hidden (the pet is back in the window, where its director goes on walking): nothing to move.
+        guard isShown else { self.walk = nil; stopTicker(); return }
         if walk == nil, let done = self.walk, done.isOver(at: Date()), dragStart == nil { anchor.x = walkTo; layout() }
         self.walk = walk
         guard let walk, dragStart == nil, let view = panel?.contentView else { stopTicker(); return }
         let s = currentStrip
         walkFrom = anchor.x; walkTo = s.start + CGFloat(walk.to) * s.travel
-        if ticker == nil { ticker = DisplayTicker(view: view) { [weak self] in self?.step() } }
+        walkScreen = Self.screen(at: anchor)
+        if ticker == nil { ticker = DisplayTicker(view: view, rate: Self.pace(refresh: refreshRate)) { [weak self] shown in self?.step(at: shown) } }
     }
 
-    /// How far along `walk` is at `date`, 0...1 (eased as the walk is).
-    static func progress(_ walk: PetDirector.Walk, at date: Date) -> CGFloat {
-        guard walk.to != walk.from else { return walk.isOver(at: date) ? 1 : 0 }
-        return CGFloat((walk.x(at: date) - walk.from) / (walk.to - walk.from))
+    /// The frames a second of the screen the pet is on.
+    private var refreshRate: Double { Double(panel?.screen?.maximumFramesPerSecond ?? NSScreen.main?.maximumFramesPerSecond ?? 60) }
+
+    /// How fast the pet walks on the screen it is on, in points a second (and so in steps a second): see `pace(refresh:)`.
+    public var pace: Double { Self.pace(refresh: refreshRate) }
+
+    /// The pace nearest the pet's own (`PetDirector.walkSpeed`) that is a whole point each step, on a screen of `hz`
+    /// frames a second: a point every frame, or every second or third frame of a faster screen.
+    static func pace(refresh hz: Double) -> Double {
+        guard hz > 0 else { return PetDirector.walkSpeed }
+        return hz / max((hz / PetDirector.walkSpeed).rounded(), 1)
     }
 
-    private func step() {
+    /// A frame of the walk: the pet where it is when that frame is shown (`date`), not when this happens to run - so a
+    /// step that comes late still lands where it should.
+    private func step(at date: Date) {
         guard let walk, dragStart == nil else { stopTicker(); return }
-        let now = Date()
-        anchor.x = walkFrom + (walkTo - walkFrom) * Self.progress(walk, at: now)
-        layout()
-        if walk.isOver(at: now) { self.walk = nil; stopTicker() }
+        #if DEBUG
+        let cpu = PetWalkProbe.threadCPU()
+        defer { PetWalkProbe.steps += 1; PetWalkProbe.stepCPU += PetWalkProbe.threadCPU() - cpu }
+        #endif
+        anchor.x = walkFrom + (walkTo - walkFrom) * CGFloat(walk.progress(at: date))
+        move()
+        if walk.isOver(at: date) { self.walk = nil; stopTicker() }
+    }
+
+    /// Where the panel of a pet `petWidth` wide standing at `anchor` goes: on whole points, where a window stands anyway.
+    static func origin(anchor: NSPoint, petWidth: CGFloat) -> NSPoint {
+        NSPoint(x: (anchor.x - petWidth / 2).rounded(), y: anchor.y.rounded())
+    }
+
+    /// A step of a walk: the panel goes to the pet's place when that is another point of the screen, and what it says
+    /// goes along. Nothing is laid out or drawn again for being moved.
+    private func move() {
+        guard let panel else { return }
+        let origin = Self.origin(anchor: anchor, petWidth: petSize.width)
+        if panel.frame.origin != origin {
+            panel.setFrameOrigin(origin)
+            #if DEBUG
+            PetWalkProbe.moves += 1
+            #endif
+        }
+        if bubbleText != nil { placeBubble(above: origin.y + petSize.height, screen: walkScreen) }
     }
 
     private func stopTicker() { ticker?.stop(); ticker = nil }
@@ -180,16 +219,22 @@ public final class FloatingPetPanel {
     static func frame(anchor: NSPoint, size: CGSize, screen: CGRect?) -> (frame: CGRect, tailShift: CGFloat) {
         var x = anchor.x - size.width / 2
         if let screen, screen.width >= size.width { x = min(max(x, screen.minX), screen.maxX - size.width) }
-        return (CGRect(x: x, y: anchor.y, width: size.width, height: size.height), anchor.x - (x + size.width / 2))
+        x = x.rounded()        // a window stands on whole points
+        return (CGRect(x: x, y: anchor.y.rounded(), width: size.width, height: size.height), anchor.x - (x + size.width / 2))
     }
 
     /// The pet's panel at the anchor; the bubble's panel above it while there is something to say.
     private func layout() {
         guard let panel else { return }
-        let petFrame = CGRect(x: anchor.x - petSize.width / 2, y: anchor.y, width: petSize.width, height: petSize.height)
+        let petFrame = CGRect(origin: Self.origin(anchor: anchor, petWidth: petSize.width), size: petSize)
         if panel.frame != petFrame { panel.setFrame(petFrame, display: true) }
-        guard let text = bubbleText, let makeBubble, panel.isVisible else { bubblePanel?.orderOut(nil); return }
-        let placed = Self.frame(anchor: NSPoint(x: anchor.x, y: petFrame.maxY), size: Self.bubbleSize, screen: Self.screen(at: anchor))
+        placeBubble(above: petFrame.maxY, screen: Self.screen(at: anchor))
+    }
+
+    /// The bubble's panel over a pet whose head is `top` points up `screen`, while there is something to say.
+    private func placeBubble(above top: CGFloat, screen: CGRect?) {
+        guard let panel, let text = bubbleText, let makeBubble, panel.isVisible else { bubblePanel?.orderOut(nil); return }
+        let placed = Self.frame(anchor: NSPoint(x: anchor.x, y: top), size: Self.bubbleSize, screen: screen)
         let bubble = bubblePanel ?? makeBubblePanel()
         let clickable = bubbleTap != nil
         bubble.ignoresMouseEvents = !clickable
@@ -204,13 +249,17 @@ public final class FloatingPetPanel {
             }
             bubbleHost?.layoutSubtreeIfNeeded()
         }
-        if bubble.frame != placed.frame { bubble.setFrame(placed.frame, display: false) }
+        if bubble.frame.size != placed.frame.size { bubble.setFrame(placed.frame, display: false) }
+        else if bubble.frame.origin != placed.frame.origin { bubble.setFrameOrigin(placed.frame.origin) }
         if !bubble.isVisible { bubble.orderFrontRegardless() }
     }
 
     public func hide() {
         stopTicker(); walk = nil
         panel?.orderOut(nil); bubblePanel?.orderOut(nil); bubbleText = nil; bubbleTap = nil
+        // What it held goes too: left in the hidden panel it still watched the director, and put the pet in the window
+        // back on the panel's strip after every walk.
+        host?.rootView = AnyView(EmptyView())
     }
 
     /// Follows a drag of the pet: the panel moves with the pointer; at the end its place is remembered.
@@ -285,24 +334,24 @@ final class PetPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Calls `tick` once per frame of the display that `view` is on, until stopped.
+/// Calls `tick` `rate` times a second, in step with the display that `view` is on, with the time the frame being made
+/// will be shown, until stopped.
 @MainActor
 final class DisplayTicker: NSObject {
     private var link: CADisplayLink?
-    private let tick: () -> Void
+    private let tick: (Date) -> Void
 
-    init(view: NSView, tick: @escaping () -> Void) {
+    init(view: NSView, rate: Double, tick: @escaping (Date) -> Void) {
         self.tick = tick
         super.init()
-        link = view.displayLink(target: self, selector: #selector(fire))
-        // The panel follows its walk 30 times a second, not at the screen's rate (up to 120 Hz): moving a window costs
-        // the main thread a layout each time, which a slower Mac feels.
-        let rate = Float(1 / PetView.walkFrameInterval)
-        link?.preferredFrameRateRange = CAFrameRateRange(minimum: rate / 2, maximum: rate, preferred: rate)
+        link = view.displayLink(target: self, selector: #selector(fire(_:)))
+        link?.preferredFrameRateRange = CAFrameRateRange(minimum: Float(rate), maximum: Float(rate), preferred: Float(rate))
         link?.add(to: .main, forMode: .common)
     }
 
-    @objc private func fire() { tick() }
+    @objc private func fire(_ link: CADisplayLink) {
+        tick(Date(timeIntervalSinceNow: link.targetTimestamp - CACurrentMediaTime()))
+    }
 
     func stop() { link?.invalidate(); link = nil }
 }

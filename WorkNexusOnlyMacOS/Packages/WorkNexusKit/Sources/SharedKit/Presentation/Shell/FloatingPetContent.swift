@@ -65,6 +65,7 @@ struct FloatingPetContent: View {
     private func syncStroll() {
         let stroll = FloatingPetPanel.shared.stroll
         director.roomWidth = stroll.points; director.place(x: stroll.x, y: director.y)
+        director.pace = FloatingPetPanel.shared.pace      // the screen it now stands on
     }
 }
 

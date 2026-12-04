@@ -25,9 +25,12 @@ public struct PetSpriteSheet: @unchecked Sendable {
     public let version: Version
     /// The pace its frames were drawn for.
     public let timing: PetTiming
+    /// Whether its working row (`PetAnimation.running`) shows it settled in one place, as the TBChat character is at its
+    /// laptop: the row a rest then plays. Most pets run on the spot there, and rest standing instead.
+    public let sitsAtWork: Bool
 
     /// Nil when `atlas` is smaller than the 8 x 9 cells it should hold. A sheet tall enough for 11 rows is a v2 sheet.
-    public init?(atlas: CGImage, timing: PetTiming = .steady) {
+    public init?(atlas: CGImage, timing: PetTiming = .steady, sitsAtWork: Bool = false) {
         guard atlas.width >= Self.columns * Self.cellWidth, atlas.height >= Self.rows * Self.cellHeight else { return nil }
         var cut: [PetAnimation: [CGImage]] = [:]
         for a in PetAnimation.allCases {
@@ -38,16 +41,18 @@ public struct PetSpriteSheet: @unchecked Sendable {
         frames = cut
         self.atlas = atlas
         self.timing = timing
+        self.sitsAtWork = sitsAtWork
         version = atlas.height >= Self.rowsV2 * Self.cellHeight ? .v2 : .v1
     }
 
     /// A sheet on disk (PNG or WebP), drawn for the Codex timings unless told otherwise; nil when it cannot be read or is too small.
-    public init?(contentsOf url: URL, timing: PetTiming = .codex) {
+    /// Whether it sits at work is read off its frames (`sitsAtWork(_:)`) unless the caller knows.
+    public init?(contentsOf url: URL, timing: PetTiming = .codex, sitsAtWork: Bool? = nil) {
         // Decoded here and now (callers read installed pets off the main thread): left to the first draw, the whole sheet
         // was decoded on the main thread, a late frame every time a pet was chosen.
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return nil }
-        self.init(atlas: image, timing: timing)
+        self.init(atlas: image, timing: timing, sitsAtWork: sitsAtWork ?? Self.sitsAtWork(image))
     }
 
     /// Whether the pet can look toward a point (a v2 sheet).
@@ -102,6 +107,6 @@ public struct PetSpriteSheet: @unchecked Sendable {
     private static func load(_ bundle: Bundle) -> PetSpriteSheet? {
         guard let url = bundle.url(forResource: "tbchat-pet", withExtension: "png", subdirectory: "Pet") ?? bundle.url(forResource: "tbchat-pet", withExtension: "png")
         else { return nil }
-        return PetSpriteSheet(contentsOf: url, timing: .steady)
+        return PetSpriteSheet(contentsOf: url, timing: .steady, sitsAtWork: true)
     }
 }
