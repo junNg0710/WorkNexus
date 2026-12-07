@@ -7,8 +7,6 @@ import '../../../../core/debug/app_talker.dart';
 import '../../../../core/error/result.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/panic_incoming_message.dart';
-import '../../domain/usecases/list_panic_chats.dart';
-import '../../domain/usecases/pick_default_panic_group.dart';
 import '../../domain/value_objects/panic_button_look.dart';
 import '../../domain/value_objects/panic_trigger.dart';
 import '../providers/panic_switch_config_controller.dart';
@@ -45,6 +43,16 @@ class _PanicSwitchListenerState extends ConsumerState<PanicSwitchListener> {
     _triggers = runtime.overlay.triggers.listen(
       (trigger) => _log(runtime.onOverlayTriggered(trigger)),
     );
+    // Until a group is picked, use the team's group. Fired at once too: the
+    // group can be known before this widget is.
+    ref.listenManual<String?>(panicGroupToSeedProvider, (_, gid) {
+      if (gid == null) return;
+      _log(
+        ref
+            .read(panicSwitchConfigProvider.notifier)
+            .edit((c) => c.chatGid == null ? c.copyWith(chatGid: gid) : c),
+      );
+    }, fireImmediately: true);
   }
 
   // The menu label needs the localizations, which initState cannot read;
@@ -90,26 +98,5 @@ class _PanicSwitchListenerState extends ConsumerState<PanicSwitchListener> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final account = ref.watch(panicSwitchAccountProvider);
-    final config = ref.watch(panicSwitchConfigProvider).asData?.value;
-    if (account != null && config != null && config.chatGid == null) {
-      // Until a group is picked, use the team's group once it is known.
-      ref.listen<List<PanicChat>?>(
-        panicChatsProvider((accountId: account.id, selfTitle: '')),
-        (_, chats) {
-          final gid = const PickDefaultPanicGroup()([
-            for (final c in chats ?? const <PanicChat>[]) c.chat,
-          ]);
-          if (gid == null) return;
-          _log(
-            ref
-                .read(panicSwitchConfigProvider.notifier)
-                .edit((c) => c.chatGid == null ? c.copyWith(chatGid: gid) : c),
-          );
-        },
-      );
-    }
-    return widget.child;
-  }
+  Widget build(BuildContext context) => widget.child;
 }

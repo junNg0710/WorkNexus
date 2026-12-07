@@ -14,6 +14,17 @@ import '../../features/panic_switch/presentation/providers/panic_switch_provider
 import '../../features/workspace_overview/presentation/providers/overview_providers.dart';
 import '../../l10n/app_localizations.dart';
 
+/// The Settings page on screen: the one picked, but "General" in place of
+/// "Thầy vô" once the user may no longer see it (e.g. removed from its group
+/// while the page is open).
+final shownSettingsSectionProvider = Provider<SettingsSection>((ref) {
+  final picked = ref.watch(appNavProvider.select((n) => n.settingsSection));
+  return picked == SettingsSection.panicSwitch &&
+          ref.watch(panicSwitchAccountProvider) == null
+      ? SettingsSection.general
+      : picked;
+});
+
 /// The Settings place's column beside the rail: a page per group of the
 /// app's settings, then the connected accounts with how many there are.
 class SettingsNavPane extends ConsumerWidget {
@@ -24,7 +35,7 @@ class SettingsNavPane extends ConsumerWidget {
     final c = context.colors;
     final s = context.spacing;
     final l = AppL10n.of(context);
-    final current = ref.watch(appNavProvider.select((n) => n.settingsSection));
+    final current = ref.watch(shownSettingsSectionProvider);
     final panicSwitch = ref.watch(panicSwitchAccountProvider) != null;
     final accounts = ref.watch(workspaceAccountsProvider);
     final nav = ref.read(appNavProvider.notifier);
@@ -60,7 +71,8 @@ class SettingsNavPane extends ConsumerWidget {
                     l.miniAppSettingsTitle,
                     LucideIcons.appWindow300,
                   ),
-                  // Only for users of the ZenTao the feature is offered for.
+                  // Only for members of the team's group on the ZenTao the
+                  // feature is offered for.
                   if (panicSwitch)
                     (
                       SettingsSection.panicSwitch,

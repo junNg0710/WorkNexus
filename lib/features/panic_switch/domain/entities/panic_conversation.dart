@@ -20,5 +20,10 @@ abstract class PanicConversation with _$PanicConversation {
     /// The user's chat with themself ("My Cloud").
     @Default(false) bool isSelf,
     @Default(false) bool hidden,
+
+    /// Off the chat list: the user left or was removed, the group was
+    /// dismissed, or it was archived from another client. Chat keeps the
+    /// row, so this is how leaving shows.
+    @Default(false) bool archived,
   }) = _PanicConversation;
 }

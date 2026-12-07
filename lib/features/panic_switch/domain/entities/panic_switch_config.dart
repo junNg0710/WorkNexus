@@ -28,7 +28,7 @@ abstract class PanicSwitchConfig with _$PanicSwitchConfig {
     @Default(PanicGesture.tripleClick) PanicGesture overlayGesture,
 
     /// The team's group: where the release sticker is sent and listened for;
-    /// picked by name (`PickDefaultPanicGroup`), null until found.
+    /// picked by its id (`PickDefaultPanicGroup`), null until found.
     String? chatGid,
 
     /// Demo mode: a second trigger, beside the team's group, that sends and
