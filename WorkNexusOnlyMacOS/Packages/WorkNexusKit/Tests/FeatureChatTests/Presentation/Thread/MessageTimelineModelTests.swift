@@ -4,7 +4,7 @@ import XCTest
 @testable import FeatureChat
 
 /// A repository holding a chat of `count` messages (index and server id 1...count, oldest first) behind live streams.
-final class TimelineRepo: StubChatRepository, @unchecked Sendable {
+class TimelineRepo: StubChatRepository, @unchecked Sendable {
     var all: [ChatMessage] = []
     var liveLimits: [Int] = []
     var ranges: [(from: Int, to: Int)] = []

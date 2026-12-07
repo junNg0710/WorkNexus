@@ -11,6 +11,8 @@ struct MessageListContent: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.toasts) private var toasts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Whether the Chat place is the one on screen (another place on the rail keeps it behind).
+    @Environment(KeepAlivePresence.self) private var presence: KeepAlivePresence?
     @State private var model: MessageTimelineModel
     /// The list comes in a frame or two after the rest of the chat (see `ChatOpeningStage`).
     @State private var stage = ChatOpeningStage.chrome
@@ -47,10 +49,8 @@ struct MessageListContent: View {
                     .allowsHitTesting(false)
             }
             // A jump window is never the latest, wherever it is scrolled.
-            ScrollToLatestButton(visible: model.away || model.window.isAround, unseen: model.unseen) {
-                if model.window.isAround { model.backToLatest() } else { model.scroll(to: .bottom) }
-            }
-            .padding(.trailing, theme.spacing.s24).padding(.bottom, theme.spacing.s16)
+            ScrollToLatestButton(visible: model.away || model.window.isAround, unseen: model.unseen) { model.showNew() }
+                .frame(maxWidth: .infinity).padding(.bottom, theme.spacing.s16)
         }
         // Always the whole room between the header and the composer: before the list comes in (`ChatOpeningStage.chrome`)
         // the stack had nothing to fill it, so the chat shrank to its header and composer in the middle of the pane, with
@@ -68,7 +68,9 @@ struct MessageListContent: View {
             model.markerGap = ChatStyle.resolve(a, theme: theme).separatorGap
         }
         // Back on screen after a stay behind another chat: what came in meanwhile is read now, if its end is in view.
-        .onChange(of: state.isOnScreen) { _, shown in if shown { model.markReadIfSeen() } }
+        .onChange(of: state.isOnScreen) { _, shown in if shown { model.markReadIfSeen() } else { model.dropNewSince() } }
+        // Left for another place: the new-messages line has done its job.
+        .onChange(of: presence?.isAwake ?? true) { _, awake in if !awake { model.dropNewSince() } }
         // The shell already watches the conversation list and updates the visible thread.
         .onChange(of: state.chat.unreadCount, initial: true) { _, _ in model.markReadIfSeen() }
         // A jump asked for while shown, or before the list existed (tapping a notification opens the chat first): taken once.

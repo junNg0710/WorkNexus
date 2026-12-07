@@ -8,7 +8,7 @@ final class ChatListRowsTests: XCTestCase {
     private func chatMsg(_ gid: String, _ sender: Int, _ d: Date, notice: Bool = false) -> ChatMessage { Make.message(gid, sender: sender, at: d, notice: notice) }
     private func chatMsg(_ gid: String, _ d: Date) -> ChatMessage { chatMsg(gid, 7, d) }
     private func ids(_ items: [ChatListItem]) -> [String] {
-        items.map { switch $0 { case .message(let m): m.gid; case .day: "day"; case .marker: "time"; case .typing: "typing" } }
+        items.map { switch $0 { case .message(let m): m.gid; case .day: "day"; case .marker: "time"; case .typing: "typing"; case .newSince: "new" } }
     }
 
     func testDayDividerSitsAboveTheFirstMessageOfEachDay() {
@@ -65,5 +65,20 @@ final class ChatListRowsTests: XCTestCase {
         let b = ChatListRows.rows([chatMsg("z", 1, at(1, 8, 0)), chatMsg("a", 1, at(1, 9, 0))], markerGap: nil, typing: false, calendar: cal)
         XCTAssertTrue(a.map(\.id).contains("a"))
         XCTAssertTrue(b.map(\.id).contains("a"))
+    }
+
+    func testTheNewMessagesLineSitsAboveTheFirstNewMessageAndStartsARun() {
+        let ms = [chatMsg("a", 1, at(1, 9, 0)), chatMsg("b", 1, at(1, 9, 1)), chatMsg("c", 1, at(1, 9, 2))]
+        let rows = ChatListRows.rows(ms, markerGap: nil, typing: false, newSince: "b", calendar: cal)
+        XCTAssertEqual(ids(rows.map(\.item)), ["day", "a", "new", "b", "c"])
+        XCTAssertEqual(rows[2].id, "#new")
+        XCTAssertTrue(rows[1].lastOfRun, "the line ends the run above it")
+        XCTAssertTrue(rows[3].firstOfRun, "the first new message shows who sent it")
+        XCTAssertFalse(rows[3].lastOfRun)
+    }
+
+    func testNoLineForAMessageNotShown() {
+        let rows = ChatListRows.rows([chatMsg("a", 1, at(1, 9, 0))], markerGap: nil, typing: false, newSince: "gone", calendar: cal)
+        XCTAssertEqual(ids(rows.map(\.item)), ["day", "a"])
     }
 }

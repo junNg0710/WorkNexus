@@ -34,6 +34,8 @@ struct ThreadRowView: View, Equatable {
             ChatSeparatorView(label: ChatTextLabels.dayLabel(day)).padding(.horizontal, side)
         case .marker(let at):
             ChatSeparatorView(label: ChatTextLabels.clock(at)).padding(.horizontal, side)
+        case .newSince:
+            ChatNewSinceLine().padding(.horizontal, side)
         case .typing:
             ChatTypingRow(ctx: ctx, typing: ctx.model.typing, showSenders: showSenders)
         case .message(let m) where m.isNotice:

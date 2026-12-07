@@ -27,6 +27,7 @@ enum L {
     static var noMessages: String { appString("chatNoMessages", "No messages yet") }
     static func newMessages(_ n: Int) -> String { plural("chatNewMessages", one: "1 new message", other: "\(n) new messages", n) }
     static var scrollToLatest: String { appString("chatScrollToLatest", "Jump to the latest message") }
+    static var newLine: String { appString("chatNewLine", "New") }
     static var today: String { appString("chatToday", "Today") }
     static var yesterday: String { appString("chatYesterday", "Yesterday") }
     static var createBug: String { appString("chatCreateBug", "Create bug") }

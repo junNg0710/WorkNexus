@@ -99,6 +99,10 @@
     "en": "Messaging",
     "vi": "Nhắn tin"
   },
+  "chatNewLine": {
+    "en": "New",
+    "vi": "Mới"
+  },
   "chatNewMessage": {
     "en": "New message",
     "vi": "Tin nhắn mới"

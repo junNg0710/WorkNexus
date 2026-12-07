@@ -103,6 +103,7 @@ struct MessageListScroll: View {
             .background { MessageListRightClick() }
             .onScrollPhaseChange { _, phase in
                 activity.scrolling(phase.isScrolling)
+                if phase == .idle { checkLatestButton(after: "a scroll") }
                 if phase == .tracking || phase == .interacting { activity.userScrolls += 1 }
             }
             .environment(\.chatScrollActivity, activity)
@@ -201,7 +202,7 @@ struct MessageListScroll: View {
         positioned = true
         quietUntil = Date().addingTimeInterval(0.8)
         restoreId = nil
-        if case .message = request.target { scrolled.pin.release() }
+        if request.target != .bottom { scrolled.pin.release() }
         let touches = activity.userScrolls
         Task { @MainActor in
             // After the rows of a new window are laid out.
@@ -210,12 +211,13 @@ struct MessageListScroll: View {
                 switch request.target {
                 case .bottom: proxy.scrollTo(Self.bottomId, anchor: .bottom)
                 case .message(let gid): proxy.scrollTo(gid, anchor: .center)
+                case .newSince: proxy.scrollTo(ChatListItem.newSince.id, anchor: ChatNewSinceLine.scrollAnchor)
                 }
             }
             let glides = request.animates(onScreen: visible.ids)
             if glides { withAnimation(.easeOut(duration: theme.motion.slow), go) } else { go() }
             switch request.target {
-            case .message:
+            case .message, .newSince:
                 // Rows around a jumped-to message are still being measured (names, images, cards that load): put it back.
                 try? await Task.sleep(for: .milliseconds(250))
                 go()
@@ -223,8 +225,12 @@ struct MessageListScroll: View {
                 if glides { try? await Task.sleep(for: .seconds(theme.motion.slow)) }
                 await settleAtBottom(proxy, during: request, touches: touches)
             }
+            try? await Task.sleep(for: .seconds(1))
+            if ctx.model.scrollRequest == request, activity.userScrolls == touches { checkLatestButton(after: "\(request.target)") }
         }
     }
+
+    private func checkLatestButton(after what: String) { LatestButtonCheck.settle(ctx.model, metrics: scrolled.metrics, endInView: visible.ids.contains(Self.bottomId), after: what) }
 
     /// A turn later, not inside the layout that reported the growth; not if the list was taken elsewhere meanwhile.
     private func followBottom(_ proxy: ScrollViewProxy) {

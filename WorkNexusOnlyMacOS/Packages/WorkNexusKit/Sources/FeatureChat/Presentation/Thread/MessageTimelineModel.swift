@@ -7,7 +7,8 @@ import SwiftUI
 
 /// A request for the list to scroll somewhere; `token` makes repeated requests to the same place fire again.
 struct ChatScrollRequest: Equatable {
-    enum Target: Equatable { case bottom, message(gid: String) }
+    /// `newSince`: the line above the first message the reader missed, near the top of the list.
+    enum Target: Equatable { case bottom, message(gid: String), newSince }
     var target: Target
     var animated = true
     var token = UUID()
@@ -18,8 +19,11 @@ struct ChatScrollRequest: Equatable {
     /// Ported from: lib/features/chat/presentation/widgets/message_jump.dart (a row already laid out glides, others appear)
     func animates(onScreen: Set<String>) -> Bool {
         guard animated else { return false }
-        if case .message(let gid) = target { return onScreen.contains(gid) }
-        return true
+        switch target {
+        case .bottom: return true
+        case .message(let gid): return onScreen.contains(gid)
+        case .newSince: return onScreen.contains(ChatListItem.newSince.id)
+        }
     }
 }
 
@@ -60,6 +64,12 @@ final class MessageTimelineModel {
     var away = false { didSet { if away != oldValue { awayChanged() } } }
     /// Messages that arrived since the user scrolled away from the bottom.
     private(set) var unseen = 0
+    /// The first message that came in while the user was scrolled away: the list draws a line above it. It stays a while
+    /// after they come back down, so they still see where the new ones start (`newSinceStays`), and goes sooner when they
+    /// leave the chat or send a message; the next message they miss starts a new line.
+    /// Set only by the new-messages line's own methods (`MessageTimelineModel+NewSince`).
+    var newSince: String? { didSet { if newSince != oldValue { rebuildRows() } } }
+    @ObservationIgnored var newSinceTimer: Task<Void, Never>?
     var scrollRequest: ChatScrollRequest?
     /// The message (server id) briefly highlighted after a jump to it.
     var highlighted: Int?
@@ -113,6 +123,7 @@ final class MessageTimelineModel {
         if let list = held { held = nil; apply(list, window: window, arrivedNow: false) }
         if heldDetails { heldDetails = false; rebuildReplyDetails() }
         if heldRows { heldRows = false; rebuildRows() }
+        markUnread()
     }
 
     /// Runs the timeline's watchers until the task is cancelled (the view's `.task`).
@@ -186,6 +197,8 @@ final class MessageTimelineModel {
             if !loaded { loaded = true }
             buildRows()
         }
+        // On screen with messages that were unread as it came: the line above the first, once it is loaded.
+        markUnread()
         notePrepended(before, list)
         if awaitingGrowth { awaitingGrowth = false; loadingOlder = false; loadingNewer = false }
         // Back from a jump window to the latest messages.
@@ -197,8 +210,13 @@ final class MessageTimelineModel {
         let selfId = state.selfUserId
         // Own message: from far up, an animated trip down; at the bottom already, the list's bottom anchor keeps it in view,
         // and an extra animated scroll only made the newest bubble jump at the bottom edge.
-        if arrived.contains(where: { $0.isMine || $0.senderId == selfId }), away { scroll(to: .bottom) }
-        else if away { unseen += arrived.count }
+        if arrived.contains(where: { $0.isMine || $0.senderId == selfId }) {
+            newSince = nil; state.unreadOnArrival = 0
+            if away { scroll(to: .bottom) }
+        } else if away {
+            if unseen == 0 { newSince = arrived.first?.gid }
+            unseen += arrived.count
+        }
     }
 
     /// The rows again, from the messages, the time-marker gap and who is typing - once the chat is seen, when it is not now.
@@ -207,8 +225,10 @@ final class MessageTimelineModel {
     }
 
     private func buildRows() {
-        let typingRow = !window.isAround && !away && !typing.isEmpty, messages = messages, gap = markerGap
-        let next = PerformanceLog.measureSync("chat: build \(messages.count) rows") { ChatListRows.rows(messages, markerGap: gap, typing: typingRow) }
+        let typingRow = !window.isAround && !away && !typing.isEmpty, messages = messages, gap = markerGap, line = newSince
+        let next = PerformanceLog.measureSync("chat: build \(messages.count) rows") {
+            ChatListRows.rows(messages, markerGap: gap, typing: typingRow, newSince: line)
+        }
         // The list redraws when `rows` is set, also to the same rows (scrolling away and back, the style re-applied).
         if next != rows { rows = next }
     }
@@ -216,10 +236,24 @@ final class MessageTimelineModel {
     private func awayChanged() {
         if !away { unseen = 0; markReadIfSeen() }
         rebuildRows()
+        timeNewSince()
     }
 
     func scroll(to target: ChatScrollRequest.Target, animated: Bool = true) {
         scrollRequest = ChatScrollRequest(target: target, animated: animated)
+    }
+
+    /// The button over the bottom of the list. With messages the reader missed, to the first of them (the line above it),
+    /// and they count as seen; the next press, or with none missed, to the newest message. A jump window goes back to
+    /// the latest messages.
+    func showNew() {
+        if window.isAround { backToLatest(); return }
+        if unseen > 0, let gid = newSince, messages.contains(where: { $0.gid == gid }) {
+            unseen = 0
+            scroll(to: .newSince)
+        } else {
+            scroll(to: .bottom)
+        }
     }
 
     /// Marks the chat read while its newest messages are on screen — not while the user reads older ones, nor in a window

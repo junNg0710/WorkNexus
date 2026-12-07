@@ -10,6 +10,8 @@ enum ChatListItem: Hashable, Identifiable {
     case marker(Date)
     /// The "someone is typing" bubble under the newest message.
     case typing
+    /// The wavy line above the first message that came in while the reader was scrolled up.
+    case newSince
 
     var id: String {
         switch self {
@@ -17,6 +19,7 @@ enum ChatListItem: Hashable, Identifiable {
         case .day(let d): "#day-\(d.timeIntervalSince1970)"
         case .marker(let d): "#time-\(d.timeIntervalSince1970)"
         case .typing: "#typing"
+        case .newSince: "#new"
         }
     }
 
@@ -59,9 +62,12 @@ enum ChatListRows {
         return abs(o.sentAt.timeIntervalSince(message.sentAt)) <= runWindow
     }
 
-    /// `items` with each message's run position; `typing` appends the typing row.
-    static func rows(_ messages: [ChatMessage], markerGap: TimeInterval?, typing: Bool, calendar: Calendar = .current) -> [ChatListRow] {
-        let items = items(messages, markerGap: markerGap, calendar: calendar)
+    /// `items` with each message's run position; `typing` appends the typing row. `newSince`, a message's gid, puts the
+    /// new-messages line right above that message (the message after it starts a run of its own, with its sender's name).
+    static func rows(_ messages: [ChatMessage], markerGap: TimeInterval?, typing: Bool, newSince: String? = nil,
+                     calendar: Calendar = .current) -> [ChatListRow] {
+        var items = items(messages, markerGap: markerGap, calendar: calendar)
+        if let newSince, let at = items.firstIndex(where: { $0.message?.gid == newSince }) { items.insert(.newSince, at: at) }
         var rows: [ChatListRow] = []
         rows.reserveCapacity(items.count + 1)
         for (i, item) in items.enumerated() {

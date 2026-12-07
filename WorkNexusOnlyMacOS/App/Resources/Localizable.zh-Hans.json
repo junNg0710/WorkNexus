@@ -396,6 +396,7 @@
   "chatNewChatHint": "选择一人发起私聊，或选择多人创建群组。",
   "chatNewMessage": "新消息",
   "chatNewMessages": "%1$@ 条新消息",
+  "chatNewLine": "新消息",
   "chatNext": "下一个",
   "chatNoCategories": "暂无标签。右键点按会话并选择“分类…”即可添加标签。",
   "chatNoConversations": "暂无会话",

@@ -28,33 +28,38 @@ struct MessageListHeaderView: View {
     }
 }
 
-/// Round button over the bottom of the messages while the user has scrolled up: jumps back to the newest message.
-/// `unseen` counts messages that arrived since they scrolled away, shown as a badge on the button.
+/// The button over the bottom of the messages while the user has scrolled up: a round arrow back to the newest message
+/// or, when messages arrived since they scrolled away (`unseen`), a pill that says how many, centred like the reader's eye.
 struct ScrollToLatestButton: View {
     @Environment(\.appTheme) private var theme
-    /// Scales in and out as the user leaves and returns to the bottom.
+    /// Rises in and sinks out as the user leaves and returns to the bottom.
     let visible: Bool
     let unseen: Int
     let action: () -> Void
 
     var body: some View {
+        let new = unseen > 0
         Group {
             if visible {
                 Button(action: action) {
-                    Image(systemName: "chevron.down.2").font(.system(size: theme.sizes.icon16, weight: .light))
-                        .foregroundStyle(unseen > 0 ? theme.colors.accent : theme.colors.tx2)
-                        .frame(width: theme.spacing.s40, height: theme.spacing.s40)
-                        .background(theme.colors.panel, in: Circle())
-                        .overlay(Circle().stroke(theme.colors.line, lineWidth: theme.borders.hairline))
-                        .shadow(color: theme.colors.scrim.opacity(0.2), radius: theme.spacing.s4, y: 1)
-                        .contentShape(Circle())
+                    HStack(spacing: theme.spacing.s8) {
+                        Image(systemName: "arrow.down").font(.system(size: theme.sizes.icon14, weight: .medium))
+                        if new { Text(L.newMessages(unseen)).font(theme.typography.body).contentTransition(.numericText()) }
+                    }
+                    .foregroundStyle(theme.colors.tx)
+                    .padding(.horizontal, new ? theme.spacing.s16 : 0)
+                    .frame(minWidth: theme.sizes.control36, minHeight: theme.sizes.control36)
+                    .background(theme.colors.panel, in: Capsule())
+                    .overlay(Capsule().stroke(theme.colors.line, lineWidth: theme.borders.hairline))
+                    .shadow(color: theme.colors.scrim.opacity(0.2), radius: theme.spacing.s4, y: 1)
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain).pointerStyle(.link)
-                .overlay(alignment: .top) { if unseen > 0 { AppCountBadge(unseen).offset(y: -theme.spacing.s6) } }
-                .help(unseen > 0 ? L.newMessages(unseen) : L.scrollToLatest)
-                .transition(.scale.combined(with: .opacity))
+                .help(new ? L.newMessages(unseen) : L.scrollToLatest)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.easeOut(duration: theme.motion.base), value: visible)
+        .animation(.easeOut(duration: theme.motion.fast), value: unseen)
     }
 }
