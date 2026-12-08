@@ -155,7 +155,7 @@ class MessageListView extends StatelessWidget {
           // text field per row (see `MessageSelectionScope`). No menu of its
           // own: a right-click opens the message's menu.
           child: SelectionArea(
-            contextMenuBuilder: null,
+            contextMenuBuilder: noMessageSelectionMenu,
             child: CustomScrollView(
               scrollCacheExtent: const ScrollCacheExtent.pixels(_kCacheExtent),
               controller: scroll,
