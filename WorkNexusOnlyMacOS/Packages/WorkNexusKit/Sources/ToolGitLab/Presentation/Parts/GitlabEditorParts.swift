@@ -5,23 +5,26 @@ import SwiftUI
 /// The pieces of a metadata editor popover (assignee / reviewers): search box, option row, save footer, message.
 
 /// The search box at the top of an editor; it takes focus as the popover opens so typing filters straight away.
+/// Return goes to `onSubmit`, ↑ / ↓ to `onMove`.
 struct GitlabEditorSearchField: View {
     @Environment(\.appTheme) private var theme
     @Binding var text: String
     let hint: String
+    var onSubmit: (() -> Void)?
+    var onMove: ((Int) -> Void)?
     var body: some View {
-        AppSearchField(text: $text, hint: hint, autofocus: true).padding(theme.spacing.s8)
+        AppSearchField(text: $text, hint: hint, autofocus: true, onSubmit: onSubmit, onMove: onMove).padding(theme.spacing.s8)
     }
 }
 
 /// One selectable row: a check column, an optional leading view, a title and a muted subtitle.
 struct GitlabEditorOptionTile: View {
     @Environment(\.appTheme) private var theme
-    let title: String; var subtitle: String?; let selected: Bool; var leading: AnyView?; let onTap: () -> Void
+    let title: String; var subtitle: String?; let selected: Bool; var highlighted = false; var leading: AnyView?; let onTap: () -> Void
 
     var body: some View {
         let c = theme.colors
-        HoverSurface(onTap: onTap, cornerRadius: 0) {
+        HoverSurface(onTap: onTap, selected: highlighted, cornerRadius: 0) {
             HStack(spacing: theme.spacing.s8) {
                 Image(systemName: "checkmark").font(.system(size: theme.sizes.icon14)).foregroundStyle(c.accent)
                     .opacity(selected ? 1 : 0).frame(width: theme.sizes.icon16)

@@ -16,6 +16,8 @@ struct ZentaoBulkAssignDialog: View {
     @State private var login: String?
     @State private var filter = ""
     @State private var form = ZentaoBulkAssignForm()
+    /// Someone was just picked: Return applies, until the user goes on with the form (`returnSubmits`).
+    @State private var returnApplies = false
 
     init(deps: ZentaoDependencies, state: ZentaoUIState, bugs: Bool, model: ZentaoBulkModel, initialLogin: String? = nil,
          onClose: @escaping () -> Void) {
@@ -37,17 +39,19 @@ struct ZentaoBulkAssignDialog: View {
         ListBulkAssignees()(tickets: targets, teams: s.teams, fallback: s.fallback, workload: state.workload(bugs: bugs), pinned: state.pinnedPeople)
     }
 
+    private func apply(_ plan: ZenTaoBulkPlan) {
+        guard let login, !plan.isEmpty else { return }
+        let action = action(login)
+        onClose()
+        Task { await model.run(action, plan: plan, state: state, bugs: bugs, toasts: toasts) }
+    }
+
     var body: some View {
         let targets = state.bulkTargets(bugs: bugs)
         let plan = plan(targets)
         ZentaoActionFrame(title: appFormat("leaderBulkAssignTitle", "Assign %1$@ tickets", "\(targets.count)"), icon: "person.badge.plus",
                           submitLabel: appFormat("leaderBulkApply", "Apply to %1$@", "\(plan.tickets.count)"), busy: false,
-                          canSubmit: !plan.isEmpty, onSubmit: {
-                              guard let login else { return }
-                              let action = action(login)
-                              onClose()
-                              Task { await model.run(action, plan: plan, state: state, bugs: bugs, toasts: toasts) }
-                          }, onClose: onClose) {
+                          canSubmit: !plan.isEmpty, onSubmit: { apply(plan) }, onClose: onClose) {
             ZentaoFieldLabel(appString("fieldAssignTo", "Assign to"))
             switch source {
             case .loading: AppInlineSpinner()
@@ -65,6 +69,8 @@ struct ZentaoBulkAssignDialog: View {
                 ZentaoBulkSummary(plan: plan)
             }
         }
+        .returnSubmits(armed: $returnApplies, ready: !plan.isEmpty) { apply(plan) }
+        .onChange(of: login) { _, now in returnApplies = now != nil }
         .task {
             switch await state.bulkAssignSource(state.bulkTargets(bugs: bugs)) {
             case .success(let s): source = .loaded(s)

@@ -198,4 +198,19 @@ final class PresentationLogicTests: XCTestCase {
         XCTAssertEqual(merge.action, .merge(squash: true, removeSourceBranch: true))
         XCTAssertEqual(GitlabMrConfirm.rebase.confirmLabel, "Rebase")
     }
+
+    func testReturnPicksTheHighlightedUserButNotFromAnUntouchedSinglePicker() {
+        let users = [ProviderUser(account: "ana", displayName: "Ana Lopez"), ProviderUser(account: "bo", displayName: "Bo"),
+                     ProviderUser(account: "bob", displayName: "Bob Ray")]
+        var h = ListHighlight()
+        XCTAssertNil(GitlabUserSelection.returnPick(users, query: "", highlight: h, multiple: false), "a stray Return assigns nobody")
+        XCTAssertEqual(GitlabUserSelection.returnPick(users, query: "", highlight: h, multiple: true), "ana")
+        XCTAssertEqual(GitlabUserSelection.returnPick(users, query: "bo", highlight: h, multiple: false), "bo", "typed: the first match")
+        h.move(1, count: 2, query: "bo")
+        XCTAssertEqual(GitlabUserSelection.returnPick(users, query: "bo", highlight: h, multiple: false), "bob")
+        XCTAssertEqual(GitlabUserSelection.returnPick(users, query: "bob", highlight: h, multiple: false), "bob", "typing more: first match again")
+        XCTAssertNil(GitlabUserSelection.returnPick(users, query: "zed", highlight: h, multiple: false))
+        h = ListHighlight(); h.move(1, count: 3, query: "")
+        XCTAssertEqual(GitlabUserSelection.returnPick(users, query: "", highlight: h, multiple: false), "bo", "moved through: picks")
+    }
 }

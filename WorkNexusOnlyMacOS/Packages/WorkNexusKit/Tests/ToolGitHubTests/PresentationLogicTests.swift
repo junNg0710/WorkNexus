@@ -1,5 +1,6 @@
 import CoreDomain
 import CoreTools
+import CoreUI
 import XCTest
 @testable import ToolGitHub
 
@@ -126,5 +127,20 @@ final class PresentationLogicTests: XCTestCase {
         XCTAssertEqual(GithubPrConfirm.merge.title("7"), "Merge #7?")
         XCTAssertTrue(GithubPrConfirm.merge.message(head: "feat", base: "main").contains("feat"))
         XCTAssertEqual(GithubPrConfirm.updateBranch.command, .updateBranch)
+    }
+
+    func testReturnPicksTheHighlightedUserButNotFromAnUntouchedSinglePicker() {
+        let users = [ProviderUser(account: "ana", displayName: "Ana Lopez"), ProviderUser(account: "bo", displayName: "Bo"),
+                     ProviderUser(account: "bob", displayName: "Bob Ray")]
+        var h = ListHighlight()
+        XCTAssertNil(GithubUserSelection.returnPick(users, query: "", highlight: h, multiple: false), "a stray Return assigns nobody")
+        XCTAssertEqual(GithubUserSelection.returnPick(users, query: "", highlight: h, multiple: true), "ana")
+        XCTAssertEqual(GithubUserSelection.returnPick(users, query: "bo", highlight: h, multiple: false), "bo", "typed: the first match")
+        h.move(1, count: 2, query: "bo")
+        XCTAssertEqual(GithubUserSelection.returnPick(users, query: "bo", highlight: h, multiple: false), "bob")
+        XCTAssertEqual(GithubUserSelection.returnPick(users, query: "bob", highlight: h, multiple: false), "bob", "typing more: first match again")
+        XCTAssertNil(GithubUserSelection.returnPick(users, query: "zed", highlight: h, multiple: false))
+        h = ListHighlight(); h.move(1, count: 3, query: "")
+        XCTAssertEqual(GithubUserSelection.returnPick(users, query: "", highlight: h, multiple: false), "bo", "moved through: picks")
     }
 }

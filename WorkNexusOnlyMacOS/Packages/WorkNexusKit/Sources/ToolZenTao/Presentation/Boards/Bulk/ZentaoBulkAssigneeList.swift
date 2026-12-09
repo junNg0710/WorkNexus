@@ -5,10 +5,11 @@ import SharedKit
 import SwiftUI
 
 /// The people a bulk assign can go to, one row each: who they are, what they hold on the board (open, a red dot when
-/// something is overdue), and how many of the picked tickets they are not on the team of. Click a row to pick them.
+/// something is overdue), and how many of the picked tickets they are not on the team of. Click a row to pick them;
+/// the row the keyboard is on (`highlighted`) is lit and kept in view.
 struct ZentaoBulkAssigneeList: View {
     @Environment(\.appTheme) private var theme
-    let accountId: String; let people: [ZenTaoBulkAssignee]; let picked: String?; let ticketCount: Int
+    let accountId: String; let people: [ZenTaoBulkAssignee]; let picked: String?; var highlighted: String?; let ticketCount: Int
     let onPick: (String) -> Void
 
     /// Up to this tall - as tall as its rows when there are few - then it scrolls.
@@ -18,12 +19,17 @@ struct ZentaoBulkAssigneeList: View {
         if people.isEmpty {
             AppInlineNote(appString("noMatchingUsers", "No matching users"))
         } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(people) { p in
-                        ZentaoBulkAssigneeRow(accountId: accountId, person: p, picked: picked == p.login, ticketCount: ticketCount) { onPick(p.login) }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(people) { p in
+                            ZentaoBulkAssigneeRow(accountId: accountId, person: p, picked: picked == p.login || highlighted == p.login,
+                                                  ticketCount: ticketCount) { onPick(p.login) }
+                                .id(p.login)
+                        }
                     }
                 }
+                .onChange(of: highlighted) { _, login in if let login { proxy.scrollTo(login) } }
             }
             .frame(maxHeight: Self.maxHeight)
             .fixedSize(horizontal: false, vertical: true)
@@ -69,12 +75,14 @@ private struct ZentaoBulkAssigneeRow: View {
 }
 
 /// Who the tickets go to: the person picked, in a box of their own with a way to change them; until then (or while
-/// changing), the search over the list of people. Picking someone clears the search, so they stay in view.
+/// changing), the search over the list of people, with the keyboard in it: type a name, ↑ / ↓, Return picks (and a
+/// second Return applies, see the dialog). Picking someone clears the search, so they stay in view.
 struct ZentaoBulkAssigneePicker: View {
     @Environment(\.appTheme) private var theme
     let accountId: String; let people: [ZenTaoBulkAssignee]; let ticketCount: Int
     @Binding var picked: String?; @Binding var filter: String
     @State private var changing = false
+    @State private var highlight = ListHighlight()
 
     private var shown: [ZenTaoBulkAssignee] {
         let q = filter.trimmingCharacters(in: .whitespaces)
@@ -87,12 +95,19 @@ struct ZentaoBulkAssigneePicker: View {
             if let chosen, !changing {
                 ZentaoBulkPickedPerson(accountId: accountId, person: chosen, ticketCount: ticketCount) { changing = true }
             } else {
-                AppSearchField(text: $filter, hint: appString("searchUsers", "Search users…"), autofocus: changing)
-                ZentaoBulkAssigneeList(accountId: accountId, people: shown, picked: picked, ticketCount: ticketCount) { login in
-                    picked = login; filter = ""; changing = false
-                }
+                let list = shown
+                let at = highlight.row(for: filter)
+                AppSearchField(text: $filter, hint: appString("searchUsers", "Search users…"), autofocus: true,
+                               onSubmit: { if let i = highlight.pick(count: list.count, query: filter) { pick(list[i].login) } },
+                               onMove: { highlight.move($0, count: list.count, query: filter) })
+                ZentaoBulkAssigneeList(accountId: accountId, people: list, picked: picked,
+                                       highlighted: list.indices.contains(at) ? list[at].login : nil, ticketCount: ticketCount, onPick: pick)
             }
         }
+    }
+
+    private func pick(_ login: String) {
+        picked = login; filter = ""; changing = false; highlight = ListHighlight()
     }
 }
 
