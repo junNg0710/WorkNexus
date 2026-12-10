@@ -8,15 +8,22 @@ import SwiftUI
 /// video's preview frame with a play glyph, or a file's extension. Nothing for other content.
 struct ReplyMediaThumbView: View {
     @Environment(\.appTheme) private var theme
-    let ctx: ThreadContext
+    let chat: ChatRepository
+    let accountId: String
     let content: MessageContent
+    /// The square's side (`defaultSide` in a quote; smaller in the pinned bar).
+    let side: CGFloat
     @State private var image: NSImage?
 
-    static let side: CGFloat = 40
+    static let defaultSide: CGFloat = 40
 
     init(ctx: ThreadContext, content: MessageContent) {
-        self.ctx = ctx; self.content = content
-        _image = State(initialValue: Self.keptKey(ctx.accountId, content).flatMap { Self.kept.object(forKey: $0) })
+        self.init(chat: ctx.services.chat, accountId: ctx.accountId, content: content)
+    }
+
+    init(chat: ChatRepository, accountId: String, content: MessageContent, side: CGFloat = Self.defaultSide) {
+        self.chat = chat; self.accountId = accountId; self.content = content; self.side = side
+        _image = State(initialValue: Self.keptKey(accountId, content).flatMap { Self.kept.object(forKey: $0) })
     }
 
     /// The thumbs already decoded, so a quote scrolled back into view shows its picture at once.
@@ -40,20 +47,20 @@ struct ReplyMediaThumbView: View {
         let radius = RoundedRectangle(cornerRadius: theme.radii.sm)
         if case .file(let f) = content, !isVideoFile(f) {
             Text(ChatTextLabels.fileBadge(f.name)).font(theme.typography.label).foregroundStyle(theme.colors.accentTx).lineLimit(1)
-                .frame(width: Self.side, height: Self.side).background(theme.colors.accent, in: radius)
+                .frame(width: side, height: side).background(theme.colors.accent, in: radius)
         } else if Self.shows(content) {
             ZStack {
                 theme.colors.skel
                 if let image { Image(nsImage: image).resizable().scaledToFill() }
                 if case .file = content { Image(systemName: "play.circle").font(.system(size: theme.sizes.icon20)).foregroundStyle(theme.colors.onScrim) }
             }
-            .frame(width: Self.side, height: Self.side).clipShape(radius)
+            .frame(width: side, height: side).clipShape(radius)
             .task(id: content) { await load() }
         }
     }
 
     private func load() async {
-        let chat = ctx.services.chat, account = ctx.accountId
+        let chat = chat, account = accountId
         let key = Self.keptKey(account, content)
         if let key, let hit = Self.kept.object(forKey: key) { image = hit; return }
         let bytes: Data?
@@ -62,7 +69,7 @@ struct ReplyMediaThumbView: View {
         default: bytes = await LoadVideoThumbnail(chat)(accountId: account, video: content).value
         }
         // At the size it is drawn, off the main thread: `NSImage(data:)` decoded the whole picture there on first draw.
-        let pixels = Self.side * 3
+        let pixels = side * 3
         let small = await Task.detached(priority: .userInitiated) { bytes.flatMap { ChatImageBody.downsampled($0, maxPixel: pixels) } }.value
         image = small
         if let key, let small { Self.kept.setObject(small, forKey: key) }

@@ -31,6 +31,7 @@ final class ChatShellSmokeTests: XCTestCase {
         var direct = ShellMake.chat("d", type: .one2one, peer: 2, at: Make.t0.timeIntervalSince1970, unread: 2); direct.lastMessage = last
         var group = ShellMake.chat("g", name: "Release Team", at: Make.t0.timeIntervalSince1970 - 5000, starred: true); group.lastMessage = last
         group.ownerAccount = "me"; group.createdAt = Make.t0
+        group.pinnedMessageIds = [11, 12, 13]
         repo.conversationsCont?.yield([direct, group, ShellMake.chat("b", type: .bot, name: "Xuanbot", at: 5)])
         try await settle(host)
         try snapshot(host, "list")

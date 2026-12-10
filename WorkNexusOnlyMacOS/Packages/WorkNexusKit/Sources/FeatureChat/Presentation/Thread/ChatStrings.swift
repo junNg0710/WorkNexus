@@ -76,9 +76,6 @@ enum L {
     static func typingOne(_ n: String) -> String { fill("chatTypingOne", "{name} is typing…", ["name": n]) }
     static func typingTwo(_ a: String, _ b: String) -> String { fill("chatTypingTwo", "{first} and {second} are typing…", ["first": a, "second": b]) }
     static func typingMany(_ n: String, _ c: Int) -> String { fill("chatTypingMany", "{name} and {count} others are typing…", ["name": n, "count": "\(c)"]) }
-    static var pinnedBarTitle: String { appString("chatPinnedBarTitle", "Message") }
-    static func morePins(_ n: Int) -> String { fill("chatMorePins", "+{count} pinned", ["count": "\(n)"]) }
-    static var viewOriginal: String { appString("chatViewOriginal", "View original message") }
     static var justNow: String { appString("justNow", "just now") }
     static func minutesAgo(_ n: Int) -> String { fill("minutesAgo", "{count}m ago", ["count": "\(n)"]) }
     static func hoursAgo(_ n: Int) -> String { fill("hoursAgo", "{count}h ago", ["count": "\(n)"]) }

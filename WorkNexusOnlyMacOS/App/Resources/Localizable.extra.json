@@ -2720,5 +2720,17 @@
     "en": "Previous tab",
     "vi": "Tab trước",
     "zh-Hans": "上一个标签页"
+  },
+  "chatPinnedTag": {
+    "en": "Pinned",
+    "vi": "Đã ghim"
+  },
+  "chatPinnedFrom": {
+    "en": "Message from %1$@",
+    "vi": "Tin nhắn của %1$@"
+  },
+  "chatPinnedUnavailable": {
+    "en": "Message unavailable",
+    "vi": "Tin nhắn không còn"
   }
 }

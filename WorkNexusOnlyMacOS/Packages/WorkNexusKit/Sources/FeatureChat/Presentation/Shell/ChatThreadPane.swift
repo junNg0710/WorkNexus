@@ -23,6 +23,7 @@ struct ChatThreadPane: View {
                     ChatThreadHeader(model: model, session: session)
                     if session.search.isOpen { ChatThreadSearchBar(model: model, session: session) }
                     ChatAiCatchUpBanner(session: session)
+                    PinnedMessageBar(model: model, session: session)
                     // Dropped on the messages, files go out at once; dropped on the input, they wait there (as in Flutter).
                     MessageListView(state: state)
                         .overlay(alignment: .topLeading) { ChatFloatingVideo(model: state.video) }

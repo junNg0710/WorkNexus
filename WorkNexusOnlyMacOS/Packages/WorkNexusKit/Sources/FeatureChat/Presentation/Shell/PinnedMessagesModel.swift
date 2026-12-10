@@ -50,5 +50,6 @@ final class PinnedMessagesModel {
         fetchMissing(ids.filter { messages[$0] == nil })
     }
 
-    func stop() { tasks.forEach { $0.cancel() }; tasks = [] }
+    /// Stops following; a later `track` follows its ids again.
+    func stop() { tasks.forEach { $0.cancel() }; tasks = []; watched = [] }
 }
