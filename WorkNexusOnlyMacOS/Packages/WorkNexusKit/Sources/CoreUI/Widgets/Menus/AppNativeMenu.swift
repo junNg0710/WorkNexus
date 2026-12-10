@@ -52,28 +52,37 @@ public enum AppNativeMenu {
     /// Shows the menu at the pointer and returns once it is closed.
     @MainActor public static func popUp(_ items: [Item]) {
         guard !items.isEmpty else { return }
-        menu(items).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        let m = menu(items)
+        m.popUp(positioning: nil, at: MenuPlacement.topLeft(size: m.size, at: NSEvent.mouseLocation), in: nil)
     }
 
-    /// Shows the menu just under `view` (from its leading edge); returns once it is closed.
+    /// Shows the menu just under `view` (from its leading edge), kept whole on the view's screen (`MenuPlacement`);
+    /// returns once it is closed.
     @MainActor public static func popUp(_ items: [Item], under view: NSView) {
         guard !items.isEmpty else { return }
         let m = menu(items)
         let gap: CGFloat = 4
-        let below = NSPoint(x: 0, y: view.isFlipped ? view.bounds.height + gap : -gap)
+        var below = NSPoint(x: 0, y: view.isFlipped ? view.bounds.height + gap : -gap)
+        if let window = view.window, let screen = window.screen {
+            let anchor = window.convertToScreen(view.convert(view.bounds, to: nil))
+            let corner = MenuPlacement.topLeft(size: m.size, under: anchor, gap: gap, screen: screen.frame, visible: screen.visibleFrame)
+            below = view.convert(window.convertPoint(fromScreen: corner), from: nil)
+        }
         let opened = ProcessInfo.processInfo.systemUptime
         let picked = m.popUp(positioning: nil, at: below, in: view)
         noteIfClosedAtOnce(picked: picked, opened: opened)
     }
 
-    /// A menu that closed within a moment of opening, with nothing picked, is written to the log with what closed it:
-    /// nobody dismisses a menu that fast, so something took it away.
+    /// A menu that closed within two seconds of opening, with nothing picked, is written to the log with what closed it:
+    /// nobody dismisses a menu that fast, so something took it away (a menu pushed off its screen went in 0.8–1.7 s).
     @MainActor private static func noteIfClosedAtOnce(picked: Bool, opened: TimeInterval) {
         let shown = ProcessInfo.processInfo.systemUptime - opened
-        guard !picked, shown < 0.3 else { return }
+        guard !picked, shown < 2 else { return }
         let event = NSApp.currentEvent
         let last = event.map { "\($0.type.rawValue)" + ($0.type == .appKitDefined || $0.type == .systemDefined ? "/\($0.subtype.rawValue)" : "") } ?? "none"
-        Diagnostics.info("ui", "A menu closed \(Int(shown * 1000)) ms after opening without a pick (last event \(last), app active \(NSApp.isActive))")
+        let key = NSApp.keyWindow.map { String(describing: type(of: $0)) } ?? "none"
+        Diagnostics.info("ui", "A menu closed \(Int(shown * 1000)) ms after opening without a pick (last event \(last), "
+                         + "app active \(NSApp.isActive), button down \(NSEvent.pressedMouseButtons & 1 != 0), key window \(key))")
     }
 
     final class ClosureItem: NSMenuItem {
