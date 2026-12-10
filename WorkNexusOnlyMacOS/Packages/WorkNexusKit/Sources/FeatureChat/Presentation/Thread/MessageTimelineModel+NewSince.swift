@@ -5,7 +5,7 @@ import Foundation
 /// one of a chat that comes on screen; gone when they leave the chat or have been at the newest message a while.
 extension MessageTimelineModel {
     /// How long the new-messages line stays once the reader is back at the newest message.
-    static var newSinceStays: Duration = .seconds(5)
+    static var newSinceStays: Duration = .seconds(10)
 
     /// The chat came on screen with unread messages (`ChatThreadState.unreadOnArrival`): the new-messages line goes above
     /// the first of them, counted back from the newest (the reader's own messages are never unread). Tried again as more
