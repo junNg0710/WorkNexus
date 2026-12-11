@@ -6,7 +6,12 @@ class MainFlutterWindow: NSWindow {
   private var panicSwitch: PanicSwitchChannel?
 
   override func awakeFromNib() {
-    let flutterViewController = FlutterViewController()
+    // Debug builds stop here if a Flutter upgrade renamed the selector, which
+    // would leave SrgbDartProject a silent no-op.
+    assert(
+      FlutterDartProject.instancesRespond(to: NSSelectorFromString("enableWideGamut")),
+      "FlutterDartProject no longer has enableWideGamut; see SrgbDartProject")
+    let flutterViewController = FlutterViewController(project: SrgbDartProject())
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
@@ -111,4 +116,21 @@ class MainFlutterWindow: NSWindow {
     super.order(place, relativeTo: otherWin)
     hiddenWindowAtLaunch()
   }
+}
+
+/// Draws in sRGB instead of wide gamut.
+///
+/// With Impeller on Apple Silicon, Flutter turns wide gamut on and offers no
+/// setting to turn it off. It makes every window surface and offscreen layer
+/// 64-bit, and decodes P3 photos to 64-bit textures: measured on a 3448×2168
+/// window, it cost ~300 MB at launch (GPU 560 → 286 MB) and ~470 MB with a
+/// ticket of images open. The app's colours are sRGB; only P3 photos lose
+/// a little saturation.
+///
+/// `enableWideGamut` is a private selector of FlutterDartProject, which both
+/// the engine and the view controller ask. After a Flutter upgrade, check the
+/// window surface is still 8-bit: `vmmap <pid> | grep FlutterMacOS` shows
+/// `(BGRA)`, not `(w40a)`.
+class SrgbDartProject: FlutterDartProject {
+  @objc func enableWideGamut() -> Bool { false }
 }
