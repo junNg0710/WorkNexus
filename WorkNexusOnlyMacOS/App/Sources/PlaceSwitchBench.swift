@@ -109,6 +109,19 @@ final class ChatScrollBench: NSObject {
     private let wheel = ProcessInfo.processInfo.environment["WN_DEMO_WHEEL"].flatMap(Double.init)
     private let wheelPlain = ProcessInfo.processInfo.environment["WN_DEMO_WHEEL_PLAIN"] == "1"
     private var nextNotch: CFTimeInterval = 0
+    /// `WN_DEMO_SCROLL_PANE=chats`: the list of chats is scrolled instead of the open chat's messages.
+    private let chatsPane = ProcessInfo.processInfo.environment["WN_DEMO_SCROLL_PANE"] == "chats"
+    /// `WN_DEMO_TRACKPAD=1`: the scroll is a two-finger gesture, as a trackpad sends it (`TrackpadGesture`), and the line
+    /// printed says which of AppKit's two ways of scrolling the list took: `Concurrent` is off the main thread.
+    /// `WN_DEMO_BUSY=<seconds>`: every sixth second the main thread is held that long, as a busy app holds it - a list
+    /// scrolled off the main thread goes on moving meanwhile (two pictures of the window taken then differ).
+    private let trackpad = ProcessInfo.processInfo.environment["WN_DEMO_TRACKPAD"] == "1"
+    /// `WN_DEMO_SCROLL_AT=<x>,<y>` (window points from the top-left): the list under that point is the one scrolled - a
+    /// page of the settings, a column of a board. `WN_DEMO_SCROLL_ACROSS=1`: the gesture goes sideways, and the line
+    /// printed adds where the scroll view around the list is (a board under its columns).
+    private let at = ProcessInfo.processInfo.environment["WN_DEMO_SCROLL_AT"]?.split(separator: ",").compactMap { Double($0) }
+    private let across = ProcessInfo.processInfo.environment["WN_DEMO_SCROLL_ACROSS"] == "1"
+    private let busy = ProcessInfo.processInfo.environment["WN_DEMO_BUSY"].flatMap(Double.init) ?? 0
 
     static func start() {
         let speed = ProcessInfo.processInfo.environment["WN_DEMO_CHAT_SCROLL"].flatMap(Double.init) ?? 0
@@ -134,18 +147,22 @@ final class ChatScrollBench: NSObject {
         print("BENCH views \(total): \(top)"); fflush(stdout)
     }
 
-    /// The tallest vertical scroll view in the main window: the message list. Trying the jump button, the one under the
-    /// middle of the chat instead (a chat a page or two long is shorter than the list of chats beside it).
+    /// The list the bench scrolls: the open chat's messages, or the list of chats.
     private var list: NSScrollView? {
         guard let root = NSApp.windows.first(where: { $0.canBecomeMain })?.contentView else { return nil }
-        if upOnly != nil {
-            var v = root.hitTest(NSPoint(x: root.bounds.width * 0.65, y: root.bounds.midY))
+        // The messages: the list under the middle of the chat. (The tallest one may belong to a chat kept behind it.)
+        if !chatsPane || at?.count == 2 {
+            let point = at.flatMap { $0.count == 2 ? NSPoint(x: $0[0], y: root.bounds.height - $0[1]) : nil }
+            var v = root.hitTest(point ?? NSPoint(x: root.bounds.width * 0.65, y: root.bounds.midY))
             while let cur = v { if let s = cur as? NSScrollView { return s }; v = cur.superview }
         }
         var best: NSScrollView?
         func walk(_ v: NSView) {
-            if let s = v as? NSScrollView, let doc = s.documentView, doc.frame.height > s.contentView.bounds.height * 2,
-               doc.frame.height > (best?.documentView?.frame.height ?? 0) { best = s }
+            if let s = v as? NSScrollView, let doc = s.documentView, doc.frame.height > s.contentView.bounds.height * 2 {
+                // The list of chats is the scroll view furthest left; the messages are the tallest.
+                let left = { (s: NSScrollView) in s.convert(s.bounds, to: nil).minX }
+                if chatsPane ? best.map({ left(s) < left($0) }) ?? true : doc.frame.height > (best?.documentView?.frame.height ?? 0) { best = s }
+            }
             v.subviews.forEach(walk)
         }
         walk(root)
@@ -158,7 +175,9 @@ final class ChatScrollBench: NSObject {
         let dt = now - last
         gaps.append(dt); last = now
         if found == nil { found = list; NSApp.windows.first(where: { $0.canBecomeMain })?.orderFrontRegardless() }
-        if let s = found {
+        if let s = found, trackpad {
+            TrackpadGesture.start(on: s, speed: speed, across: across)
+        } else if let s = found {
             let up = upOnly != nil || Int((now - began) / 3) % 2 == 0
             if let wheel, wheel > 0 {
                 if now >= nextNotch {
@@ -191,12 +210,77 @@ final class ChatScrollBench: NSObject {
             let worst = Int(((late.max() ?? 0) * 1000).rounded())
             let over33 = late.filter { $0 >= 0.017 }.count, over50 = late.filter { $0 >= 0.05 }.count
             let y = Int(found?.contentView.bounds.origin.y ?? -1), h = Int(found?.documentView?.frame.height ?? -1)
-            print("BENCH scroll \(s): \(gaps.count) frames, \(over33) late ≥17 ms, \(over50) late ≥50 ms, worst \(worst) ms, main cpu \(MainCPU.take()) ms, y \(y) of \(h), view \(Int(found?.contentView.bounds.height ?? -1))")
+            var way = trackpad ? ", \(found.map(TrackpadGesture.behaviour) ?? "-")" : ""
+            if across, let around = found?.superview?.enclosingScrollView {
+                way += ", around x \(Int(around.contentView.bounds.origin.x)) of \(Int(around.documentView?.frame.width ?? -1))"
+            }
+            print("BENCH scroll \(s): \(gaps.count) frames, \(over33) late ≥17 ms, \(over50) late ≥50 ms, worst \(worst) ms, main cpu \(MainCPU.take()) ms, y \(y) of \(h), view \(Int(found?.contentView.bounds.height ?? -1))\(way)")
+            if busy > 0, s % 6 == 4 {
+                print("BENCH busy \(s): main thread held \(busy) s, y \(y)"); fflush(stdout)
+                Thread.sleep(forTimeInterval: busy)
+                print("BENCH busy \(s) over: y \(Int(found?.contentView.bounds.origin.y ?? -1))")
+            }
             fflush(stdout)
             gaps = []
             // Trying a position: the list is looked up again each second, so it is the one of the chat now open.
             if upOnly != nil { found = nil }
         }
+    }
+}
+#endif
+
+#if DEBUG
+/// A two-finger scroll sent to this app as the trackpad sends one: events with a phase, through the app's own event
+/// queue, three seconds up and three down. A scroll-wheel event handed to the scroll view by a call (as the bench's
+/// other scrolls are) cannot show AppKit scrolling off the main thread: that way takes its events from the queue.
+/// The events carry no place in the window, so the first of each gesture is handed to the list by a monitor.
+enum TrackpadGesture {
+    private static let mark: Int64 = 0x574E_5450
+    private static var started = false
+
+    @MainActor static func start(on list: NSScrollView, speed: CGFloat, across: Bool = false) {
+        guard !started, let window = list.window else { return }
+        started = true
+        NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak list] event in
+            guard event.cgEvent?.getIntegerValueField(.eventSourceUserData) == mark else { return event }
+            list?.scrollWheel(with: event)
+            return nil
+        }
+        let number = Int64(window.windowNumber), pid = getpid()
+        Thread.detachNewThread {
+            func post(_ delta: Int32, phase: Int64) {
+                guard let e = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: across ? 0 : delta, wheel2: across ? delta : 0, wheel3: 0) else { return }
+                e.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+                e.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+                e.setIntegerValueField(.eventSourceUserData, value: mark)
+                // The window the event is for (the field `NSEvent.windowNumber` is read from).
+                if let field = CGEventField(rawValue: 51) { e.setIntegerValueField(field, value: number) }
+                e.postToPid(pid)
+            }
+            // By the clock, not by counting sleeps (which run long): each gesture ends on a multiple of three seconds.
+            let start = CACurrentMediaTime()
+            var up = false, carry = 0.0, last = start, turn = 1
+            while true {
+                post(0, phase: 128); usleep(8000)                   // fingers down
+                post(up ? 1 : -1, phase: 1)                          // began
+                last = CACurrentMediaTime()
+                while CACurrentMediaTime() - start < Double(turn) * 3 - 0.06 {
+                    usleep(8000)
+                    let now = CACurrentMediaTime()
+                    carry += (up ? 1 : -1) * Double(speed) * (now - last); last = now
+                    let whole = carry.rounded(.towardZero); carry -= whole
+                    post(Int32(whole), phase: 2)                     // changed
+                }
+                post(0, phase: 4); usleep(40000)                     // ended
+                up.toggle(); turn += 1
+            }
+        }
+    }
+
+    /// Which of its ways of scrolling AppKit has taken for `list`: `Concurrent` is off the main thread.
+    @MainActor static func behaviour(of list: NSScrollView) -> String {
+        guard let ivar = class_getInstanceVariable(NSScrollView.self, "_scrollingBehavior"), let object = object_getIvar(list, ivar) else { return "no scroll yet" }
+        return NSStringFromClass(type(of: object as AnyObject)).replacingOccurrences(of: "NSScrollingBehavior", with: "")
     }
 }
 #endif

@@ -176,34 +176,3 @@ public final class SmoothWheelScroll: NSObject {
         moving = nil
     }
 }
-
-/// Hands the scroll view this view lies in to `SmoothWheelScroll`.
-private struct WheelGlideAnchor: NSViewRepresentable {
-    let onTurn: () -> Void
-    let onMoving: (Bool) -> Void
-
-    func makeNSView(context: Context) -> AnchorView { AnchorView() }
-    func updateNSView(_ view: AnchorView, context: Context) { view.onTurn = onTurn; view.onMoving = onMoving; view.adopt() }
-
-    final class AnchorView: NSView {
-        var onTurn: () -> Void = {}
-        var onMoving: (Bool) -> Void = { _ in }
-        private weak var adoptedScroll: NSScrollView?
-
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-        override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); adopt() }
-
-        func adopt() {
-            guard let scroll = enclosingScrollView, scroll !== adoptedScroll else { return }
-            adoptedScroll = scroll
-            SmoothWheelScroll.shared.adopt(scroll, onTurn: { [weak self] in self?.onTurn() }, onMoving: { [weak self] in self?.onMoving($0) })
-        }
-    }
-}
-
-public extension View {
-    /// Put on the content of a `ScrollView`: a notched mouse wheel scrolls it smoothly (see `SmoothWheelScroll`).
-    func smoothWheelScrolling(onTurn: @escaping () -> Void = {}, onMoving: @escaping (Bool) -> Void = { _ in }) -> some View {
-        background { WheelGlideAnchor(onTurn: onTurn, onMoving: onMoving).frame(width: 0, height: 0).allowsHitTesting(false) }
-    }
-}

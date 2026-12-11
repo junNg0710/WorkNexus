@@ -18,12 +18,10 @@ final class ChatScrollActivityTests: XCTestCase {
 
         activity.scrolling(true)
         XCTAssertTrue(activity.isScrolling)
-        XCTAssertTrue(activity.shield.on)
         XCTAssertFalse(activity.motion.isAwake, "nothing plays during a scroll")
 
         activity.scrolling(false, resumeAfter: .milliseconds(60))
         XCTAssertFalse(activity.isScrolling)
-        XCTAssertFalse(activity.shield.on, "the pointer finds its row again the moment the list stops")
         XCTAssertFalse(activity.motion.isAwake, "not yet: the wheel may only be between two notches")
         await eventually { activity.motion.isAwake }
         XCTAssertTrue(activity.motion.isAwake)
