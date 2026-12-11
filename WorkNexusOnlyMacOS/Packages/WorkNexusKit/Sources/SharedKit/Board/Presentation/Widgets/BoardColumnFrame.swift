@@ -34,10 +34,9 @@ public struct BoardColumnFrame<Dot: View, Badge: View, Content: View>: View {
             if itemCount == 0 {
                 BoardColumnEmptySlot(highlighted: highlighted)
             } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(spacing: theme.spacing.s8) { content }
-                        .padding(.horizontal, theme.spacing.s6).padding(.vertical, theme.spacing.s8)
-                }
+                NativeScroll(spacing: theme.spacing.s8,
+                             insets: EdgeInsets(top: theme.spacing.s8, leading: theme.spacing.s6, bottom: theme.spacing.s8, trailing: theme.spacing.s6),
+                             showsIndicators: false) { content }
             }
         }
         .frame(width: theme.sizes.boardColumn)

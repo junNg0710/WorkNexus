@@ -9,7 +9,7 @@ struct SettingsPage<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        ScrollView {
+        NativeScroll {
             VStack(alignment: .leading, spacing: theme.spacing.s16) {
                 Text(title).font(theme.typography.title).foregroundStyle(theme.colors.tx)
                 content

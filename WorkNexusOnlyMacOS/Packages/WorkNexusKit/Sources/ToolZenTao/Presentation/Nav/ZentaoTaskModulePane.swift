@@ -25,7 +25,7 @@ struct ZentaoTaskModulePane: View {
         let settled = projects != nil && (projects ?? []).allSatisfy { state.executionsOf(accountId: account.id, projectId: $0.id)?.value != nil }
         let stale = settled ? ZentaoNavLogic.staleExecutionIds(open: open, pinned: pinned, known: known, accountId: account.id) : []
         VStack(spacing: 0) {
-            ScrollView {
+            NativeScroll {
                 VStack(alignment: .leading, spacing: 0) {
                     ScopeGroupHeader(title: appString("executions", "Executions"))
                     ForEach(rows) { e in

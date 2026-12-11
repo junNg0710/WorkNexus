@@ -24,7 +24,7 @@ public struct ScopeListBody: View {
             emptyPlaceholder.frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             let capped = !expanded && allRows.count > cap
-            ScrollView {
+            NativeScroll {
                 VStack(alignment: .leading, spacing: theme.spacing.s2) {
                     if !quickScopeRows.isEmpty { ForEach(Array(quickScopeRows.enumerated()), id: \.offset) { $1 }; Color.clear.frame(height: theme.spacing.s4) }
                     if !pinnedRows.isEmpty {

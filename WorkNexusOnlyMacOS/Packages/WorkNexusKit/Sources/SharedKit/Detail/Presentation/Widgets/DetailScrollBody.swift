@@ -22,7 +22,7 @@ public struct DetailScrollBody<Content: View, Sidebar: View, Activity: View>: Vi
 
     public var body: some View {
         let s = theme.spacing
-        ScrollView {
+        NativeScroll {
             Group {
                 if layout == .twoPane {
                     HStack(alignment: .top, spacing: s.s14) {

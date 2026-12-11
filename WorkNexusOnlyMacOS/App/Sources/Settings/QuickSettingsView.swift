@@ -26,7 +26,7 @@ struct QuickSettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, theme.spacing.s16).padding(.vertical, theme.spacing.s12)
             Divider().overlay(theme.colors.line)
-            ScrollView {
+            NativeScroll {
                 VStack(alignment: .leading, spacing: theme.spacing.s20) {
                     switch tab {
                     case .general: general(shell)

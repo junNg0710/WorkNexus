@@ -64,7 +64,6 @@ public struct BoardHorizontalScroll<Content: View>: View {
     let content: Content
     public init(@ViewBuilder _ content: () -> Content) { self.content = content() }
     public var body: some View {
-        ScrollView(.horizontal) { content.padding(theme.spacing.s20) }
-            .scrollIndicators(.visible)
+        NativeSidewaysScroll { content.padding(theme.spacing.s20) }
     }
 }

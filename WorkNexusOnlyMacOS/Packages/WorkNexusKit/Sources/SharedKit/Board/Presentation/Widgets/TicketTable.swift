@@ -51,7 +51,7 @@ public struct TicketTable<Footer: View>: View {
         GeometryReader { geo in
             let inner = max(geo.size.width, fixed + Self.minFlexWidth + gutter)
             let overflowing = inner > geo.size.width
-            ScrollView(.horizontal) {
+            NativeSidewaysScroll {
                 VStack(spacing: 0) {
                     TicketTableHeader(columns: cols, sort: sort, totalWidth: inner, onSort: onSort,
                                       onResize: { line, dx in
@@ -63,15 +63,13 @@ public struct TicketTable<Footer: View>: View {
                                           let (col, _) = target(cols, line, overflowing: overflowing)
                                           controller.setTableColumnWidth(key(col), nil)
                                       })
-                    ScrollView(.vertical) {
-                        let order = rows.map(\.id)
-                        LazyVStack(spacing: 0) {
-                            ForEach(Array(rows.enumerated()), id: \.element.id) { i, t in
-                                TicketTableRow(columns: cols, ticket: t, controller: controller, totalWidth: inner, among: order,
-                                               last: Footer.self == EmptyView.self && i == rows.count - 1)
-                            }
-                            footer.padding(theme.spacing.s8).frame(width: inner)
+                    let order = rows.map(\.id)
+                    NativeScroll {
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { i, t in
+                            TicketTableRow(columns: cols, ticket: t, controller: controller, totalWidth: inner, among: order,
+                                           last: Footer.self == EmptyView.self && i == rows.count - 1)
                         }
+                        footer.padding(theme.spacing.s8).frame(width: inner)
                     }
                 }
                 .frame(width: inner)

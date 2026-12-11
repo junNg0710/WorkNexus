@@ -18,7 +18,7 @@ struct ZentaoBugModulePane: View {
         let rows = ZentaoNavLogic.productRows(products: state.products[account.id]?.value ?? [], pinned: pinned,
                                               accountId: account.id, openId: location.scopeId)
         VStack(spacing: 0) {
-            ScrollView {
+            NativeScroll {
                 VStack(alignment: .leading, spacing: 0) {
                     ScopeGroupHeader(title: appString("zentaoProductsGroup", "Products"))
                     ForEach(rows) { p in
