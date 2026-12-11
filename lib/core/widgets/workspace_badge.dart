@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_typography.dart';
+import '../util/image_decode_size.dart';
 
 /// Small square workspace badge with its chosen icon, falling back to initials.
 class WorkspaceBadge extends StatelessWidget {
@@ -43,6 +44,7 @@ class WorkspaceBadge extends StatelessWidget {
               width: s,
               height: s,
               fit: BoxFit.cover,
+              cacheWidth: coverDecodeWidth(context, s),
               gaplessPlayback: true,
             )
           : icon == null
@@ -57,9 +59,24 @@ class WorkspaceBadge extends StatelessWidget {
   }
 }
 
+/// Decoded icons by key. The same bytes object for the same key lets the
+/// image cache recognise the icon: decoding the base64 afresh on every build
+/// gave each rebuild a new cache entry and a new decode.
+final _iconBytes = <String, Uint8List?>{};
+
+/// Few workspaces have a picture; the bound only matters while one is being
+/// edited (every pick is a new key).
+const _maxCachedIcons = 32;
+
 Uint8List? workspaceIconImageBytes(String? key) {
   const prefix = 'data:image/';
   if (key == null || !key.startsWith(prefix)) return null;
+  if (_iconBytes.containsKey(key)) return _iconBytes[key];
+  if (_iconBytes.length >= _maxCachedIcons) _iconBytes.clear();
+  return _iconBytes[key] = _decodeIconBytes(key);
+}
+
+Uint8List? _decodeIconBytes(String key) {
   final marker = key.indexOf('base64,');
   if (marker == -1) return null;
   try {

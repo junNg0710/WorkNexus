@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 
+import '../util/image_decode_size.dart';
 import 'editor_image_frame.dart';
 import 'html_editing_controller.dart';
 import 'inline_image.dart';
@@ -33,7 +34,12 @@ class EditorImageEmbedBuilder extends EmbedBuilder {
               StyleAttribute(w == null ? null : 'width:${w.round()}px'),
             ),
       builder: (w) => load == null
-          ? Image.network(url, width: w, fit: BoxFit.contain)
+          ? Image(
+              // Decoded no larger than the display, not at full size.
+              image: fitDecode(NetworkImage(url), displayPixels(context)),
+              width: w,
+              fit: BoxFit.contain,
+            )
           : InlineImage(
               key: ValueKey(url),
               url: url,

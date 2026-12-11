@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/util/image_decode_size.dart';
 
 /// A mini app's icon: its image file, or the first letter of its name when it
 /// has none (or the file cannot be read). The letter takes the ink colour of
@@ -35,8 +36,12 @@ class MiniAppIcon extends StatelessWidget {
           ? fallback
           : ClipRRect(
               borderRadius: BorderRadius.circular(context.radii.sm),
-              child: Image.file(
-                File(path),
+              child: Image(
+                // A picked icon can be any size; decode it at the drawn one.
+                image: fitDecode(
+                  FileImage(File(path)),
+                  Size.square(side * MediaQuery.devicePixelRatioOf(context)),
+                ),
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => fallback,
               ),
