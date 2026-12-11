@@ -7,8 +7,11 @@ import Foundation
 public enum ChatGroupPolicy {
     static func live(_ chat: ChatConversation) -> Bool { chat.type == .group && !chat.archived }
 
+    /// ZenTao takes an account name in any case at sign-in, and a group names its owner as the account is written:
+    /// signed in as "junng", the owner "JunNg" was no owner here - no Pin or Unpin, no rename, in their own group.
     static func isOwner(_ chat: ChatConversation, selfAccount: String?) -> Bool {
-        selfAccount != nil && selfAccount == chat.ownerAccount
+        guard let selfAccount, let owner = chat.ownerAccount, !owner.isEmpty else { return false }
+        return selfAccount.caseInsensitiveCompare(owner) == .orderedSame
     }
 
     static func isOwnerOrAdmin(_ chat: ChatConversation, selfUserId: Int?, selfAccount: String?) -> Bool {

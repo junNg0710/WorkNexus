@@ -77,6 +77,21 @@ final class ChatThreadSessionTests: XCTestCase {
         XCTAssertTrue(session.canPin)
     }
 
+    /// ZenTao signs "junng" in as "JunNg": the group's owner must still be its owner (they had no Pin or Unpin).
+    func testAnOwnerSignedInInAnotherCaseStillPins() {
+        var chat = ShellMake.chat("g", name: "Team"); chat.ownerAccount = "JunNg"; chat.committers = "$ADMINS"
+        let session = make(ShellFakeRepository(), chat: chat)
+        session.state.selfAccount = "junng"
+        XCTAssertTrue(session.canPin)
+        XCTAssertTrue(session.canSend)
+        session.state.selfAccount = "someone"
+        XCTAssertFalse(session.canPin)
+        chat.ownerAccount = ""
+        session.state.chat = chat
+        session.state.selfAccount = ""
+        XCTAssertFalse(session.canPin, "no owner is not an owner without a name")
+    }
+
     func testTheSearchBarMirrorsQueryAndJumpsIntoTheSharedState() async {
         let repo = ShellFakeRepository(); repo.searchResults = [Make.message("m", serverId: 42)]
         let session = make(repo)

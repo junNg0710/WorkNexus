@@ -8,7 +8,7 @@ public struct CanSendToChat: Sendable {
     public func callAsFunction(_ chat: ChatConversation, selfUserId: Int?, selfAccount: String?) -> Bool {
         let committers = chat.committers.trimmingCharacters(in: .whitespacesAndNewlines)
         if committers.isEmpty || committers == "$ALL" { return true }
-        let isOwner = selfAccount != nil && selfAccount == chat.ownerAccount
+        let isOwner = ChatGroupPolicy.isOwner(chat, selfAccount: selfAccount)
         let isAdmin = selfUserId.map { chat.adminIds.contains($0) } ?? false
         if committers == "$ADMINS" { return isOwner || isAdmin }
         let allowed = Set(committers.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
@@ -80,7 +80,7 @@ public struct PinChatMessage: Sendable {
 
     public func canPin(_ chat: ChatConversation, selfUserId: Int?, selfAccount: String?) -> Bool {
         chat.type == .one2one || (selfUserId.map { chat.adminIds.contains($0) } ?? false)
-            || (selfAccount != nil && selfAccount == chat.ownerAccount)
+            || ChatGroupPolicy.isOwner(chat, selfAccount: selfAccount)
     }
 
     public func callAsFunction(_ m: ChatMessage, pinned: Bool) async -> Outcome<Void> {

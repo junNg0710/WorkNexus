@@ -131,11 +131,13 @@ public final class ChatShellModel {
     func apply(users list: [ChatUser]) {
         users = Dictionary(list.map { ($0.userId, $0) }, uniquingKeysWith: { _, new in new })
         thread?.state.users = users
+        thread?.state.selfAccount = chatSelfAccount
     }
 
     func apply(selfUserId id: Int?) {
         selfUserId = id
         thread?.state.selfUserId = id
+        thread?.state.selfAccount = chatSelfAccount
     }
 
     func apply(typing signal: ChatTypingSignal, now: Date = Date()) {
@@ -197,7 +199,7 @@ public final class ChatShellModel {
     }
 
     private func makeSession(_ chat: ChatConversation) -> ChatThreadSession {
-        let session = ChatThreadSession(accountId: accountId, chat: chat, selfAccount: selfAccount, repository: repository,
+        let session = ChatThreadSession(accountId: accountId, chat: chat, selfAccount: chatSelfAccount, repository: repository,
                                         period: { [weak self] in self?.searchPeriod ?? .all },
                                         onFailure: { [weak self] in self?.report($0) })
         session.state.users = users; session.state.selfUserId = selfUserId; session.state.roleNames = roleNames
@@ -219,6 +221,7 @@ public final class ChatShellModel {
             if state.chat != chat { state.chat = chat }
             if state.users != users { state.users = users }
             if state.selfUserId != selfUserId { state.selfUserId = selfUserId }
+            if state.selfAccount != chatSelfAccount { state.selfAccount = chatSelfAccount }
             if state.roleNames != roleNames { state.roleNames = roleNames }
             openThreads.removeAll { $0 === kept }; openThreads.append(kept)
             thread?.hide()

@@ -31,8 +31,9 @@ public struct ChatJumpRequest: Equatable, Sendable { public var serverId: Int; p
 public final class ChatThreadState {
     public let accountId: String
     public let chatGid: String
-    /// The signed-in ZenTao account handle (for `CanSendToChat`/`PinChatMessage`).
-    public let selfAccount: String?
+    /// The signed-in account as the chat server names it, the name typed at sign-in until its people are known (for
+    /// `CanSendToChat`/`PinChatMessage`).
+    public var selfAccount: String?
     public var chat: ChatConversation
     public var users: [Int: ChatUser] = [:]
     /// The server's names for ZenTao role codes (`dev` → "Developer"), for the AI's reply ideas.

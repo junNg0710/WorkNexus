@@ -59,6 +59,19 @@ final class ChatShellModelTests: XCTestCase {
         await ShellMake.expectEventually { model.thread?.memberCount == 7 }
     }
 
+    /// The name typed at sign-in ("me") is not always the account's own ("Me"): rights go by the chat's own name for it.
+    func testTheOpenSessionKnowsTheAccountAsTheChatNamesIt() {
+        let (model, _) = make()
+        model.apply(conversations: [ShellMake.chat("g1", name: "Team"), ShellMake.chat("g2", name: "Other")])
+        model.select("g1")
+        XCTAssertEqual(model.thread?.state.selfAccount, "me", "until its people are known")
+        model.apply(users: [ShellMake.user(2, "Bình", account: "BinhNg")])
+        model.apply(selfUserId: 2)
+        XCTAssertEqual(model.thread?.state.selfAccount, "BinhNg")
+        model.select("g2")
+        XCTAssertEqual(model.thread?.state.selfAccount, "BinhNg", "a chat opened later too")
+    }
+
     func testTheOpenSessionFollowsChatUsersAndSelf() {
         let (model, _) = make()
         model.apply(conversations: [ShellMake.chat("g1", name: "Team")])
