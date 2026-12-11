@@ -238,6 +238,33 @@ final class ZenTaoAdapterTests: XCTestCase {
         XCTAssertEqual(req.field("comment"), "<p>hello</p>")
     }
 
+    /// ZenTao keeps a comment's files with it; they go as its own forms send files (`files[]`, named in `labels[]`).
+    func testACommentsFilesGoWithItAsZenTaosOwnFormsSendThem() async throws {
+        let server = StubServer { req in .tokenOr(req) { .json(["result": "success"]) } }
+        let files = [DraftFile(name: "log.txt", bytes: Data("abc".utf8)), DraftFile(name: "shot.png", bytes: Data("png".utf8))]
+        let comment = try await makeAdapter(server).postComment(bugTicket(), body: "<p>see</p>", files: files).get()
+        XCTAssertEqual(comment.body, "<p>see</p>")
+        let req = try XCTUnwrap(server.requests.first { $0.path.contains("action-comment-bug-4302") })
+        XCTAssertEqual(req.method, "POST")
+        XCTAssertTrue(req.header("Content-Type")?.hasPrefix("multipart/form-data; boundary=") ?? false)
+        let body = req.bodyText
+        XCTAssertTrue(body.contains("name=\"comment\"\r\n\r\n<p>see</p>\r\n"))
+        XCTAssertTrue(body.contains("name=\"uid\"\r\n\r\n"))
+        XCTAssertTrue(body.contains("name=\"labels[]\"\r\n\r\nlog.txt\r\n"))
+        XCTAssertTrue(body.contains("name=\"labels[]\"\r\n\r\nshot.png\r\n"))
+        XCTAssertTrue(body.contains("name=\"files[]\"; filename=\"log.txt\"\r\nContent-Type: application/octet-stream\r\n\r\nabc\r\n"))
+        XCTAssertTrue(body.contains("name=\"files[]\"; filename=\"shot.png\""))
+    }
+
+    /// Without files a comment goes as it always did: a plain form.
+    func testACommentWithoutFilesIsAPlainForm() async throws {
+        let server = StubServer { req in .tokenOr(req) { .json(["result": "success"]) } }
+        _ = try await makeAdapter(server).postComment(bugTicket(), body: "<p>hello</p>", files: []).get()
+        let req = try XCTUnwrap(server.requests.first { $0.path.contains("action-comment-bug-4302") })
+        XCTAssertEqual(req.field("comment"), "<p>hello</p>")
+        XCTAssertFalse(req.header("Content-Type")?.hasPrefix("multipart/") ?? false)
+    }
+
     // MARK: Write actions (classic channel)
 
     func testAssignTicketPostsToTheClassicTypeAssignToAction() async throws {

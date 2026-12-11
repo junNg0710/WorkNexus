@@ -140,8 +140,12 @@ public actor SyncCoordinator: AccountSyncService, TicketDetailService {
     }
 
     public func postComment(ticket: Ticket, body: String) async -> Outcome<Void> {
+        await postComment(ticket: ticket, body: body, files: [])
+    }
+
+    public func postComment(ticket: Ticket, body: String, files: [DraftFile]) async -> Outcome<Void> {
         guard let adapter = await adapterFor(ticket.accountId) else { return .failure(.auth("No stored credentials for this account")) }
-        if case .failure(let f) = await adapter.postComment(ticket, body: body) { return .failure(f) }
+        if case .failure(let f) = await adapter.postComment(ticket, body: body, files: files) { return .failure(f) }
         return await syncTicketDetail(ticket)
     }
 

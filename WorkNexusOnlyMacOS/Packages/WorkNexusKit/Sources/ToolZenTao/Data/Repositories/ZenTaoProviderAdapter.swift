@@ -117,10 +117,16 @@ public final class ZenTaoProviderAdapter: ZenTaoMessagesAdapter, @unchecked Send
     }
 
     public func postComment(_ ticket: Ticket, body: String) async -> Outcome<Comment> {
+        await postComment(ticket, body: body, files: [])
+    }
+
+    /// ZenTao keeps the files of a comment with it (`actions[i].files`); a comment of files alone gets their names as
+    /// its text, by ZenTao itself.
+    public func postComment(_ ticket: Ticket, body: String, files: [DraftFile]) async -> Outcome<Comment> {
         await zenGuard {
             var form = ZenTaoForm()
             form.put("comment", body)
-            _ = try await client.classicActionPost("action-comment-\(zenTaoType(of: ticket).pathSegment)-\(ticket.externalKey)", form)
+            _ = try await client.classicActionPost("action-comment-\(zenTaoType(of: ticket).pathSegment)-\(ticket.externalKey)", form, files: files)
             return Comment(id: "\(ticket.id):\(Int(Date().timeIntervalSince1970 * 1_000_000))", ticketId: ticket.id,
                            authorName: "You", body: body, createdAt: Date())
         }

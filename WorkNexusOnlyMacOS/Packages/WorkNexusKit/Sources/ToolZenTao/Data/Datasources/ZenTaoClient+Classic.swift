@@ -154,12 +154,15 @@ extension ZenTaoClient {
     /// with a form-urlencoded body. ZenTao guards state-changing POSTs with a CSRF check that requires the
     /// `Origin`/`Referer` host to match the site - GET reads are exempt, which is why reads worked while every
     /// write silently bounced to the login page. We present the site as origin (as the web client does) and
-    /// include a form `uid` (namespaces any inline uploads; the web always sends one).
-    func classicActionPost(_ actionPath: String, _ form: ZenTaoForm) async throws -> ZenTaoResponse {
+    /// include a form `uid` (namespaces any inline uploads; the web always sends one). `files` go along as ZenTao's own
+    /// forms send them: multipart, each under `files[]` with its name in `labels[]`.
+    func classicActionPost(_ actionPath: String, _ form: ZenTaoForm, files: [DraftFile] = []) async throws -> ZenTaoResponse {
         var withUid = ZenTaoForm()
         withUid.put("uid", formUid())
         withUid.merge(form)
-        return try await classicPost(actionPath, .form(withUid))
+        guard !files.isEmpty else { return try await classicPost(actionPath, .form(withUid)) }
+        withUid.put("labels[]", list: files.map(\.name))
+        return try await classicPost(actionPath, .multipart(fields: withUid, files: files.map { ("files[]", $0) }))
     }
 
     /// POSTs `body` - a field map (form-urlencoded; list values are sent as repeated `key=` pairs, so name array

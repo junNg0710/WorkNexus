@@ -73,7 +73,7 @@ struct ZentaoNoteField: View {
                     if case .success(let url) = await deps.editor.uploadImage(accountId: ticket.accountId, uid: uid, bytes: data, fileName: name) { return url }
                     return nil
                 },
-                onDropFiles: onDropFiles, minHeight: 96, placeholder: hint)
+                onDropFiles: onDropFiles, minHeight: 96, maxHeight: 320, imageMaxHeight: 160, placeholder: hint)
         } else {
             TextField(hint, text: $note.text, axis: .vertical).lineLimit(3...6).textFieldStyle(.plain)
                 .font(theme.typography.body).padding(theme.spacing.s8)

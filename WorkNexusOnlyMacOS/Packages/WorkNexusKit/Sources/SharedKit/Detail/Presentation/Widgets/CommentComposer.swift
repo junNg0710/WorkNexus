@@ -6,6 +6,9 @@ import SwiftUI
 /// Write-a-comment box under the timeline: the rich-text editor for ZenTao (HTML in, images uploaded through the
 /// `DetailExtensions.uploadImage` hook), a plain text field for the Git providers. Posting goes through the
 /// provider; on success the box clears and the DB stream shows the comment, on failure a toast.
+///
+/// The ZenTao box grows with what is written and shows a picture small, so that a screenshot dropped in leaves the
+/// text in view; files dropped in or picked with its paperclip go with the comment (not in Flutter's composer).
 public struct CommentComposer: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.toasts) private var toasts
@@ -14,6 +17,8 @@ public struct CommentComposer: View {
     @State private var html = HtmlEditingController()
     @State private var editorId = UUID()
     @State private var posting = false
+    /// Files to send with the comment (ZenTao only).
+    @State private var files: [DraftFile] = []
     /// The files-upload id of this composer; a new one after each posted comment.
     @State private var uid = String(Int(Date().timeIntervalSince1970 * 1_000_000), radix: 16)
 
@@ -23,14 +28,21 @@ public struct CommentComposer: View {
 
     private var rich: Bool { ticket.providerType == .zentao }
 
+    /// The box: a few lines when empty, then as tall as what is written, up to where it scrolls instead.
+    private static let boxHeight: ClosedRange<CGFloat> = 96...360
+    /// A picture in the box: tall enough to tell which one it is.
+    private static let pictureHeight: CGFloat = 160
+
     private func post() {
         let body = rich ? html.html : text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, !posting else { return }
+        // Files alone make a comment too.
+        guard !body.isEmpty || !files.isEmpty, !posting else { return }
         posting = true
         Task {
-            let ok = await model.postComment(ticket, body: body)
+            let ok = await model.postComment(ticket, body: body, files: files)
             posting = false
             if ok {
+                files = []
                 if rich { html = HtmlEditingController(); editorId = UUID(); uid = String(Int(Date().timeIntervalSince1970 * 1_000_000), radix: 16) } else { text = "" }
             } else {
                 toasts?.show(appString("commentPostFailed", "Couldn't post comment"), kind: .error)
@@ -52,8 +64,11 @@ public struct CommentComposer: View {
             if rich {
                 RichTextEditor(controller: html, imageLoader: { [controller, ticket] url in await controller.fetchImage(ticket, url) },
                                onUploadImage: uploader,
-                               minHeight: 96, placeholder: hint)
+                               onDropFiles: { dropped in files += dropped.map { DraftFile(name: $0.name, bytes: $0.bytes) } },
+                               minHeight: Self.boxHeight.lowerBound, maxHeight: Self.boxHeight.upperBound,
+                               imageMaxHeight: Self.pictureHeight, placeholder: hint)
                     .id(editorId)
+                if !files.isEmpty { CommentFiles(files: $files) }
             } else {
                 TextField(hint, text: $text, axis: .vertical).lineLimit(2...8).textFieldStyle(.plain)
                     .font(theme.typography.body).padding(theme.spacing.s8)
@@ -65,5 +80,20 @@ public struct CommentComposer: View {
                 AppButton(appString("commentAction", "Comment"), kind: .primary, action: post).disabled(posting)
             }
         }
+    }
+}
+
+/// The files that go with the comment, each to be taken off again.
+private struct CommentFiles: View {
+    @Environment(\.appTheme) private var theme
+    @Binding var files: [DraftFile]
+
+    var body: some View {
+        FlowLayout(spacing: theme.spacing.s6) {
+            ForEach(Array(files.enumerated()), id: \.offset) { index, file in
+                EditorChip(label: file.name, systemImage: "paperclip") { files.remove(at: index) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

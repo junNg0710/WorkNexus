@@ -53,8 +53,8 @@ public final class TicketDetailModel {
     }
 
     /// Posts a comment through the provider; true on success (the DB stream then shows it).
-    public func postComment(_ ticket: Ticket, body: String) async -> Bool {
-        if case .success = await services.ticketDetail.postComment(ticket: ticket, body: body) { return true }
+    public func postComment(_ ticket: Ticket, body: String, files: [DraftFile] = []) async -> Bool {
+        if case .success = await services.ticketDetail.postComment(ticket: ticket, body: body, files: files) { return true }
         return false
     }
 }

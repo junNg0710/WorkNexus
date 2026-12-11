@@ -136,6 +136,29 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(r.store.activityWrites, 1)
     }
 
+    func testACommentsFilesReachTheProvider() async {
+        let r = Rig(account: account)
+        r.store.tickets["1"] = ticket("1")
+        r.adapter.comments = [Comment(id: "c9", ticketId: "1", authorName: "me", body: "x", createdAt: Date())]
+        let files = [DraftFile(name: "a.txt", bytes: Data("a".utf8))]
+        let posted = await r.coordinator.postComment(ticket: ticket("1"), body: "x", files: files).value
+        XCTAssertNotNil(posted)
+        XCTAssertEqual(r.adapter.postedFiles, files)
+        XCTAssertNotNil(r.store.comments["c9"], "and the ticket is read again, as after any comment")
+    }
+
+    /// A provider or service that takes no files with a comment says so; posting the text without them would lose them.
+    func testFilesAreRefusedWhereACommentTakesNone() async {
+        struct Plain: TicketDetailService {
+            func refresh(ticket: Ticket) async -> Outcome<Void> { .success(()) }
+            func postComment(ticket: Ticket, body: String) async -> Outcome<Void> { .success(()) }
+        }
+        let none = await Plain().postComment(ticket: ticket("1"), body: "x", files: []).value
+        XCTAssertNotNil(none)
+        let some = await Plain().postComment(ticket: ticket("1"), body: "x", files: [DraftFile(name: "a.txt", bytes: Data())]).value
+        XCTAssertNil(some)
+    }
+
     func testPostCommentRefreshesTheTicket() async {
         let r = Rig(account: account)
         r.store.tickets["1"] = ticket("1")

@@ -80,6 +80,8 @@ public protocol ProviderAdapter: Sendable {
     func getTicket(_ ticket: Ticket) async -> Outcome<Ticket>
     func listComments(_ ticket: Ticket) async -> Outcome<[Comment]>
     func postComment(_ ticket: Ticket, body: String) async -> Outcome<Comment>
+    /// A comment with `files` attached to it (ZenTao). A provider that takes none fails rather than post without them.
+    func postComment(_ ticket: Ticket, body: String, files: [DraftFile]) async -> Outcome<Comment>
     func listActivity(_ ticket: Ticket) async -> Outcome<[ActivityEvent]>
     func listUsers() async -> Outcome<[ProviderUser]>
     func listProducts() async -> Outcome<[ProviderProduct]>
@@ -134,4 +136,18 @@ public protocol TicketDetailService: Sendable {
     /// Re-fetches ticket + comments + activity from the provider into the DB.
     func refresh(ticket: Ticket) async -> Outcome<Void>
     func postComment(ticket: Ticket, body: String) async -> Outcome<Void>
+    /// Posts a comment with `files` attached to it, then re-fetches the ticket's detail.
+    func postComment(ticket: Ticket, body: String, files: [DraftFile]) async -> Outcome<Void>
+}
+
+public extension ProviderAdapter {
+    func postComment(_ ticket: Ticket, body: String, files: [DraftFile]) async -> Outcome<Comment> {
+        files.isEmpty ? await postComment(ticket, body: body) : .failure(.validation("Files cannot be attached to a comment here"))
+    }
+}
+
+public extension TicketDetailService {
+    func postComment(ticket: Ticket, body: String, files: [DraftFile]) async -> Outcome<Void> {
+        files.isEmpty ? await postComment(ticket: ticket, body: body) : .failure(.validation("Files cannot be attached to a comment here"))
+    }
 }

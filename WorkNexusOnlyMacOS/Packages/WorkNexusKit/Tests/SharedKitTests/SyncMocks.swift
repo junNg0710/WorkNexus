@@ -68,6 +68,12 @@ final class FakeAdapter: ProviderAdapter, @unchecked Sendable {
     func postComment(_ ticket: Ticket, body: String) async -> Outcome<Comment> {
         .success(Comment(id: "new", ticketId: ticket.id, authorName: "me", body: body, createdAt: Date()))
     }
+    /// The files of the last comment posted with some.
+    var postedFiles: [DraftFile] = []
+    func postComment(_ ticket: Ticket, body: String, files: [DraftFile]) async -> Outcome<Comment> {
+        lock.withLock { postedFiles = files }
+        return await postComment(ticket, body: body)
+    }
     func listActivity(_ ticket: Ticket) async -> Outcome<[ActivityEvent]> { .success(activity) }
     func listUsers() async -> Outcome<[ProviderUser]> { .success([]) }
     func assignTicket(_ ticket: Ticket, assignee: String, comment: String?, left: Double?) async -> Outcome<Bool> { .success(true) }

@@ -1,15 +1,18 @@
-import CoreUI
 import SwiftUI
 
 /// Ported from: lib/core/widgets/editor_chip.dart
 /// A small removable chip (a picked option, a file to attach).
-struct EditorChip: View {
+public struct EditorChip: View {
     @Environment(\.appTheme) private var theme
     let label: String
     var systemImage: String?
     let onRemove: () -> Void
 
-    var body: some View {
+    public init(label: String, systemImage: String? = nil, onRemove: @escaping () -> Void) {
+        self.label = label; self.systemImage = systemImage; self.onRemove = onRemove
+    }
+
+    public var body: some View {
         HStack(spacing: theme.spacing.s4) {
             if let systemImage { Image(systemName: systemImage).font(.system(size: theme.sizes.icon12)).foregroundStyle(theme.colors.tx3) }
             Text(label).font(theme.typography.meta).foregroundStyle(theme.colors.tx).lineLimit(1)
