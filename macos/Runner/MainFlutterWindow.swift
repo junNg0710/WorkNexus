@@ -6,12 +6,14 @@ class MainFlutterWindow: NSWindow {
   private var panicSwitch: PanicSwitchChannel?
 
   override func awakeFromNib() {
-    // Debug builds stop here if a Flutter upgrade renamed the selector, which
-    // would leave SrgbDartProject a silent no-op.
-    assert(
-      FlutterDartProject.instancesRespond(to: NSSelectorFromString("enableWideGamut")),
-      "FlutterDartProject no longer has enableWideGamut; see SrgbDartProject")
-    let flutterViewController = FlutterViewController(project: SrgbDartProject())
+    // Debug builds stop here if a Flutter upgrade renamed a selector, which
+    // would leave that override of LeanDartProject a silent no-op.
+    for selector in ["enableWideGamut", "enableSDFs"] {
+      assert(
+        FlutterDartProject.instancesRespond(to: NSSelectorFromString(selector)),
+        "FlutterDartProject no longer has \(selector); see LeanDartProject")
+    }
+    let flutterViewController = FlutterViewController(project: LeanDartProject())
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
@@ -118,19 +120,24 @@ class MainFlutterWindow: NSWindow {
   }
 }
 
-/// Draws in sRGB instead of wide gamut.
+/// Turns off two Impeller defaults on macOS that Flutter offers no setting
+/// for, each holding hundreds of MB of GPU memory. Both are private selectors
+/// of FlutterDartProject, asked by the engine (and the view controller). After
+/// a Flutter upgrade, re-check both with `footprint -p <pid>` ("Owned physical
+/// footprint (unmapped) (graphics)" is the GPU memory).
 ///
-/// With Impeller on Apple Silicon, Flutter turns wide gamut on and offers no
-/// setting to turn it off. It makes every window surface and offscreen layer
-/// 64-bit, and decodes P3 photos to 64-bit textures: measured on a 3448×2168
-/// window, it cost ~300 MB at launch (GPU 560 → 286 MB) and ~470 MB with a
-/// ticket of images open. The app's colours are sRGB; only P3 photos lose
-/// a little saturation.
-///
-/// `enableWideGamut` is a private selector of FlutterDartProject, which both
-/// the engine and the view controller ask. After a Flutter upgrade, check the
-/// window surface is still 8-bit: `vmmap <pid> | grep FlutterMacOS` shows
-/// `(BGRA)`, not `(w40a)`.
-class SrgbDartProject: FlutterDartProject {
+/// - `enableWideGamut`: draws in sRGB instead of wide gamut, which makes every
+///   window surface and offscreen layer 64-bit and decodes P3 photos to 64-bit
+///   textures. Measured on a 3448×2168 window: ~300 MB at launch (GPU
+///   560 → 286 MB), ~470 MB with a ticket of images open. The app's colours
+///   are sRGB; only P3 photos lose a little saturation. `vmmap <pid> | grep
+///   FlutterMacOS` shows the surface as `(BGRA)`, not `(w40a)`.
+/// - `enableSDFs`: draws shapes the way Impeller does on iOS and Android
+///   (where SDFs are off by default) instead of the SDF path macOS forces on
+///   since flutter#186265. The SDF path held ~274 MB of GPU memory from launch
+///   (launch 532 → 226 MB, GPU 284 → 10 MB). The engine logs "Using the
+///   Impeller rendering backend (Metal)" rather than "(MetalSDF)".
+class LeanDartProject: FlutterDartProject {
   @objc func enableWideGamut() -> Bool { false }
+  @objc func enableSDFs() -> Bool { false }
 }
