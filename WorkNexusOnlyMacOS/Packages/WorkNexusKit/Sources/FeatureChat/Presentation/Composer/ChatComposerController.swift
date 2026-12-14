@@ -46,6 +46,14 @@ final class ChatComposerController {
     /// Keeps the draft for this chat (called as it changes and when the composer goes away; sending empties it).
     func keepDraft() { ChatComposerDrafts.shared.save(model.draft(staged: state.stagedFiles), for: draftKey) }
 
+    /// The composer goes away or its chat goes behind another: the draft is kept, the chat's row in the list starts showing
+    /// it (a reply thread has no row), and typing stops being announced.
+    func left() {
+        keepDraft()
+        if threadRootId == nil { ChatComposerDrafts.shared.showInList(draftKey) }
+        stopTyping()
+    }
+
     var markdown: Bool { markdownOverride ?? settings.sendMarkdown }
 
     var sender: ChatMessageSender? {

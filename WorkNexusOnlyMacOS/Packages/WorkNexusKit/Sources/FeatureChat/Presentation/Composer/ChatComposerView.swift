@@ -33,9 +33,9 @@ public struct ChatComposerView: View {
         }
         .onAppear { sync() }
         .onChange(of: settings) { _, _ in sync() }
-        .onDisappear { controller.keepDraft(); controller.stopTyping() }
+        .onDisappear { controller.left() }
         // Kept open behind another chat: the same as leaving it.
-        .onChange(of: state.isOnScreen) { _, shown in if !shown { controller.keepDraft(); controller.stopTyping() } }
+        .onChange(of: state.isOnScreen) { _, shown in if !shown { controller.left() } }
         .task(id: state.chatGid) { await controller.stickerSuggestions.load(services?.stickers) }
         .task(id: state.chatGid) {
             guard let repository = services?.chat else { return }

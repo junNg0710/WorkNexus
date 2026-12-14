@@ -35,7 +35,8 @@ struct ConversationTile: View, Equatable {
                 }
                 HStack(spacing: theme.spacing.s6) {
                     ChatPrivacyMasked(part: .preview) {
-                        ConversationPreviewLine(chat: chat.chat, lastSender: chat.lastSender, typing: chat.typing, reactions: settings.reactions)
+                        ConversationPreviewLine(chat: chat.chat, lastSender: chat.lastSender, typing: chat.typing, draft: chat.draft,
+                                                reactions: settings.reactions)
                     } mask: {
                         Text(chatPrivacyMaskText).font(theme.typography.meta).foregroundStyle(theme.colors.tx2).lineLimit(1)
                     }
@@ -65,15 +66,18 @@ struct ConversationRowData: Equatable {
     var users: [Int: ChatUser]
     var lastSender: String?
     var typing: String?
+    /// What waits unsent in this chat, when it is not the one open.
+    var draft: String?
 }
 
-/// The second line of a chat-list row: the last message, or — while someone types — who is typing.
+/// The second line of a chat-list row: who is typing, else what you left unsent there, else the last message.
 /// Ported from: lib/features/chat/presentation/widgets/conversation_preview_line.dart
 struct ConversationPreviewLine: View {
     @Environment(\.appTheme) private var theme
     let chat: ChatConversation
     let lastSender: String?
     let typing: String?
+    var draft: String?
     let reactions: Bool
 
     var body: some View {
@@ -84,6 +88,9 @@ struct ConversationPreviewLine: View {
                     TypingDots(color: theme.colors.accent)
                     Text(typing).font(theme.typography.meta).foregroundStyle(theme.colors.accent).lineLimit(1)
                 }
+            } else if let draft {
+                (Text(verbatim: "\(shellString("draft", "Draft")): ").foregroundColor(theme.colors.red) + Text(verbatim: draft))
+                    .font(theme.typography.meta).foregroundStyle(theme.colors.tx2).lineLimit(1)
             } else {
                 (Text(verbatim: lastSender.map { "\($0): " } ?? "").foregroundColor(unread ? theme.colors.tx : theme.colors.tx2)
                     + Text(chat.lastMessage.map { ChatShellLabels.preview($0, reactions: reactions) } ?? ""))

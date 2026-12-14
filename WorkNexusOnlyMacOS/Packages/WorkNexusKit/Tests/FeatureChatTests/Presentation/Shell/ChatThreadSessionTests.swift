@@ -205,4 +205,45 @@ final class ChatComposerDraftTests: XCTestCase {
         back.model.clear(); backState.stagedFiles = []; back.keepDraft()
         XCTAssertNil(ChatComposerDrafts.shared.draft(ChatComposerDrafts.key(accountId: "a", chatGid: "g", threadRootId: nil)))
     }
+
+    /// A chat left with something typed says so in the chat list, from the moment it is left and until it is sent.
+    func testAChatLeftWithADraftShowsItInTheList() {
+        let drafts = ChatComposerDrafts.shared
+        let state = ChatThreadState(accountId: "a", chat: ShellMake.chat("listed"))
+        let composer = ChatComposerController(state: state)
+        composer.model.insertText("see  you\nat 5")
+        composer.keepDraft()
+        XCTAssertNil(drafts.listLine(accountId: "a", chatGid: "listed"), "typing does not touch the list")
+
+        composer.left()
+        XCTAssertEqual(drafts.listLine(accountId: "a", chatGid: "listed"), "see you at 5", "on one line")
+        XCTAssertNil(drafts.listLine(accountId: "b", chatGid: "listed"), "another account's chat is another chat")
+
+        let back = ChatComposerController(state: ChatThreadState(accountId: "a", chat: ShellMake.chat("listed")))
+        back.model.clear(); back.keepDraft()
+        XCTAssertNil(drafts.listLine(accountId: "a", chatGid: "listed"), "sent or erased: the row goes back to the last message")
+    }
+
+    func testOnlyAChatsOwnComposerIsListedAndBlanksAreNotADraft() {
+        let drafts = ChatComposerDrafts.shared
+        let thread = ChatComposerController(state: ChatThreadState(accountId: "a", chat: ShellMake.chat("threaded")), threadRootId: 4)
+        thread.model.insertText("a reply")
+        thread.left()
+        XCTAssertNil(drafts.listLine(accountId: "a", chatGid: "threaded"), "a reply thread has no row in the list")
+        thread.model.clear(); thread.keepDraft()
+
+        let blank = ChatComposerController(state: ChatThreadState(accountId: "a", chat: ShellMake.chat("blank")))
+        blank.model.insertText("  \n ")
+        blank.left()
+        XCTAssertNil(drafts.listLine(accountId: "a", chatGid: "blank"))
+        blank.model.clear(); blank.keepDraft()
+
+        let filesState = ChatThreadState(accountId: "a", chat: ShellMake.chat("files"))
+        let files = ChatComposerController(state: filesState)
+        filesState.stagedFiles = [StagedFile(name: "a.png", data: Data([1])), StagedFile(name: "b.pdf", data: Data([2]))]
+        files.left()
+        XCTAssertEqual(drafts.listLine(accountId: "a", chatGid: "files"), "a.png, b.pdf", "files waiting to be sent are a draft too")
+        filesState.stagedFiles = []; files.keepDraft()
+        XCTAssertNil(drafts.listLine(accountId: "a", chatGid: "files"))
+    }
 }

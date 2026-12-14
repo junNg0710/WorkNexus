@@ -36,7 +36,9 @@ struct ConversationRow: View {
         return ConversationRowData(
             chat: chat, title: item.title, users: peerOnly(chat), lastSender: lastSender(chat),
             typing: typing.isEmpty ? nil
-                : chat.type == .one2one ? shellString("chatTyping", "typing…") : ChatShellLabels.typingLabel(model.users, typing))
+                : chat.type == .one2one ? shellString("chatTyping", "typing…") : ChatShellLabels.typingLabel(model.users, typing),
+            // What was left unsent there. The chat that is open shows it in its composer, not in its row.
+            draft: chat.gid == model.selectedGid ? nil : ChatComposerDrafts.shared.listLine(accountId: model.accountId, chatGid: chat.gid))
     }
 
     /// Who sent a group's last message, for its row; nil in direct chats and for system notices.
