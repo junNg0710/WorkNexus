@@ -73,7 +73,10 @@ struct ContentCard<Content: View>: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: theme.radii.xl, style: .continuous)
         content
-            .background(theme.colors.bg, in: shape)
+            // A plain fill, rounded by the clip. Given the shape (`background(_:in:)`), every fill inside the card that
+            // SwiftUI draws as a layer of its own - the panes around an AppKit list - took the card's radius too: a
+            // chat's header, its input and the list of chats each had four rounded corners, open where they meet.
+            .background(theme.colors.bg)
             .clipShape(shape)
             .overlay(shape.stroke(theme.colors.line, lineWidth: theme.borders.hairline))
     }
