@@ -102,6 +102,7 @@ struct MiniAppWebParts {
         let page = WKMiniAppPage(web)
         browser.attach(page)
         browser.passwords.bind(model.services.webLogins, filler: WKLoginFiller(web: web))
+        browser.find.bind(WKPageFinder(web: web))
         let parts = MiniAppWebParts(web: web, delegate: delegate, page: page, prompter: prompter)
         browser.parts = parts
         return parts

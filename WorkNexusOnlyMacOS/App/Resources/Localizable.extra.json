@@ -2657,9 +2657,9 @@
     "zh-Hans": "刷新看板"
   },
   "shortcutActionFind": {
-    "en": "Find in the board or document",
-    "vi": "Tìm trong bảng hoặc tài liệu",
-    "zh-Hans": "在看板或文档中查找"
+    "en": "Find in the board, document or page",
+    "vi": "Tìm trong bảng, tài liệu hoặc trang",
+    "zh-Hans": "在看板、文档或页面中查找"
   },
   "shortcutActionTicketBack": {
     "en": "Back to the previous ticket",
@@ -2732,5 +2732,9 @@
   "chatPinnedUnavailable": {
     "en": "Message unavailable",
     "vi": "Tin nhắn không còn"
+  },
+  "miniAppFindHint": {
+    "en": "Find in this page",
+    "vi": "Tìm trong trang này"
   }
 }

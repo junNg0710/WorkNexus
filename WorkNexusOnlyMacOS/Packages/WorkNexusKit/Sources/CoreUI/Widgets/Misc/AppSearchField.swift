@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Ported from: lib/core/widgets/app_search_field.dart
 /// The app's search box: a magnifier, the hint, and a clear button once there is text. Esc clears the text;
-/// on an empty box it passes through to the surrounding popover. ↑ / ↓ go to `onMove` (-1 / +1) when set.
+/// on an empty box it passes through to the surrounding popover - unless `onEscape` is set, which Esc then calls whatever
+/// the box holds (a find bar closes at the first Esc). ↑ / ↓ go to `onMove` (-1 / +1) when set.
 public struct AppSearchField: View {
     @Environment(\.appTheme) private var theme
     @FocusState private var focused: Bool
@@ -11,13 +12,14 @@ public struct AppSearchField: View {
     private let hint: String
     private let onSubmit: (() -> Void)?
     private let onMove: ((Int) -> Void)?
+    private let onEscape: (() -> Void)?
     private let height: CGFloat?
     private let autofocus: Bool
 
     public init(text: Binding<String>, hint: String, height: CGFloat? = nil, autofocus: Bool = false,
-                onSubmit: (() -> Void)? = nil, onMove: ((Int) -> Void)? = nil) {
+                onSubmit: (() -> Void)? = nil, onMove: ((Int) -> Void)? = nil, onEscape: (() -> Void)? = nil) {
         _text = text; self.hint = hint; self.height = height; self.autofocus = autofocus
-        self.onSubmit = onSubmit; self.onMove = onMove
+        self.onSubmit = onSubmit; self.onMove = onMove; self.onEscape = onEscape
     }
 
     public var body: some View {
@@ -26,7 +28,10 @@ public struct AppSearchField: View {
             TextField(hint, text: $text)
                 .textFieldStyle(.plain).font(theme.typography.body).foregroundStyle(theme.colors.tx)
                 .focused($focused).onSubmit { takeTypedText(); onSubmit?() }
-                .onKeyPress(.escape) { text.isEmpty ? .ignored : { text = ""; return .handled }() }
+                .onKeyPress(.escape) {
+                    if let onEscape { onEscape(); return .handled }
+                    return text.isEmpty ? .ignored : { text = ""; return .handled }()
+                }
                 .onKeyPress(.upArrow) { onMove.map { $0(-1); return .handled } ?? .ignored }
                 .onKeyPress(.downArrow) { onMove.map { $0(1); return .handled } ?? .ignored }
             if !text.isEmpty {

@@ -53252,19 +53252,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Find in the board or document"
+            "value": "Find in the board, document or page"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tìm trong bảng hoặc tài liệu"
+            "value": "Tìm trong bảng, tài liệu hoặc trang"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在看板或文档中查找"
+            "value": "在看板、文档或页面中查找"
           }
         }
       }
@@ -53610,6 +53610,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "原消息已不可见"
+          }
+        }
+      }
+    },
+    "miniAppFindHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find in this page"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm trong trang này"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此页面中查找"
           }
         }
       }

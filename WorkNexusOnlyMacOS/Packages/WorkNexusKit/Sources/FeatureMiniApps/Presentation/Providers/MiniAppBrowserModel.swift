@@ -50,6 +50,8 @@ final class MiniAppBrowserModel: Identifiable {
     var loading: Bool { progress < 1 }
     /// The saved passwords of the page: the toolbar's list, the "Save password?" bar.
     let passwords = MiniAppPasswordsModel()
+    /// The page's find bar (⌘F).
+    let find = MiniAppFindModel()
 
     /// The web view and what has to live as long as it (delegate, page driver); built by the view, or handed in by the page's
     /// request for a window of its own.
@@ -83,7 +85,7 @@ final class MiniAppBrowserModel: Identifiable {
 
     // MARK: What the web view reports
 
-    func onLoadStart() { loadError = nil; certificateError = nil }
+    func onLoadStart() { loadError = nil; certificateError = nil; find.pageChanged() }
     func onProgress(_ value: Double) { progress = value }
     func onError(_ message: String) { loadError = message }
     func onTitle(_ value: String) { title = value }

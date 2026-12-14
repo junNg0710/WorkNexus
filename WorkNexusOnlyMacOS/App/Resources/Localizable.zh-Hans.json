@@ -2279,5 +2279,6 @@
   "chatSearchAllResults": "显示全部 {count} 条结果",
   "chatPinnedTag": "置顶",
   "chatPinnedFrom": "来自 %1$@ 的消息",
-  "chatPinnedUnavailable": "原消息已不可见"
+  "chatPinnedUnavailable": "原消息已不可见",
+  "miniAppFindHint": "在此页面中查找"
 }

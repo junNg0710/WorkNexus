@@ -48,6 +48,8 @@ private struct MiniAppPageBody: View {
             MiniAppTabStrip(app: app, tabs: tabs)
             // The selected tab's "Save password?" question, between the bars and its page.
             MiniAppPasswordSaveBar(passwords: browser.passwords)
+            // The selected tab's find bar (⌘F); a tab's search is its own.
+            MiniAppFindBar(find: browser.find).id(browser.id)
             ZStack {
                 // Every tab keeps its page; only the selected one shows (as the running apps do on the rail).
                 ForEach(tabs.tabs.filter(\.activated)) { tab in
@@ -108,6 +110,10 @@ private struct MiniAppPageBody: View {
             case .closeTab: return tabs.close(tabs.selectedId)
             case .nextTab: tabs.selectNext(); return tabs.canCloseTab
             case .previousTab: tabs.selectPrevious(); return tabs.canCloseTab
+            // ⌘G with no find bar open is left to the page.
+            case .find: tabs.selected.find.show()
+            case .findNext: return tabs.selected.find.step()
+            case .findPrevious: return tabs.selected.find.step(backwards: true)
             }
             return true
         }

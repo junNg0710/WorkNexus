@@ -47,7 +47,7 @@ struct ShortcutTable {
         case .newTicket: appString("shortcutActionNewTicket", "New bug or task")
         case .settings: appString("shortcutActionSettings", "Open Settings")
         case .refresh: appString("shortcutActionRefresh", "Refresh the board")
-        case .find: appString("shortcutActionFind", "Find in the board or document")
+        case .find: appString("shortcutActionFind", "Find in the board, document or page")
         case .privacyMode: appString("chatPrivacyMode", "Privacy mode")
         case .ticketBack: appString("shortcutActionTicketBack", "Back to the previous ticket")
         case .editorSave: appString("shortcutActionEditorSave", "Save in the editor")
