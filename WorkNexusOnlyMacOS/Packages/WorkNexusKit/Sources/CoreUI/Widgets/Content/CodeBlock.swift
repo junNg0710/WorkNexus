@@ -79,13 +79,27 @@ public struct CodeBlock: View {
 
 /// Copies `code` to the clipboard, ticking for a moment once copied; sits in the corner of a code surface.
 public struct CodeCopyButton: View {
-    @Environment(\.appTheme) private var theme
-    @State private var copied = false
     let code: String
     public init(code: String) { self.code = code }
     public var body: some View {
-        AppIconButton(copied ? "checkmark" : "doc.on.doc", help: copied ? appString("codeBlockCopied", "Copied") : appString("codeBlockCopy", "Copy code")) {
-            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(code, forType: .string)
+        CopyTextButton(help: appString("codeBlockCopy", "Copy code"), copiedHelp: appString("codeBlockCopied", "Copied")) { code }
+    }
+}
+
+/// A small copy button for the corner of a surface (a code block, a comment): puts `text()` on the clipboard and ticks
+/// for a moment. The text is asked for at the click, so a row does not work it out to be drawn.
+public struct CopyTextButton: View {
+    @Environment(\.appTheme) private var theme
+    @State private var copied = false
+    let help: String; let copiedHelp: String; let text: () -> String
+
+    public init(help: String, copiedHelp: String, text: @escaping () -> String) {
+        self.help = help; self.copiedHelp = copiedHelp; self.text = text
+    }
+
+    public var body: some View {
+        AppIconButton(copied ? "checkmark" : "doc.on.doc", help: copied ? copiedHelp : help) {
+            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text(), forType: .string)
             copied = true
             Task { try? await Task.sleep(for: .seconds(2)); copied = false }
         }

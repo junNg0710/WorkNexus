@@ -133,6 +133,18 @@ final class RenderSmokeTests: XCTestCase {
         try await renderAfterFadeIn("long-list-comment", view, size: CGSize(width: 620, height: 900))
     }
 
+    /// A ZenTao comment of a paragraph, a list and a link: drawn as one text (a drag selects across it), inside its card.
+    func testACommentWithAListRendersAsOneText() async throws {
+        let html = "<p><strong>Update follow BOSS</strong></p><ul><li>Remove 2 button “Receive addres” and “Add Wallet”.</li>"
+            + "<li>Default is collection account in the wallet.</li></ul><p>See <a href=\"https://x.test/a\">the recording</a></p>"
+        let at = Date(timeIntervalSince1970: 1_800_000_000)
+        let view = VStack(alignment: .leading, spacing: 0) {
+            CommentTile(Comment(id: "c1", ticketId: "t", authorName: "Maric", body: html, createdAt: at), html: true, isFirst: true)
+            CommentTile(Comment(id: "c2", ticketId: "t", authorName: "Ryan", body: "Done in **main**\n\n- one\n- two", createdAt: at), isLast: true)
+        }.padding(20)
+        try await renderAfterFadeIn("comment-one-text", view, size: CGSize(width: 620, height: 320))
+    }
+
     func testDetailPanel() async throws {
         let store = FakeStore()
         let t = makeTicket("d1", account: "ztB", provider: .zentao, key: "101", status: .inprogress, priority: .high, title: "Login crashes on submit",

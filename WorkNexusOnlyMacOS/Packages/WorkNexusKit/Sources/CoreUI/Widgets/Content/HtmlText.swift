@@ -10,10 +10,14 @@ public struct HtmlText: View {
     @Environment(\.appTheme) private var theme
     let html: String; let fontSize: CGFloat; let height: CGFloat
     let images: BodyImageHooks; let onLinkTap: ((String) -> Void)?
+    let selectsAcross: Bool
 
+    /// `selectsAcrossBlocks` joins paragraphs, headings, lists and quotes into one text so a drag picks across them
+    /// (a comment); otherwise every block is laid out on its own, as `MarkdownText` does.
     public init(_ html: String, fontSize: CGFloat = 13, height: CGFloat = 1.6,
-                images: BodyImageHooks = BodyImageHooks(), onLinkTap: ((String) -> Void)? = nil) {
+                images: BodyImageHooks = BodyImageHooks(), selectsAcrossBlocks: Bool = false, onLinkTap: ((String) -> Void)? = nil) {
         self.html = html; self.fontSize = fontSize; self.height = height; self.images = images; self.onLinkTap = onLinkTap
+        self.selectsAcross = selectsAcrossBlocks
     }
 
     public var body: some View {
@@ -21,7 +25,11 @@ public struct HtmlText: View {
             Text(verbatim: "—").font(theme.typography.font(size: fontSize)).foregroundStyle(theme.colors.tx3)
         } else {
             BodyLinkScope(linkColor: nil, onLinkTap: onLinkTap) {
-                BodyBlocksView(blocks: HtmlBlocks.parse(html), fontSize: fontSize, lineHeight: height, ink: theme.colors.tx, images: images)
+                if selectsAcross {
+                    FlowingBlocksView(blocks: HtmlBlocks.parse(html), fontSize: fontSize, lineHeight: height, ink: theme.colors.tx, images: images)
+                } else {
+                    BodyBlocksView(blocks: HtmlBlocks.parse(html), fontSize: fontSize, lineHeight: height, ink: theme.colors.tx, images: images)
+                }
             }
         }
     }
@@ -32,12 +40,21 @@ public struct HtmlText: View {
 /// (GitHub, GitLab) through `MarkdownText`. `html` says which (see `isHtmlBody(_:_:)`).
 public struct RichBodyText: View {
     let text: String; let html: Bool; let fontSize: CGFloat; let height: CGFloat; let images: BodyImageHooks
-    public init(_ text: String, html: Bool, fontSize: CGFloat = 13, height: CGFloat = 1.6, images: BodyImageHooks = BodyImageHooks()) {
+    let selectsAcross: Bool
+    /// `selectsAcrossBlocks`: one drag selects across its paragraphs and lists (see `HtmlText`, `MarkdownText`).
+    public init(_ text: String, html: Bool, fontSize: CGFloat = 13, height: CGFloat = 1.6, images: BodyImageHooks = BodyImageHooks(),
+                selectsAcrossBlocks: Bool = false) {
         self.text = text; self.html = html; self.fontSize = fontSize; self.height = height; self.images = images
+        self.selectsAcross = selectsAcrossBlocks
     }
     public var body: some View {
-        if html { HtmlText(text, fontSize: fontSize, height: height, images: images) }
-        else { MarkdownText(text, fontSize: fontSize, height: height, images: images) }
+        if html { HtmlText(text, fontSize: fontSize, height: height, images: images, selectsAcrossBlocks: selectsAcross) }
+        else { MarkdownText(text, fontSize: fontSize, height: height, images: images, selectsAcrossBlocks: selectsAcross) }
+    }
+
+    /// The body as plain text, for the clipboard: Markdown as it was written, HTML as the lines it shows.
+    public static func plainText(_ text: String, html: Bool) -> String {
+        html ? BodyPlainText.of(HtmlBlocks.parse(text)) : text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

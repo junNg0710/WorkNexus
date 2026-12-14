@@ -94,17 +94,6 @@ struct TimelineEventIcon: View {
     }
 }
 
-struct NoteCard<Content: View>: View {
-    @Environment(\.appTheme) private var theme
-    let content: Content
-    init(@ViewBuilder _ content: () -> Content) { self.content = content() }
-    var body: some View {
-        content.padding(.horizontal, theme.spacing.s12).padding(.vertical, theme.spacing.s8).frame(maxWidth: .infinity, alignment: .leading)
-            .background(theme.colors.panel2, in: RoundedRectangle(cornerRadius: theme.radii.md))
-            .overlay(RoundedRectangle(cornerRadius: theme.radii.md).stroke(theme.colors.line, lineWidth: theme.borders.hairline))
-    }
-}
-
 /// A provider comment as a timeline entry.
 public struct CommentTile: View {
     @Environment(\.appTheme) private var theme
@@ -120,7 +109,12 @@ public struct CommentTile: View {
         TimelineItem(isFirst: isFirst, isLast: isLast) { TimelineAvatar(name: comment.authorName) } content: {
             VStack(alignment: .leading, spacing: theme.spacing.s6) {
                 TimelineHeadline(actor: comment.authorName, action: appString("commentedAction", "commented"), at: comment.createdAt, dateFormat: dateFormat)
-                NoteCard { CollapsibleBlock(collapsedHeight: kNoteCollapsedHeight) { RichBodyText(comment.body, html: html, height: 1.55, images: images) } }
+                // One selectable text for the whole comment: block by block, a drag stopped at the end of its paragraph.
+                NoteCard(copy: { RichBodyText.plainText(comment.body, html: html) }) {
+                    CollapsibleBlock(collapsedHeight: kNoteCollapsedHeight) {
+                        RichBodyText(comment.body, html: html, height: 1.55, images: images, selectsAcrossBlocks: true)
+                    }
+                }
             }
         }
     }
@@ -152,7 +146,7 @@ public struct ActivityRow: View {
             VStack(alignment: .leading, spacing: theme.spacing.s6) {
                 TimelineHeadline(actor: event.actor, action: event.action, at: event.at, compact: true, dateFormat: dateFormat)
                 if !note.isEmpty {
-                    NoteCard {
+                    NoteCard(copy: { note }) {
                         CollapsibleBlock(collapsedHeight: kNoteCollapsedHeight) {
                             Text(note).font(theme.typography.body).foregroundStyle(theme.colors.tx).lineSpacing(4).textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
