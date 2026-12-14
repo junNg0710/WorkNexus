@@ -23,7 +23,7 @@ struct MentionTextView: View {
             .tint(ink.link.color)
             .chatTextSelection(selectable)
             .fixedSize(horizontal: false, vertical: true)
-            .linkPointer(shown, font: theme.typography.nsFont(size: ink.fontSize), lineSpacing: ink.fontSize * 0.2)
+            .linkPointer(shown)
             .environment(\.openURL, OpenURLAction { url in
                 if url.scheme == Self.mentionScheme, let id = url.host.flatMap(Int.init) { ctx.actions.openProfile(id) }
                 else { ctx.openLink(url.absoluteString) }

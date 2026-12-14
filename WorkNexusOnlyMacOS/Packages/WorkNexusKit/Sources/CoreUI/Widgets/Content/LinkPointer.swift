@@ -2,57 +2,72 @@
 import AppKit
 import SwiftUI
 
-/// Where the links of a text lie: lays the text out with TextKit — the same string, font, line spacing and width as the
-/// `Text` drawing it — to tell whether a point is on a link. Selectable SwiftUI text does not say which run is under the
-/// pointer, so this stands in for it; it can be a pixel or two off at a link's ends, which only matters for the cursor.
-@MainActor
-final class TextLinkHitTest {
-    private let storage = NSTextStorage()
-    private let layout = NSLayoutManager()
-    private let container = NSTextContainer()
-    private var key: (text: AttributedString, width: CGFloat)?
-
-    init() {
-        container.lineFragmentPadding = 0
-        layout.addTextContainer(container)
-        storage.addLayoutManager(layout)
-    }
-
-    /// Whether `point` (in the text's own coordinates, top-left origin) is on a link of `text` laid out `width` wide.
-    func isOnLink(_ point: CGPoint, text: AttributedString, font: NSFont, lineSpacing: CGFloat, width: CGFloat) -> Bool {
-        guard text.runs.contains(where: { $0.link != nil }), width > 0 else { return false }
-        if key?.text != text || key?.width != width {
-            storage.setAttributedString(Self.attributed(text, font: font, lineSpacing: lineSpacing))
-            container.size = CGSize(width: width, height: .greatestFiniteMagnitude)
-            key = (text, width)
-        }
-        layout.ensureLayout(for: container)
-        guard layout.usedRect(for: container).contains(point) else { return false }
-        var fraction: CGFloat = 0
-        let glyph = layout.glyphIndex(for: point, in: container, fractionOfDistanceThroughGlyph: &fraction)
-        // Past the last glyph of a line the nearest glyph is returned: only a point inside the glyph's box counts.
-        let box = layout.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
-        guard box.insetBy(dx: -1, dy: -1).contains(point) else { return false }
-        let index = layout.characterIndexForGlyph(at: glyph)
-        guard index < storage.length else { return false }
-        return storage.attribute(.link, at: index, effectiveRange: nil) != nil
-    }
-
-    /// The string as AppKit lays it out: the base font, bold and code runs in their faces, the line spacing.
-    static func attributed(_ text: AttributedString, font: NSFont, lineSpacing: CGFloat) -> NSAttributedString {
-        let out = NSMutableAttributedString()
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = lineSpacing
-        for run in text.runs {
-            var face = font
-            if let intent = run.inlinePresentationIntent {
-                if intent.contains(.code) { face = .monospacedSystemFont(ofSize: font.pointSize, weight: .regular) }
-                if intent.contains(.stronglyEmphasized) { face = NSFontManager.shared.convert(face, toHaveTrait: .boldFontMask) }
-                if intent.contains(.emphasized) { face = NSFontManager.shared.convert(face, toHaveTrait: .italicFontMask) }
+/// Where the links of a text lie, taken from the layout SwiftUI drew it with.
+///
+/// Selectable SwiftUI text does not say which run is under the pointer. Laying the same string out again with TextKit
+/// stood in for it and was right for one plain paragraph only: a message with a heading, a short blank line between
+/// blocks or an emoji has lines of other heights, so further down the hand showed beside the links and not on them.
+enum TextLinkRects {
+    /// The boxes of the link glyphs of `text` in `layout`, which lies at `origin`: one for each stretch of a link on a
+    /// line.
+    static func rects(in layout: Text.Layout, at origin: CGPoint, text: AttributedString) -> [CGRect] {
+        let links = linkRanges(text)
+        guard !links.isEmpty else { return [] }
+        let starts = paragraphStarts(text)
+        var out: [CGRect] = []
+        // A glyph's position counts from the start of its paragraph (in UTF-16 units) and goes on over a wrapped line:
+        // a line that starts at or before where the last one ended begins the next paragraph. A blank paragraph is a
+        // line with no glyphs.
+        var paragraph = 0, begun = false
+        var first: Text.Layout.CharacterIndex?, last: Text.Layout.CharacterIndex?
+        for line in layout {
+            let indices = line.flatMap(\.characterIndices)
+            guard let low = indices.min(), let high = indices.max() else {
+                if begun { paragraph += 1; begun = false }
+                paragraph += 1
+                continue
             }
-            var attributes: [NSAttributedString.Key: Any] = [.font: face, .paragraphStyle: paragraph]
-            if let link = run.link { attributes[.link] = link }
-            out.append(NSAttributedString(string: String(text[run.range].characters), attributes: attributes))
+            if begun, let last, low <= last { paragraph += 1; first = nil }
+            if !begun { first = nil }
+            begun = true
+            last = high
+            // The first glyph of a paragraph stands for its first character.
+            let zero = first ?? low
+            first = zero
+            guard paragraph < starts.count else { break }
+            let start = starts[paragraph]
+            for run in line {
+                var box: CGRect?
+                for glyph in run {
+                    guard let index = glyph.characterIndices.first else { continue }
+                    let at = start + zero.distance(to: index)
+                    guard links.contains(where: { $0.contains(at) }) else { continue }
+                    let rect = glyph.typographicBounds.rect
+                    box = box.map { $0.union(rect) } ?? rect
+                }
+                if let box { out.append(box.offsetBy(dx: origin.x, dy: origin.y)) }
+            }
+        }
+        return out
+    }
+
+    /// The links of `text`, as ranges of UTF-16 units of its string.
+    static func linkRanges(_ text: AttributedString) -> [Range<Int>] {
+        var out: [Range<Int>] = [], at = 0
+        for run in text.runs {
+            let length = String(text[run.range].characters).utf16.count
+            if run.link != nil { out.append(at..<(at + length)) }
+            at += length
+        }
+        return out
+    }
+
+    /// Where each paragraph of `text` starts, in UTF-16 units of its string.
+    static func paragraphStarts(_ text: AttributedString) -> [Int] {
+        var out = [0], at = 0
+        for unit in String(text.characters).utf16 {
+            at += 1
+            if unit == 10 { out.append(at) }
         }
         return out
     }
@@ -60,36 +75,71 @@ final class TextLinkHitTest {
 
 /// Shows the pointing hand over the links of a `Text` drawing `text`, and the usual text cursor elsewhere.
 private struct LinkPointer: ViewModifier {
+    /// The pointer's last place over the text, kept out of the view's state: it changes at every move.
+    private final class Pointer { var place: CGPoint? }
+
     let text: AttributedString
-    let font: NSFont
-    let lineSpacing: CGFloat
-    @State private var hit = TextLinkHitTest()
-    @State private var width: CGFloat = 0
+    @KeptAwake private var awake
     @State private var onLink = false
+    /// The pointer has been over the text: only then is its layout read.
+    @State private var tracked = false
+    @State private var rects: [CGRect] = []
+    @State private var pointer = Pointer()
+    /// This text, to `LinkCursorHold`.
+    @State private var id = UUID()
 
     func body(content: Content) -> some View {
-        content
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
-            .onContinuousHover(coordinateSpace: .local) { phase in
-                let over: Bool
-                switch phase {
-                case .active(let point): over = hit.isOnLink(point, text: text, font: font, lineSpacing: lineSpacing, width: width)
-                case .ended: over = false
+        // Reading the layout costs every text that has it read (some 0.05 ms each, measured over 300): not before the
+        // pointer has come over this one.
+        Group {
+            if tracked {
+                content.backgroundPreferenceValue(Text.LayoutKey.self) { layouts in
+                    GeometryReader { proxy in
+                        let found = layouts.flatMap { TextLinkRects.rects(in: $0.layout, at: proxy[$0.origin], text: text) }
+                        // The pointer may be lying still on a link when the layout first comes, or when it changes.
+                        Color.clear.onChange(of: found, initial: true) { _, found in
+                            rects = found
+                            point(at: pointer.place, in: found)
+                        }
+                    }
                 }
-                if over != onLink { onLink = over }
-                // The text's own cursor (the I-beam) is put back on every move; ours goes over it while on a link.
-                if over { NSCursor.pointingHand.set() }
+            } else {
+                content
+            }
+        }
+            .onContinuousHover(coordinateSpace: .local) { phase in
+                switch phase {
+                case .active(let place):
+                    pointer.place = place
+                    if !tracked { tracked = true }
+                case .ended:
+                    pointer.place = nil
+                }
+                point(at: pointer.place, in: rects)
             }
             .pointerStyle(onLink ? .link : nil)
+            // A place kept off screen is not told the pointer left it.
+            .onChange(of: awake) { _, awake in
+                if !awake { pointer.place = nil; point(at: nil, in: rects) }
+            }
+            .onDisappear { LinkCursorHold.shared.release(id) }
+    }
+
+    /// The hand while the pointer is on a link. The text's own cursor (the I-beam) is put back at every move and every
+    /// update, so the hand is held over it (`LinkCursorHold`) and not set once.
+    private func point(at place: CGPoint?, in rects: [CGRect]) {
+        let over = awake && place.map { place in rects.contains { $0.contains(place) } } ?? false
+        if over != onLink { onLink = over }
+        if over { LinkCursorHold.shared.hold(for: id) } else { LinkCursorHold.shared.release(id) }
     }
 }
 
 public extension View {
-    /// The pointing hand over the links of `text`, which this view draws with `font` and `lineSpacing` (only text with a
-    /// link tracks the pointer at all).
-    @ViewBuilder func linkPointer(_ text: AttributedString, font: NSFont, lineSpacing: CGFloat = 0) -> some View {
+    /// The pointing hand over the links of `text`, which this view draws (only text with a link tracks the pointer at
+    /// all).
+    @ViewBuilder func linkPointer(_ text: AttributedString) -> some View {
         if text.runs.contains(where: { $0.link != nil }) {
-            modifier(LinkPointer(text: text, font: font, lineSpacing: lineSpacing))
+            modifier(LinkPointer(text: text))
         } else {
             self
         }

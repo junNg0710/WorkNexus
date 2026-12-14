@@ -61,8 +61,7 @@ struct BodyBlockView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // The pointing hand over its links (a ZenTao description or comment), as the Markdown bodies have.
-                .linkPointer(s, font: theme.typography.nsFont(size: size, weight: level > 0 ? .semibold : .regular),
-                             lineSpacing: max(lineHeight - 1.2, 0) * fontSize)
+                .linkPointer(s)
         case .image(let url, _, let width):
             if let loader = images.loader {
                 InlineImage(url: url, loader: loader, fallbackUrl: images.fallbackUrl, onOpenImage: images.onOpenImage, width: width.map { CGFloat($0) })
