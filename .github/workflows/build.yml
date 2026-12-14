@@ -209,6 +209,10 @@ jobs:
         run: bash packaging/linux/build_appimage.sh ${{ needs.version.outputs.version }} build/linux/x64/release/bundle ${{ matrix.appimage }}
 
       # matrix.appimage is empty off Linux; upload-artifact skips empty lines.
+      # Only the release job below reads these, in this same run, and the
+      # GitHub Release keeps the files: a day is enough. At the default 90
+      # days every build piled up until the artifact storage quota was hit
+      # and uploads failed.
       - name: Upload ${{ matrix.name }} artifact
         uses: actions/upload-artifact@v7
         with:
@@ -218,6 +222,7 @@ jobs:
             ${{ matrix.installer }}
             ${{ matrix.appimage }}
           if-no-files-found: error
+          retention-days: 1
 
   # ───────────────────── Publish GitHub Release ─────────────────────
   release:
