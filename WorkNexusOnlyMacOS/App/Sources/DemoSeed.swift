@@ -49,7 +49,7 @@ enum DemoSeed {
 
 extension DemoSeed {
     /// Initial place for screenshots: `WN_DEMO_NAV` = `workspace[:section]`, `account:<id>[:<section>[:<view mode>]]`, `settings[:section]`, `chat`,
-    /// `editor:<bug|task>`, `ticket:<id>`, `connect`; `WN_DEMO_THEME` = `light|dark|midnight|hacker`.
+    /// `editor:<bug|task>`, `ticket:<id>`, `connect`, `miniapp:<id>`; `WN_DEMO_THEME` = `light|dark|midnight|hacker`.
     @MainActor
     static func applyEnvironment(shell: ShellModel) {
         let env = ProcessInfo.processInfo.environment
@@ -96,6 +96,7 @@ extension DemoSeed {
         // A ticket id holds colons of its own (`account:task:12`): everything after "ticket:" is the id.
         case "ticket" where p.count > 1: shell.nav.select(.workspace); shell.nav.openTicket(p[1...].joined(separator: ":"))
         case "connect": shell.connectRequested = true
+        case "miniapp" where p.count > 1: shell.nav.openMiniApp(p[1])
         case "quicksettings": shell.quickSettingsOpen = true
         default: break
         }
