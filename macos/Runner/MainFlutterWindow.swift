@@ -8,7 +8,7 @@ class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     // Debug builds stop here if a Flutter upgrade renamed a selector, which
     // would leave that override of LeanDartProject a silent no-op.
-    for selector in ["enableWideGamut", "enableSDFs"] {
+    for selector in ["enableWideGamut", "enableSDFs", "ICUDataPath"] {
       assert(
         FlutterDartProject.instancesRespond(to: NSSelectorFromString(selector)),
         "FlutterDartProject no longer has \(selector); see LeanDartProject")
@@ -137,7 +137,17 @@ class MainFlutterWindow: NSWindow {
 ///   since flutter#186265. The SDF path held ~274 MB of GPU memory from launch
 ///   (launch 532 → 226 MB, GPU 284 → 10 MB). The engine logs "Using the
 ///   Impeller rendering backend (Metal)" rather than "(MetalSDF)".
+///
+/// Being a subclass has a cost of its own: the engine looks for `icudtl.dat`
+/// in `Bundle(for: type(of: self))`, which is now the app, not
+/// FlutterMacOS.framework where the file is. Without ICU data the Dart regexp
+/// `\p{Extended_Pictographic}` (sticker suggestions) throws, and the engine
+/// logs `Failed to find path for "icudtl.dat"` at launch. `ICUDataPath`
+/// points it back at the framework.
 class LeanDartProject: FlutterDartProject {
   @objc func enableWideGamut() -> Bool { false }
   @objc func enableSDFs() -> Bool { false }
+  @objc func ICUDataPath() -> String? {
+    Bundle(for: FlutterDartProject.self).path(forResource: "icudtl.dat", ofType: nil)
+  }
 }
