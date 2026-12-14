@@ -18,13 +18,27 @@ public struct PlaceSearch {
     public var suggestions: @MainActor () async -> [PlaceSearchHit]
     /// Told the query one of its results was opened from, to offer it again.
     public var remember: @MainActor (String) -> Void
+    /// Looks further than this Mac for the same search (the tickets' servers), once `search` has answered and its results
+    /// are listed. When it found something, `search` is asked again and lists it. nil: nothing further to look in.
+    public var reach: (@MainActor (PlaceSearchRequest) async -> PlaceSearchReach)?
 
     public init(placeholder: String, scopes: [PlaceSearchScope] = [], options: [PlaceSearchOption] = [], note: String? = nil,
                 suggestions: @escaping @MainActor () async -> [PlaceSearchHit] = { [] }, remember: @escaping @MainActor (String) -> Void = { _ in },
+                reach: (@MainActor (PlaceSearchRequest) async -> PlaceSearchReach)? = nil,
                 search: @escaping @MainActor (PlaceSearchRequest) async -> [PlaceSearchHit]) {
         self.placeholder = placeholder; self.scopes = scopes; self.options = options; self.note = note
-        self.suggestions = suggestions; self.remember = remember; self.search = search
+        self.suggestions = suggestions; self.remember = remember; self.reach = reach; self.search = search
     }
+}
+
+/// How looking further than this Mac went (`PlaceSearch.reach`).
+public enum PlaceSearchReach: Sendable {
+    /// Not asked (nothing there could answer this search), or asked and nothing was found.
+    case nothing
+    /// Something was found: the search lists it when asked again.
+    case found
+    /// Nobody answered (offline, signed out): the results are this Mac's alone, and the search says so.
+    case failed
 }
 
 public struct PlaceSearchScope: Identifiable, Hashable {

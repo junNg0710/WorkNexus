@@ -20,6 +20,8 @@ public final class ShellModel {
     public let nav: AppNavController
     public let registry: ToolRegistry
     public let services: AppServices
+    /// What the tickets' servers found for the app's search lately (`WorkspaceSearch`).
+    @ObservationIgnored public let serverFinds: ServerTicketFinds
     /// The ticket detail slide-over's state; the composition root fills `detail.extensions` (translation tab, editor route…).
     public let detail: DetailController
     /// App-wide toasts (`\.toasts` for everything under `AppShell`).
@@ -71,6 +73,7 @@ public final class ShellModel {
 
     public init(services: AppServices, registry: ToolRegistry, workspaceStore: ActiveWorkspaceStoring = NoActiveWorkspaceStore()) {
         self.services = services; self.registry = registry; self.workspaceStore = workspaceStore
+        serverFinds = ServerTicketFinds(SearchServerTickets(services.sync))
         let accountsLookup = AccountLookup()
         let nav = AppNavController { id in accountsLookup.defaultSection(id) }
         self.nav = nav

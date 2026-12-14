@@ -6,6 +6,9 @@ import SwiftUI
 /// The one search of the app (⌘K, `SpotlightSearch`): the workspace's bugs and tasks stored on this Mac, and the chat's own
 /// search (chats, people, messages) when there is a chat account. "All" lists a few of each; a tab narrows it to bugs,
 /// tasks, or one kind of chat message.
+///
+/// This Mac stores a part of the tickets a server has (those assigned to the account, the lists that were opened), so
+/// once the stored ones are listed the servers are asked for the same search (`reach`) and what they find is listed too.
 @MainActor
 enum WorkspaceSearch {
     static let all = "all", bugs = "bugs", tasks = "tasks"
@@ -23,9 +26,16 @@ enum WorkspaceSearch {
                      PlaceSearchScope(id: bugs, title: appString("bugs", "Bugs")),
                      PlaceSearchScope(id: tasks, title: appString("tasks", "Tasks"))] + chatScopes,
             options: chat?.options ?? [],
-            note: appString("spotlightNote", "Searches the bugs, tasks and chats stored on this Mac. In chats, narrow it with from:name, in:chat, has:file or \"exact words\"."),
+            note: appString("spotlightNote", "Searches the bugs, tasks and chats stored on this Mac, then asks the server for bugs and tasks that are not. In chats, narrow it with from:name, in:chat, has:file or \"exact words\"."),
             suggestions: { await chat?.suggestions() ?? [] },
             remember: { chat?.remember($0) },
+            reach: { request in
+                let scope = request.scope ?? all
+                guard scope == all || scope == bugs || scope == tasks else { return .nothing }
+                return await model.serverFinds.reach(accounts: model.workspaceAccounts, query: request.query,
+                                                     kinds: scope == bugs ? ["bug"] : scope == tasks ? ["task"] : [],
+                                                     limit: scope == all ? SearchServerTickets.few : SearchServerTickets.most)
+            },
             search: { request in
                 let scope = request.scope ?? all
                 guard scope == all || scope == bugs || scope == tasks else { return await chat?.search(request) ?? [] }
@@ -43,11 +53,15 @@ enum WorkspaceSearch {
             })
     }
 
-    /// The workspace's tickets matching `query`, worked out off the main thread (there can be tens of thousands).
+    /// The workspace's tickets matching `query`, worked out off the main thread (there can be tens of thousands): those
+    /// stored, and those a server found for it a moment ago - which are stored too, but may not have been read back yet.
     private static func tickets(_ model: ShellModel, _ query: String) async -> TicketMatches {
         let mine = Set(model.workspaceAccounts.map(\.id))
-        let stored = model.detail.tickets.values.filter { mine.contains($0.accountId) }
-        return await Task.detached(priority: .userInitiated) { SearchTicketsByKind()(tickets: Array(stored), query: query) }.value
+        let found = model.serverFinds.found(query).filter { mine.contains($0.accountId) }
+        let known = model.detail.tickets
+        let stored = known.values.filter { mine.contains($0.accountId) } + found.filter { known[$0.id] == nil }
+        let named = found.map(\.id)
+        return await Task.detached(priority: .userInitiated) { SearchTicketsByKind()(tickets: stored, query: query, found: named) }.value
     }
 
     /// The tickets of one kind under its heading; past `cap`, a row that lists them all (in "All": the kind's own tab).

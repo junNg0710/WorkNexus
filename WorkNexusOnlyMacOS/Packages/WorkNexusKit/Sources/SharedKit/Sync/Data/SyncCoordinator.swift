@@ -48,6 +48,15 @@ public actor SyncCoordinator: AccountSyncService, TicketDetailService {
         return pool.build(account, secret: secret)
     }
 
+    /// What the account's server finds for `query`, stored as a list sync's tickets are: opening one needs it in the DB,
+    /// and the next search then finds it on this Mac.
+    public func searchServer(account: Account, query: String, kinds: [String], limit: Int) async -> Outcome<[Ticket]> {
+        guard let adapter = await adapter(for: account) else { return .failure(.auth("No stored credentials for this account")) }
+        let res = await adapter.searchTickets(query: query, kinds: kinds, limit: limit)
+        if case .success(let found) = res, !found.isEmpty, !Task.isCancelled { await store.writeSynced(account, found) }
+        return res
+    }
+
     /// Syncs `account`'s assigned tickets into the DB; returns how many were fetched. A sync already running for the
     /// account is shared instead of fetched again (the launch sync and the Overview's can ask at once).
     public func syncAccount(_ account: Account) async -> Outcome<Int> {

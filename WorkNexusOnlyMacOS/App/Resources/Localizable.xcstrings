@@ -52907,19 +52907,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Searches the bugs, tasks and chats stored on this Mac. In chats, narrow it with from:name, in:chat, has:file or \"exact words\"."
+            "value": "Searches the bugs, tasks and chats stored on this Mac, then asks the server for bugs and tasks that are not. In chats, narrow it with from:name, in:chat, has:file or \"exact words\"."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tìm trong bug, task và chat đã lưu trên máy Mac này. Với chat, thu hẹp bằng from:tên, in:chat, has:file hoặc \"đúng cụm từ\"."
+            "value": "Tìm trong bug, task và chat đã lưu trên máy Mac này, rồi hỏi máy chủ những bug và task chưa có trên máy. Với chat, thu hẹp bằng from:tên, in:chat, has:file hoặc \"đúng cụm từ\"."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "搜索存储在这台 Mac 上的缺陷、任务和会话。在会话中可用 from:姓名、in:会话、has:file 或 \"完整词组\" 缩小范围。"
+            "value": "搜索存储在这台 Mac 上的缺陷、任务和会话，然后向服务器查找本机没有的缺陷和任务。在会话中可用 from:姓名、in:会话、has:file 或 \"完整词组\" 缩小范围。"
           }
         }
       }
@@ -52943,6 +52943,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "其他工单"
+          }
+        }
+      }
+    },
+    "spotlightReaching": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking on the server…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tìm trên máy chủ…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在服务器上查找…"
+          }
+        }
+      }
+    },
+    "spotlightUnreached": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server could not be reached: only what is stored on this Mac is listed."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không kết nối được máy chủ: chỉ liệt kê những gì đã lưu trên máy Mac này."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接服务器：仅列出存储在这台 Mac 上的内容。"
           }
         }
       }

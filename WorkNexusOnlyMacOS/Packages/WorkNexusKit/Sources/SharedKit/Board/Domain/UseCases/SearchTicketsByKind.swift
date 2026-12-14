@@ -13,10 +13,17 @@ public struct TicketMatches: Sendable, Equatable {
 /// The workspace search over the tickets stored on this Mac: by id (with or without its `#`), then by the title - a word
 /// starting with what is typed, the text anywhere in it, every word typed somewhere in it. The newest first within a tier.
 /// Nothing typed: every ticket, the latest updated first.
+///
+/// `found` are the ids a server's own search gave for what is typed (`SearchServerTickets`), best first: it reads the
+/// steps and descriptions too, so a ticket it names is listed even when its title says none of the words - after those
+/// whose title does, in the server's order.
 public struct SearchTicketsByKind: Sendable {
     public init() {}
 
-    public func callAsFunction(tickets: [Ticket], query: String) -> TicketMatches {
+    /// The tier of a ticket only a server's search names.
+    private static let serverTier = 5
+
+    public func callAsFunction(tickets: [Ticket], query: String, found: [String] = []) -> TicketMatches {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let ranked: [Ticket]
         if q.isEmpty {
@@ -24,8 +31,13 @@ public struct SearchTicketsByKind: Sendable {
         } else {
             let key = Self.bareKey(q)
             let words = q.split(whereSeparator: \.isWhitespace).map(String.init)
-            ranked = tickets.compactMap { t in Self.tier(t, q, key, words).map { (t, $0) } }
-                .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : Self.newer($0.0, $1.0) }
+            let place = Dictionary(found.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+            ranked = tickets.compactMap { t in (Self.tier(t, q, key, words) ?? (place[t.id] == nil ? nil : Self.serverTier)).map { (t, $0) } }
+                .sorted { a, b in
+                    if a.1 != b.1 { return a.1 < b.1 }
+                    if a.1 == Self.serverTier, let x = place[a.0.id], let y = place[b.0.id], x != y { return x < y }
+                    return Self.newer(a.0, b.0)
+                }
                 .map(\.0)
         }
         var out = TicketMatches()

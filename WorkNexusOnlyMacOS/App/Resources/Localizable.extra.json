@@ -2582,14 +2582,24 @@
     "zh-Hans": "搜索缺陷、任务、会话和消息（⌘K）"
   },
   "spotlightNote": {
-    "en": "Searches the bugs, tasks and chats stored on this Mac. In chats, narrow it with from:name, in:chat, has:file or \"exact words\".",
-    "vi": "Tìm trong bug, task và chat đã lưu trên máy Mac này. Với chat, thu hẹp bằng from:tên, in:chat, has:file hoặc \"đúng cụm từ\".",
-    "zh-Hans": "搜索存储在这台 Mac 上的缺陷、任务和会话。在会话中可用 from:姓名、in:会话、has:file 或 \"完整词组\" 缩小范围。"
+    "en": "Searches the bugs, tasks and chats stored on this Mac, then asks the server for bugs and tasks that are not. In chats, narrow it with from:name, in:chat, has:file or \"exact words\".",
+    "vi": "Tìm trong bug, task và chat đã lưu trên máy Mac này, rồi hỏi máy chủ những bug và task chưa có trên máy. Với chat, thu hẹp bằng from:tên, in:chat, has:file hoặc \"đúng cụm từ\".",
+    "zh-Hans": "搜索存储在这台 Mac 上的缺陷、任务和会话，然后向服务器查找本机没有的缺陷和任务。在会话中可用 from:姓名、in:会话、has:file 或 \"完整词组\" 缩小范围。"
   },
   "spotlightOtherTickets": {
     "en": "Other tickets",
     "vi": "Ticket khác",
     "zh-Hans": "其他工单"
+  },
+  "spotlightReaching": {
+    "en": "Looking on the server…",
+    "vi": "Đang tìm trên máy chủ…",
+    "zh-Hans": "正在服务器上查找…"
+  },
+  "spotlightUnreached": {
+    "en": "The server could not be reached: only what is stored on this Mac is listed.",
+    "vi": "Không kết nối được máy chủ: chỉ liệt kê những gì đã lưu trên máy Mac này.",
+    "zh-Hans": "无法连接服务器：仅列出存储在这台 Mac 上的内容。"
   },
   "spotlightAllBugs": {
     "en": "Show all {count} bugs",

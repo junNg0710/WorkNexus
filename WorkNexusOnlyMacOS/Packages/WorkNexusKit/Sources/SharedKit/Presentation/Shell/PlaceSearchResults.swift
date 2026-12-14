@@ -10,6 +10,10 @@ struct PlaceSearchResults: View {
     let hits: [PlaceSearchHit]
     let highlight: Int
     let searching: Bool
+    /// The search is looking further than this Mac (`PlaceSearch.reach`): more may come, so an empty list is not "no
+    /// results" yet. `unreached`: nobody answered, and the list is this Mac's alone.
+    var reaching = false
+    var unreached = false
     /// Nothing typed and nothing narrowed: only what the place offers is listed, and an empty list says nothing.
     let offering: Bool
     @Binding var scope: String
@@ -31,7 +35,7 @@ struct PlaceSearchResults: View {
                 }
                 if hits.isEmpty {
                     if !offering || searching {
-                        Text(searching ? appString("searching", "Searching…") : appString("searchNoResults", "No results found"))
+                        Text(searching || reaching ? appString("searching", "Searching…") : appString("searchNoResults", "No results found"))
                             .font(theme.typography.meta).foregroundStyle(c.tx3).frame(maxWidth: .infinity).padding(theme.spacing.s14)
                     }
                 } else {
@@ -59,6 +63,10 @@ struct PlaceSearchResults: View {
                         .onChange(of: highlight) { _, at in if hits.indices.contains(at) { proxy.scrollTo(hits[at].id) } }
                     }
                 }
+                if reaching || unreached, !offering {
+                    Rectangle().fill(c.line).frame(height: theme.borders.hairline)
+                    PlaceSearchReaching(busy: reaching)
+                }
                 if let note = place.note, !offering || !hits.isEmpty {
                     Rectangle().fill(c.line).frame(height: theme.borders.hairline)
                     // Its own height: hanging under the field it is offered one line's worth, and was cut short.
@@ -70,6 +78,24 @@ struct PlaceSearchResults: View {
             // Glass alone let a chat's wallpaper and pictures show through the results.
             .background(c.panel.opacity(0.88))
         }
+    }
+}
+
+/// A line under the results while the search looks further than this Mac, or says that it could not.
+private struct PlaceSearchReaching: View {
+    @Environment(\.appTheme) private var theme
+    let busy: Bool
+
+    var body: some View {
+        HStack(spacing: theme.spacing.s6) {
+            if busy { ProgressView().controlSize(.mini) } else { Image(systemName: "wifi.slash").font(theme.typography.caption) }
+            Text(busy ? appString("spotlightReaching", "Looking on the server…")
+                      : appString("spotlightUnreached", "The server could not be reached: only what is stored on this Mac is listed."))
+                .font(theme.typography.caption).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(theme.colors.tx3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, theme.spacing.s12).padding(.vertical, theme.spacing.s6)
     }
 }
 

@@ -15,6 +15,9 @@ struct SpotlightSearch: View {
     @State private var hits: [PlaceSearchHit] = []
     @State private var highlight = -1
     @State private var searching = false
+    /// The servers are being asked for the same search (`PlaceSearch.reach`); none of them answered the last one.
+    @State private var reaching = false
+    @State private var unreached = false
     @State private var task: Task<Void, Never>?
     /// Every match was asked for ("Show all"), until the text changes.
     @State private var all = false
@@ -39,7 +42,8 @@ struct SpotlightSearch: View {
                                    onSubmit: { if hits.indices.contains(highlight) { pick(hits[highlight]) } },
                                    onMove: move, onTab: nextScope, onClear: { text = "" })
                     if let search {
-                        PlaceSearchResults(place: search, hits: hits, highlight: highlight, searching: searching, offering: typed.isEmpty && !narrowed,
+                        PlaceSearchResults(place: search, hits: hits, highlight: highlight, searching: searching, reaching: reaching, unreached: unreached,
+                                           offering: typed.isEmpty && !narrowed,
                                            scope: Binding(get: { scopeId ?? "" }, set: { scope = $0; focused = true }),
                                            chosen: Binding(get: { chosen }, set: { chosen = $0; focused = true }), onSelect: pick, onExtra: extra)
                     }
@@ -83,6 +87,7 @@ struct SpotlightSearch: View {
     private func run() {
         guard let search else { return }
         task?.cancel()
+        reaching = false; unreached = false
         if typed.isEmpty, !narrowed {
             task = Task { @MainActor in
                 let offered = await search.suggestions()
@@ -99,7 +104,26 @@ struct SpotlightSearch: View {
             let found = await search.search(request)
             guard !Task.isCancelled else { return }
             hits = found; highlight = request.query.isEmpty ? -1 : 0; searching = false
+            await reach(search, request)
         }
+    }
+
+    /// Looks further than this Mac for `request`, now that its results are listed: after a pause, so that words still
+    /// being typed do not each go to a server. What is found is listed by searching again; the row highlighted stays so.
+    private func reach(_ search: PlaceSearch, _ request: PlaceSearchRequest) async {
+        guard let reach = search.reach, !request.query.isEmpty else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        reaching = true
+        let outcome = await reach(request)
+        guard !Task.isCancelled else { return }
+        reaching = false; unreached = outcome == .failed
+        guard outcome == .found else { return }
+        let again = await search.search(request)
+        guard !Task.isCancelled else { return }
+        let held = hits.indices.contains(highlight) ? hits[highlight].id : nil
+        hits = again
+        highlight = held.flatMap { id in again.firstIndex { $0.id == id } } ?? (again.isEmpty ? -1 : 0)
     }
 
     private func move(_ d: Int) -> KeyPress.Result {

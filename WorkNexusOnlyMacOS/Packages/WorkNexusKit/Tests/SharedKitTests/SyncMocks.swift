@@ -83,6 +83,14 @@ final class FakeAdapter: ProviderAdapter, @unchecked Sendable {
     }
     func downloadBytes(url: String) async -> Data? { imageBytes }
     func streamRequest(url: String) async -> MediaRequest? { nil }
+    /// What the server's own search finds, and what it was asked.
+    var searched: [Ticket] = []
+    var searches: [String] = []
+    func searchTickets(query: String, kinds: [String], limit: Int) async -> Outcome<[Ticket]> {
+        lock.withLock { searches.append("\(query)|\(kinds.joined(separator: ","))|\(limit)") }
+        if let failure { return .failure(failure) }
+        return .success(Array(searched.prefix(limit)))
+    }
 }
 
 final class FakeRegistry: ProviderAdapterRegistry, @unchecked Sendable {

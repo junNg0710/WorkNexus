@@ -99,6 +99,10 @@ public protocol ProviderAdapter: Sendable {
     func fetchBytes(url: String, projectPath: String?, projectId: String?) async -> Data?
     func downloadBytes(url: String) async -> Data?
     func streamRequest(url: String) async -> MediaRequest?
+    /// The tickets on the server that `query` names, for the app's search - they need not be stored on this Mac: the ones
+    /// with that id, or those the server's own search finds its words in, best first and `limit` at most. `kinds` narrows
+    /// it to those `externalType`s (lowercased; empty: all). A provider with no search of its own finds none.
+    func searchTickets(query: String, kinds: [String], limit: Int) async -> Outcome<[Ticket]>
 }
 
 /// Default "not supported by this provider" behaviour so GitHub/GitLab adapters only implement what applies.
@@ -117,6 +121,7 @@ public extension ProviderAdapter {
     func fetchBytes(url: String, projectPath: String?, projectId: String?) async -> Data? { nil }
     func downloadBytes(url: String) async -> Data? { nil }
     func streamRequest(url: String) async -> MediaRequest? { nil }
+    func searchTickets(query: String, kinds: [String], limit: Int) async -> Outcome<[Ticket]> { .success([]) }
 }
 
 /// Composition root implements this and hands adapters to the sync layer (decouples tools from each other).
@@ -130,6 +135,13 @@ public protocol AccountSyncService: Sendable {
     func sync(accountId: String) async -> Outcome<Void>
     /// Pooled adapter for an account (nil if the secret is missing).
     func adapter(for account: Account) async -> ProviderAdapter?
+    /// Asks the account's server for the tickets `query` names (`ProviderAdapter.searchTickets`) and stores them, so that
+    /// they can be opened - and found again without the server. Returns them best first.
+    func searchServer(account: Account, query: String, kinds: [String], limit: Int) async -> Outcome<[Ticket]>
+}
+
+public extension AccountSyncService {
+    func searchServer(account: Account, query: String, kinds: [String], limit: Int) async -> Outcome<[Ticket]> { .success([]) }
 }
 
 public protocol TicketDetailService: Sendable {
