@@ -39,7 +39,7 @@ final class ChatWiring {
         let nav = shell.nav
         // The services are built before `self` is complete, so the "show a chat" hook reaches `self` through a relay.
         let relay = ShowChatRelay()
-        services = ChatFeature.makeServices(
+        var made = ChatFeature.makeServices(
             repository: repo, db: db, credentials: appServices.credentials,
             bundledStickers: Bundle.main.url(forResource: "Stickers", withExtension: nil),
             translator: TranslationChatAdapter(service: translation.service),
@@ -63,6 +63,15 @@ final class ChatWiring {
             // The profile popup: a colleague's ZenTao profile, and their open synced bugs and tasks.
             people: ZentaoModuleData.personDirectory(sync: appServices.sync, workspaces: appServices.workspaces),
             watchTickets: { tickets.watchTickets() })
+        // A link the chat's own lookup does not know as a ticket. A ZenTao bug, task or story that is not synced (another
+        // team's, a closed one) went to the browser from here; the app fetches it and opens it beside the chat instead,
+        // as it does for such a link anywhere else (`TicketLinkHandler`). Other links and files open as before.
+        made.openURL = { url in
+            Task { @MainActor in
+                if url.isFileURL || !LinkRouter.shared.route(url.absoluteString, skip: [.miniApp]) { NSWorkspace.shared.open(url) }
+            }
+        }
+        services = made
         relay.handler = { [weak self] accountId, gid in Task { @MainActor in self?.show(accountId: accountId, chatGid: gid) } }
         events.onViewProfile = { _ in nav.setWorkspaceSection("integrations") }
         events.onOpenStorage = { nav.select(.settings); nav.setSettingsSection("cache") }
