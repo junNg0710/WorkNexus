@@ -2,6 +2,8 @@ import AppKit
 import CoreUI
 import FeatureChat
 import Foundation
+import ObjectiveC
+import SharedKit
 
 #if DEBUG
 /// DEBUG builds only: `WN_DEMO_MOUSE=1` sends mouse moves across the main window 60 times a second (the real pointer does
@@ -170,6 +172,50 @@ enum ViewCensus {
         }
         let top = { (d: [String: Int]) in d.sorted { $0.value > $1.value }.prefix(14).map { "\($0.key) \($0.value)" }.joined(separator: ", ") }
         return "\(views) views (\(unseen) unseen), \(areas) tracking areas | classes: \(top(classes)) | areas: \(top(areaOwners))"
+    }
+}
+/// `WN_DEMO_LINKLOG=1`: prints who asks the system to open a link (with the callers) and does not open it, and prints
+/// each ticket the app opens itself - to tell, after a scripted click on a link, whether the app or the system took it.
+@MainActor
+enum LinkOpenLog {
+    private static var timer: Timer?
+    private static var last = ""
+
+    static func start(shell: ShellModel) {
+        guard ProcessInfo.processInfo.environment["WN_DEMO_LINKLOG"] == "1" else { return }
+        let pairs: [(Selector, Selector)] = [
+            (#selector(NSWorkspace.open(_:) as (NSWorkspace) -> (URL) -> Bool), #selector(NSWorkspace.linkLog_open(_:))),
+            (#selector(NSWorkspace.open(_:configuration:completionHandler:) as (NSWorkspace) -> (URL, NSWorkspace.OpenConfiguration, ((NSRunningApplication?, Error?) -> Void)?) -> Void),
+             #selector(NSWorkspace.linkLog_open(_:configuration:completionHandler:))),
+        ]
+        for (system, ours) in pairs {
+            guard let a = class_getInstanceMethod(NSWorkspace.self, system), let b = class_getInstanceMethod(NSWorkspace.self, ours) else { continue }
+            method_exchangeImplementations(a, b)
+        }
+        timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                let now = String(describing: shell.nav.state.ticketHistories)
+                if now != last { last = now; print("LINKLOG tickets open in the app: \(now)"); fflush(stdout) }
+            }
+        }
+    }
+}
+
+extension NSWorkspace {
+    fileprivate static func linkLogCallers() -> String {
+        Thread.callStackSymbols.dropFirst(2).prefix(14).map { line -> String in
+            let parts = line.split(separator: " ", omittingEmptySubsequences: true)
+            return parts.count > 3 ? "\(parts[1].prefix(14)):\(parts[3].prefix(90))" : line
+        }.joined(separator: "\n    ")
+    }
+
+    @objc fileprivate func linkLog_open(_ url: URL) -> Bool {
+        print("LINKLOG system asked to open \(url.absoluteString)\n    \(Self.linkLogCallers())"); fflush(stdout)
+        return true
+    }
+
+    @objc fileprivate func linkLog_open(_ url: URL, configuration: NSWorkspace.OpenConfiguration, completionHandler: ((NSRunningApplication?, Error?) -> Void)?) {
+        print("LINKLOG system asked to open (configured) \(url.absoluteString)\n    \(Self.linkLogCallers())"); fflush(stdout)
     }
 }
 #endif

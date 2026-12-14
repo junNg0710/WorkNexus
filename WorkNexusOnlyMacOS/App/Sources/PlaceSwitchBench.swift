@@ -23,6 +23,7 @@ enum PlaceSwitchBench {
         LayoutCountBench.start()
         PetWalkBench.start()
         HitProbe.start()
+        LinkOpenLog.start(shell: shell)
         guard let spec = env["WN_DEMO_PLACE_CYCLE"] else { return }
         let places = spec.split(separator: ",").map { $0.split(separator: ":").map(String.init) }
         let pause = env["WN_DEMO_PLACE_CYCLE_SECONDS"].flatMap(Double.init) ?? 3
@@ -346,16 +347,23 @@ enum MenuLog {
     static func clicks() {
         guard let spec = ProcessInfo.processInfo.environment["WN_DEMO_CLICK"] else { return }
         // `r:x,y` is a right-click (the pointer moved there first); `R:x,y` a right-click where the pointer already is.
-        let points = spec.split(separator: ";").compactMap { raw -> (NSPoint, Bool, Bool)? in
-            let right = raw.hasPrefix("r:") || raw.hasPrefix("R:"), still = raw.hasPrefix("R:")
-            let v = (right ? raw.dropFirst(2) : raw[...]).split(separator: ",").compactMap { Double($0) }
-            return v.count == 2 ? (NSPoint(x: v[0], y: v[1]), right, still) : nil
+        // `m:x,y` only moves the pointer there (a message's text turns selectable once the pointer has been on it).
+        let points = spec.split(separator: ";").compactMap { raw -> (NSPoint, Bool, Bool, Bool)? in
+            let right = raw.hasPrefix("r:") || raw.hasPrefix("R:"), still = raw.hasPrefix("R:"), move = raw.hasPrefix("m:")
+            let v = (right || move ? raw.dropFirst(2) : raw[...]).split(separator: ",").compactMap { Double($0) }
+            return v.count == 2 ? (NSPoint(x: v[0], y: v[1]), right, still, move) : nil
         }
-        for (i, (p, right, still)) in points.enumerated() {
+        for (i, (p, right, still, move)) in points.enumerated() {
             let t = Timer(timeInterval: 9 + Double(i) * 2.5, repeats: false) { _ in
                 MainActor.assumeIsolated {
                     guard let w = NSApp.windows.first(where: { $0.canBecomeMain && $0.isVisible }) else { return }
                     let at = NSPoint(x: p.x, y: w.frame.height - p.y)
+                    if move {
+                        print("MENULOG \(stamp()) move \(Int(p.x)),\(Int(p.y)) active=\(NSApp.isActive)"); fflush(stdout)
+                        if let e = NSEvent.mouseEvent(with: .mouseMoved, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                      windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) { NSApp.postEvent(e, atStart: false) }
+                        return
+                    }
                     if right {
                         // A right-click as a hand makes it: the pointer comes over the place first, then the button.
                         print("MENULOG \(stamp()) right-click \(Int(p.x)),\(Int(p.y))"); fflush(stdout)
