@@ -92,6 +92,12 @@ public final class QuietHostingView<Content: View>: NSHostingView<Content> {
         }
     }
 
+    /// A list in a place kept off screen still lies under the pointer for AppKit (see `NSView.isSeen`): its rows lit up
+    /// as the pointer moved over what covers them, and a chat's then answered a right-click on a mini app's page. The
+    /// pointer may leave such a list, not come onto it.
+    override public func mouseEntered(with event: NSEvent) { if isSeen { super.mouseEntered(with: event) } }
+    override public func mouseMoved(with event: NSEvent) { if isSeen { super.mouseMoved(with: event) } }
+
     /// The window's title bar is nothing to this content: scrolled under it, the rows must not make room for it.
     override public var safeAreaInsets: NSEdgeInsets { NSEdgeInsets() }
 

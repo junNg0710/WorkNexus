@@ -127,7 +127,11 @@ final class ChatRightClick {
         return items.isEmpty ? nil : items
     }
 
-    private static func contains(_ view: NSView, _ point: NSPoint) -> Bool { view.bounds.contains(view.convert(point, from: nil)) }
+    /// Only what can be seen answers: a chat kept behind another place (a mini app's page) still lies where it was, and
+    /// its message took the right-click meant for that page.
+    private static func contains(_ view: NSView, _ point: NSPoint) -> Bool {
+        view.isSeen && view.bounds.contains(view.convert(point, from: nil))
+    }
 
     static func copyItems(_ text: NSView) -> [AppNativeMenu.Item] {
         var items: [AppNativeMenu.Item] = []

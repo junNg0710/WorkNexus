@@ -38,6 +38,33 @@ final class ChatRightClickTests: XCTestCase {
         XCTAssertEqual(titles(ChatRightClick.shared.menu(at: NSPoint(x: 380, y: 10), in: w)), ["whole menu"])
     }
 
+    /// A chat kept behind another place is still mounted where it was, see-through: a right-click there is for what
+    /// covers it (a mini app's page got the message's menu).
+    func testAChatKeptBehindAnotherPlaceAnswersNothing() async throws {
+        let (w, host) = try window()
+        try await Task.sleep(for: .milliseconds(200))
+        // As SwiftUI hides a place that is kept: a view around it with no alpha. (It takes no click itself, so that the
+        // text under it is still what a click finds.)
+        final class Place: NSView { override func hitTest(_ point: NSPoint) -> NSView? { nil } }
+        let place = Place(frame: host.bounds)
+        host.addSubview(place)
+        let row = MessageTextRightClick.CatcherView(frame: place.bounds), area = MessageListRightClick.AreaView(frame: place.bounds)
+        place.addSubview(area); place.addSubview(row)
+        row.items = { _, onText in [AppNativeMenu.Item(onText ? "text menu" : "whole menu") {}] }
+        ChatRightClick.shared.add(row); ChatRightClick.shared.addArea(area)
+        defer { ChatRightClick.shared.remove(row); ChatRightClick.shared.removeArea(area) }
+        let onText = NSPoint(x: 40, y: 200 - 28), beside = NSPoint(x: 380, y: 10)
+        XCTAssertEqual(titles(ChatRightClick.shared.menu(at: beside, in: w)), ["whole menu"], "on screen")
+        XCTAssertEqual(titles(ChatRightClick.shared.menu(at: onText, in: w)), ["text menu"])
+        place.alphaValue = 0
+        XCTAssertNil(ChatRightClick.shared.menu(at: beside, in: w))
+        XCTAssertNil(ChatRightClick.shared.menu(at: onText, in: w), "neither its message nor its list")
+        place.alphaValue = 1; place.isHidden = true
+        XCTAssertNil(ChatRightClick.shared.menu(at: beside, in: w))
+        place.isHidden = false
+        XCTAssertEqual(titles(ChatRightClick.shared.menu(at: onText, in: w)), ["text menu"], "and again once it shows")
+    }
+
     func testTextNoMessageAnsweredForOffersCopying() async throws {
         let (w, host) = try window()
         try await Task.sleep(for: .milliseconds(200))
