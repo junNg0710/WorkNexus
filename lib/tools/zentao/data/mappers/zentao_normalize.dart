@@ -348,40 +348,68 @@ TicketProviderEntity _zentaoBugEntity(
 /// the payload's absolute `url`; falls back to the classic
 /// `{base}/file-download-{id}.{ext}` when it's missing. `webPath` becomes the
 /// attachment's stream URL.
-List<TicketAttachment> zentaoAttachments(ZenTaoEntity e, String baseUrl) {
-  final base = baseUrl.endsWith('/')
-      ? baseUrl.substring(0, baseUrl.length - 1)
-      : baseUrl;
+List<TicketAttachment> zentaoAttachments(ZenTaoEntity e, String baseUrl) => [
+  for (final f in e.files) ?_attachment(f, baseUrl),
+];
+
+/// The image formats ZenTao's `file-read` answers as `image/…`; it sends any
+/// other as a bare download.
+const _readableImageExts = {'png', 'jpg', 'jpeg', 'gif'};
+
+/// An image in a comment's HTML (`file-read-35664.png`), by its file id.
+final _embeddedFile = RegExp(r'file-read-(\d+)');
+
+/// The files attached beside a comment's text. ZenTao also lists the images
+/// pasted into the text; those already show there, so they are left out — by
+/// their `editor` mark, or by the text showing them, as a comment posted
+/// through the API gets no mark.
+List<TicketAttachment> zentaoCommentFiles(ZenTaoAction a, String baseUrl) {
+  final embedded = {
+    for (final m in _embeddedFile.allMatches(a.commentText)) m.group(1),
+  };
+  final base = _trimSlash(baseUrl);
   final out = <TicketAttachment>[];
-  for (final f in e.files) {
-    final id = f.id?.toString() ?? '';
-    if (id.isEmpty) continue;
-    final ext = _text(f.extension)?.toLowerCase();
-    final title =
-        _text(f.title) ??
-        _text(f.name) ??
-        (ext == null ? 'file-$id' : 'file-$id.$ext');
-    final url =
-        _text(f.url) ?? '$base/file-download-$id${ext == null ? '' : '.$ext'}';
-    final webPath = _text(f.webPath);
+  for (final f in a.files) {
+    final file = _attachment(f, baseUrl);
+    if (file == null) continue;
+    if (_text(f.extra) == 'editor' || embedded.contains(file.id)) continue;
+    // An image is drawn in place, which takes an `image/…` reply: its own
+    // `url` is a download script that never gives one.
     out.add(
-      TicketAttachment(
-        id: id,
-        title: title,
-        url: url,
-        extension: ext,
-        size: f.size,
-        addedBy: _text(f.addedBy),
-        addedDate: parseZenTaoDate(f.addedDate),
-        // Apache serves it with byte ranges; `file-download` streams the whole
-        // file through PHP, so a player could only start once it all arrived.
-        streamUrl: webPath == null
-            ? null
-            : Uri.parse(base).resolve(webPath).toString(),
-      ),
+      _readableImageExts.contains(file.extension)
+          ? file.copyWith(url: '$base/file-read-${file.id}.${file.extension}')
+          : file,
     );
   }
   return out;
+}
+
+String _trimSlash(String baseUrl) =>
+    baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+
+TicketAttachment? _attachment(ZenTaoFile f, String baseUrl) {
+  final base = _trimSlash(baseUrl);
+  final id = f.id?.toString() ?? '';
+  if (id.isEmpty) return null;
+  final ext = _text(f.extension)?.toLowerCase();
+  final webPath = _text(f.webPath);
+  return TicketAttachment(
+    id: id,
+    title:
+        _text(f.title) ??
+        _text(f.name) ??
+        (ext == null ? 'file-$id' : 'file-$id.$ext'),
+    url: _text(f.url) ?? '$base/file-download-$id${ext == null ? '' : '.$ext'}',
+    extension: ext,
+    size: f.size,
+    addedBy: _text(f.addedBy),
+    addedDate: parseZenTaoDate(f.addedDate),
+    // Apache serves it with byte ranges; `file-download` streams the whole
+    // file through PHP, so a player could only start once it all arrived.
+    streamUrl: webPath == null
+        ? null
+        : Uri.parse(base).resolve(webPath).toString(),
+  );
 }
 
 /// A task's execution id: given bare, or as `{id, name}` by some endpoints.

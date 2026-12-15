@@ -227,6 +227,74 @@ void main() {
     });
   });
 
+  group('zentaoCommentFiles', () {
+    List<TicketAttachment> filesOf(Object? files, {String comment = 'text'}) =>
+        zentaoCommentFiles(
+          ZenTaoAction.fromJson({
+            'id': 792720,
+            'action': 'commented',
+            'comment': comment,
+            'files': files,
+          }),
+          'https://z.example.com/zentao/',
+        );
+    const png = {
+      'id': 37090,
+      'title': 'receive.png',
+      'extension': 'png',
+      'extra': '',
+      'url': '/zentao/file-download-37090.json',
+    };
+
+    test('reads an id-keyed object and a plain list alike', () {
+      expect(filesOf({'37090': png}).single.id, '37090');
+      expect(filesOf([png]).single.id, '37090');
+      // PHP sends an empty map as `[]`; older servers send no field.
+      expect(filesOf(const <Object>[]), isEmpty);
+      expect(filesOf(null), isEmpty);
+    });
+
+    test('an image reads through file-read, which answers as an image', () {
+      expect(
+        filesOf([png]).single.url,
+        'https://z.example.com/zentao/file-read-37090.png',
+      );
+    });
+
+    test('any other file keeps its download url and its stream', () {
+      final file = filesOf([
+        {
+          'id': 37083,
+          'title': 'rec.mp4',
+          'extension': 'mp4',
+          'url': '/zentao/file-download-37083.json',
+          'webPath': '/zentao/data/upload/1/202612/14190051',
+        },
+      ]).single;
+      expect(file.url, '/zentao/file-download-37083.json');
+      expect(
+        file.streamUrl,
+        'https://z.example.com/zentao/data/upload/1/202612/14190051',
+      );
+    });
+
+    test('leaves out images already shown in the text', () {
+      // Marked by the web editor.
+      expect(
+        filesOf([
+          {...png, 'extra': 'editor'},
+        ]),
+        isEmpty,
+      );
+      // Posted through the API: no mark, but the text shows it.
+      final files = filesOf([
+        png,
+        {...png, 'id': 37091},
+      ], comment: '<p><img src="/zentao/file-read-37090.png" /></p>');
+      expect(files.map((f) => f.id), ['37091']);
+    });
+  });
+
   group('attachments', () {
     test('maps the id-keyed files map onto sorted TicketAttachments', () {
       final json = <String, dynamic>{

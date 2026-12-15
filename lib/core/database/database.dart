@@ -83,6 +83,9 @@ class Comments extends Table {
   TextColumn get origin => text().withDefault(const Constant('provider'))();
   BoolColumn get synced => boolean().withDefault(const Constant(true))();
 
+  /// The files attached to the comment, as JSON; null for none.
+  TextColumn get attachmentsJson => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -630,7 +633,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 65;
+  int get schemaVersion => 66;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -989,6 +992,12 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 65 && !await _hasColumn('chat_conversations', 'category')) {
         await m.addColumn(chatConversations, chatConversations.category);
+      }
+      // `comments` dates from v1, but a partial DB may lack it.
+      if (from < 66 &&
+          await _hasTable('comments') &&
+          !await _hasColumn('comments', 'attachments_json')) {
+        await m.addColumn(comments, comments.attachmentsJson);
       }
     },
   );

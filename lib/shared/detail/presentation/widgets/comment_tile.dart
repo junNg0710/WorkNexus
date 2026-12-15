@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/domain/entities/activity_event.dart';
 import '../../../../core/domain/entities/comment.dart';
@@ -7,22 +6,22 @@ import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
-import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/hover_surface.dart';
 import '../../../../core/widgets/inline_image.dart';
 import '../../../../core/widgets/rich_body_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../util/activity_action_parts.dart';
 import '../util/image_fallback.dart';
+import 'attachment_chip.dart';
 import 'attachment_kinds.dart';
 import 'attachment_video_frame.dart';
+import 'comment_files.dart';
 import 'timeline_headline.dart';
 import 'timeline_item.dart';
 
 /// A comment in the merged comments/activity timeline: "author commented"
-/// over the body in a card.
+/// over the body and its attached files in a card.
 class CommentTile extends StatelessWidget {
   const CommentTile(
     this.comment, {
@@ -32,6 +31,8 @@ class CommentTile extends StatelessWidget {
     this.isLast = false,
     this.imageLoader,
     this.imageFallback,
+    this.ticket,
+    this.onOpenFile,
   });
   final Comment comment;
 
@@ -42,8 +43,13 @@ class CommentTile extends StatelessWidget {
   final ImageBytesLoader? imageLoader;
   final ImageFallback? imageFallback;
 
+  /// The ticket the comment is on, for a still of an attached video.
+  final Ticket? ticket;
+  final ValueChanged<TicketAttachment>? onOpenFile;
+
   @override
   Widget build(BuildContext context) {
+    final files = comment.attachments;
     return TimelineItem(
       marker: TimelineAvatar(comment.authorName),
       isFirst: isFirst,
@@ -58,13 +64,27 @@ class CommentTile extends StatelessWidget {
           ),
           SizedBox(height: context.spacing.sm),
           _NoteCard(
-            child: RichBodyText(
-              comment.body,
-              html: html,
-              height: 1.55,
-              imageLoader: imageLoader,
-              imageFallbackUrl: imageFallback?.resolveUrl,
-              onOpenImage: imageFallback?.open,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (files.isEmpty || comment.body.trim().isNotEmpty)
+                  RichBodyText(
+                    comment.body,
+                    html: html,
+                    height: 1.55,
+                    imageLoader: imageLoader,
+                    imageFallbackUrl: imageFallback?.resolveUrl,
+                    onOpenImage: imageFallback?.open,
+                  ),
+                if (files.isNotEmpty)
+                  CommentFiles(
+                    files,
+                    ticket: ticket,
+                    imageLoader: imageLoader,
+                    imageFallback: imageFallback,
+                    onOpenFile: onOpenFile,
+                  ),
+              ],
             ),
           ),
         ],
@@ -138,17 +158,17 @@ class ActivityRow extends StatelessWidget {
                 for (final name in event.attachments)
                   switch ((onOpenFile, _fileNamed(name), ticket)) {
                     (final open?, final file?, final t?)
-                        when kVideoExts.contains(_extOf(file)) =>
+                        when kVideoExts.contains(attachmentExt(file)) =>
                       AttachmentVideoFrame(
                         ticket: t,
                         attachment: file,
                         onTap: () => open(file),
                       ),
-                    (final open?, final file?, _) => _AttachmentChip(
+                    (final open?, final file?, _) => AttachmentChip(
                       name,
                       onTap: () => open(file),
                     ),
-                    _ => _AttachmentChip(name),
+                    _ => AttachmentChip(name),
                   },
               ],
             ),
@@ -156,13 +176,6 @@ class ActivityRow extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  static String _extOf(TicketAttachment file) {
-    final ext = file.extension;
-    if (ext != null) return ext.toLowerCase();
-    final dot = file.title.lastIndexOf('.');
-    return dot < 0 ? '' : file.title.substring(dot + 1).toLowerCase();
   }
 
   TicketAttachment? _fileNamed(String name) {
@@ -195,59 +208,5 @@ class _NoteCard extends StatelessWidget {
       ),
       child: child,
     );
-  }
-}
-
-/// A chip naming a file attached in a state-change comment (e.g. a reopen
-/// with an added screen recording). Opens the file when [onTap] is set.
-class _AttachmentChip extends StatelessWidget {
-  const _AttachmentChip(this.name, {this.onTap});
-  final String name;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final tappable = onTap != null;
-    // A file that opens reads as a link (accent, with its kind's icon) so it
-    // doesn't look like the static label of a file that's gone.
-    final ink = tappable ? c.accent : c.textSecondary;
-    return HoverSurface(
-      onTap: onTap,
-      padding: EdgeInsets.symmetric(
-        horizontal: context.spacing.sm,
-        vertical: context.spacing.xxs,
-      ),
-      color: tappable ? c.selectionFill : c.surfaceSubtle,
-      borderRadius: BorderRadius.circular(context.radii.sm),
-      border: Border.all(color: tappable ? c.selectionBorder : c.border),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            tappable ? _iconFor(name) : LucideIcons.paperclip300,
-            size: context.sizes.iconXs,
-            color: tappable ? ink : c.textTertiary,
-          ),
-          SizedBox(width: context.spacing.xs),
-          Flexible(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.typography.caption.copyWith(color: ink),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static IconData _iconFor(String name) {
-    final dot = name.lastIndexOf('.');
-    final ext = dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
-    if (kVideoExts.contains(ext)) return LucideIcons.circlePlay300;
-    if (kImageExts.contains(ext)) return LucideIcons.image300;
-    return LucideIcons.eye300;
   }
 }

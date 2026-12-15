@@ -155,6 +155,7 @@ Comment commentFromRow(CommentRow r) => Comment(
     orElse: () => CommentOrigin.provider,
   ),
   synced: r.synced,
+  attachments: decodeAttachments(r.attachmentsJson),
 );
 
 CommentsCompanion commentToCompanion(Comment c) => CommentsCompanion.insert(
@@ -165,6 +166,7 @@ CommentsCompanion commentToCompanion(Comment c) => CommentsCompanion.insert(
   createdAt: c.createdAt,
   origin: Value(c.origin.name),
   synced: Value(c.synced),
+  attachmentsJson: Value(encodeAttachments(c.attachments)),
 );
 
 ActivityEvent activityFromRow(ActivityRow r) => ActivityEvent(
@@ -377,3 +379,22 @@ TicketProviderEntity? decodeProviderEntity(String? raw) {
 
 String? encodeProviderEntity(TicketProviderEntity? entity) =>
     entity == null ? null : jsonEncode(entity.toJson());
+
+List<TicketAttachment> decodeAttachments(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return const [];
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return const [];
+    return [
+      for (final e in decoded)
+        if (e is Map) TicketAttachment.fromJson(Map<String, dynamic>.from(e)),
+    ];
+  } on FormatException {
+    return const [];
+  } on CheckedFromJsonException {
+    return const [];
+  }
+}
+
+String? encodeAttachments(List<TicketAttachment> files) =>
+    files.isEmpty ? null : jsonEncode([for (final f in files) f.toJson()]);

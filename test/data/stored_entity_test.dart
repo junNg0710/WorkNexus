@@ -4,6 +4,7 @@ import 'package:work_nexus/core/data/mappers/mappers.dart';
 import 'package:work_nexus/core/database/database.dart';
 import 'package:work_nexus/core/domain/entities/activity_event.dart';
 import 'package:work_nexus/core/domain/entities/comment.dart';
+import 'package:work_nexus/core/domain/entities/provider_entity.dart';
 import 'package:work_nexus/core/domain/entities/ticket.dart';
 import 'package:work_nexus/core/domain/value_objects/priority.dart';
 import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
@@ -52,6 +53,16 @@ void main() {
       authorName: 'a',
       body: 'b',
       createdAt: _at,
+      attachments: [
+        TicketAttachment(
+          id: '9',
+          title: 'receive.png',
+          url: 'https://zt/file-read-9.png',
+          extension: 'png',
+          size: 12,
+          addedDate: DateTime(2026, 12, 14, 12, 1, 41),
+        ),
+      ],
     );
     final activity = ActivityEvent(
       id: 'e1',

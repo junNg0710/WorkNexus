@@ -64,13 +64,18 @@ List<ZenTaoEntity> zentaoChildren(Object? raw) {
   ]..sort((a, b) => (zentaoInt(a.id) ?? 0).compareTo(zentaoInt(b.id) ?? 0));
 }
 
-/// ZenTao returns `files` as an id-keyed object (`{ "7931": {...}, ... }`);
-/// normalize it to a list, ordered by ascending id (upload order).
+/// ZenTao returns `files` as an id-keyed object (`{ "7931": {...}, ... }`),
+/// or as a plain list; normalize both to a list, ordered by ascending id
+/// (upload order).
 List<ZenTaoFile> zentaoFiles(Object? raw) {
-  if (raw is! Map) return const [];
+  final values = switch (raw) {
+    final List<Object?> list => list,
+    final Map<Object?, Object?> map => map.values,
+    _ => const <Object?>[],
+  };
   final entries =
       <Map<String, dynamic>>[
-        for (final v in raw.values)
+        for (final v in values)
           if (v is Map) Map<String, dynamic>.from(v),
       ]..sort((a, b) {
         final ai = zentaoInt(a['id']) ?? 0;
@@ -80,7 +85,8 @@ List<ZenTaoFile> zentaoFiles(Object? raw) {
   return [for (final e in entries) ZenTaoFile.fromJson(e)];
 }
 
-/// A file attached to a ZenTao object (`bug.files[<id>]`).
+/// A file attached to a ZenTao object (`bug.files[<id>]`) or to one comment
+/// on it (`action.files[<id>]`).
 @JsonSerializable(createToJson: false)
 class ZenTaoFile {
   const ZenTaoFile({
@@ -93,6 +99,7 @@ class ZenTaoFile {
     this.webPath,
     this.addedBy,
     this.addedDate,
+    this.extra,
   });
 
   final Object? id;
@@ -107,6 +114,9 @@ class ZenTaoFile {
   final Object? webPath;
   final Object? addedBy;
   final Object? addedDate;
+
+  /// `editor` marks an image pasted into rich text, not attached beside it.
+  final Object? extra;
 
   factory ZenTaoFile.fromJson(Map<String, dynamic> json) =>
       _$ZenTaoFileFromJson(json);
@@ -250,6 +260,7 @@ class ZenTaoAction {
     this.comment,
     this.date,
     this.extra,
+    this.files = const [],
   });
 
   final Object? id;
@@ -258,6 +269,11 @@ class ZenTaoAction {
   final Object? comment;
   final Object? date;
   final Object? extra; // String | object (assignee / resolution / …)
+
+  /// Files of this entry alone: the ones attached to a comment are listed
+  /// here and not under the ticket's own `files`.
+  @JsonKey(fromJson: zentaoFiles)
+  final List<ZenTaoFile> files;
 
   factory ZenTaoAction.fromJson(Map<String, dynamic> json) =>
       _$ZenTaoActionFromJson(json);
