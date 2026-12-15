@@ -4,6 +4,7 @@ import 'package:work_nexus/core/domain/value_objects/priority.dart';
 import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
 import 'package:work_nexus/core/domain/value_objects/unified_status.dart';
 import 'package:work_nexus/core/util/html_to_markdown.dart';
+import 'package:work_nexus/tools/zentao/data/mappers/zentao_action_mapper.dart';
 import 'package:work_nexus/tools/zentao/data/mappers/zentao_normalize.dart';
 import 'package:work_nexus/tools/zentao/data/models/zentao_models.dart';
 

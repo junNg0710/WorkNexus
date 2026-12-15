@@ -18,6 +18,7 @@ import '../../../../core/network/api_paging.dart';
 import '../../../../core/util/cancel_signal.dart';
 import '../../../../core/util/synthetic_labels.dart';
 import '../datasources/zentao_client.dart';
+import '../mappers/zentao_action_mapper.dart';
 import '../mappers/zentao_normalize.dart';
 import '../models/zentao_action_result.dart';
 import '../models/zentao_models.dart';
