@@ -1,20 +1,19 @@
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/domain/usecases/find_ticket_due.dart';
 
 /// Extracts the target deadline from ticket metadata, labels, or task/bug entity.
 DateTime? extractZenTaoDeadline(Ticket ticket) {
   final pe = ticket.providerEntity;
-  if (pe is ZenTaoBugEntity && pe.deadline != null && pe.deadline!.isNotEmpty) {
-    return DateTime.tryParse(pe.deadline!);
-  }
-  if (pe is ZenTaoTaskEntity &&
-      pe.deadline != null &&
-      pe.deadline!.isNotEmpty) {
-    return DateTime.tryParse(pe.deadline!);
-  }
+  final text = switch (pe) {
+    ZenTaoBugEntity(:final deadline) => deadline,
+    ZenTaoTaskEntity(:final deadline) => deadline,
+    _ => null,
+  };
+  if (FindTicketDue.parseDay(text) case final day?) return day;
   for (final l in ticket.labels) {
     if (l.startsWith('deadline:')) {
-      return DateTime.tryParse(l.substring(9));
+      return FindTicketDue.parseDay(l.substring(9));
     }
   }
   return null;

@@ -81,7 +81,7 @@ void main() {
     expect(find.text('S-14'), findsOneWidget);
 
     // Status pill
-    expect(find.text('In Progress'), findsOneWidget);
+    expect(find.text('In progress'), findsOneWidget);
 
     // Assignee initials and name
     expect(find.text('SV'), findsOneWidget);

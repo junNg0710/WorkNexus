@@ -18,6 +18,7 @@ import 'presentation/detail/subtask_list.dart';
 import 'presentation/detail/task_detail_sections.dart';
 import 'presentation/detail/task_effort_bar.dart';
 import 'presentation/detail/zentao_card_actions.dart';
+import 'presentation/detail/zentao_detail.dart';
 import 'presentation/detail/zentao_ticket_actions.dart';
 import 'presentation/nav/zentao_nav_pane.dart';
 import 'presentation/providers/zentao_metrics_providers.dart';
@@ -149,8 +150,15 @@ class ZentaoModule extends ToolModule {
     Ticket ticket, {
     VoidCallback? onClose,
   }) {
-    // ZenTao uses the standard tabbed panel
-    return null;
+    // A bug or task gets its own page; anything else (a story) the shared
+    // tabbed panel.
+    if (!const {
+      'bug',
+      'task',
+    }.contains((ticket.externalType ?? '').toLowerCase())) {
+      return null;
+    }
+    return ZenTaoDetail(ticket: ticket, onClose: onClose);
   }
 
   @override

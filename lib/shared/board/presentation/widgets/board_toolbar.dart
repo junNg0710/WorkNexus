@@ -25,6 +25,7 @@ class BoardToolbar extends StatelessWidget {
     this.sortFields = boardSortFields,
     this.searchScope,
     required this.refresh,
+    this.display,
     required this.modes,
     required this.viewMode,
     required this.onViewMode,
@@ -44,6 +45,9 @@ class BoardToolbar extends StatelessWidget {
   /// What the board is scoped to, named in the search's placeholder.
   final String? searchScope;
   final Widget refresh;
+
+  /// What the cards show, beside Sort on the Kanban view; none when null.
+  final Widget? display;
   final List<ToolViewMode> modes;
   final ViewModeId viewMode;
   final ValueChanged<ViewModeId> onViewMode;
@@ -69,6 +73,7 @@ class BoardToolbar extends StatelessWidget {
         ? BoardSortButton(fields: sortFields)
         : null;
     final filtersButton = this.filtersButton;
+    final display = viewMode == _kanban ? this.display : null;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: context.colors.surface,
@@ -86,12 +91,12 @@ class BoardToolbar extends StatelessWidget {
               scopesMenu: filters.isEmpty
                   ? null
                   : AppSegmentedTabsMenu(tabs: filters),
-              filters: sortButton == null
+              filters: sortButton == null && display == null
                   ? filtersButton
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       spacing: s.sm,
-                      children: [?filtersButton, sortButton],
+                      children: [?filtersButton, ?sortButton, ?display],
                     ),
               search: ContextualSearchField(scope: searchScope),
               refresh: refresh,

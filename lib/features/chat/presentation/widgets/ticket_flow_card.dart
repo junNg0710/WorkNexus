@@ -6,6 +6,7 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/util/ticket_flow_labels.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../core/widgets/ticket_kind_icon.dart';
 import '../../../../l10n/app_localizations.dart';

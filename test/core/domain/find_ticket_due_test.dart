@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:work_nexus/core/domain/entities/provider_entity.dart';
 import 'package:work_nexus/core/domain/entities/ticket.dart';
+import 'package:work_nexus/core/domain/usecases/find_ticket_due.dart';
 import 'package:work_nexus/core/domain/value_objects/priority.dart';
 import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
 import 'package:work_nexus/core/domain/value_objects/unified_status.dart';
-import 'package:work_nexus/features/chat/domain/usecases/find_ticket_due.dart';
 
 Ticket _ticket(TicketProviderEntity entity) => Ticket(
   id: 'acc:1',

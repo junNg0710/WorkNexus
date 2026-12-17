@@ -1,7 +1,7 @@
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/provider_type.dart';
-import '../value_objects/ticket_flow.dart';
+import '../value_objects/ticket_person.dart';
 
 /// Who to name on a linked ticket's card: the assignee of a ZenTao bug, task
 /// or story (a login), whoever an issue is assigned to (names), else the

@@ -21,10 +21,14 @@ class BugAttachments extends StatelessWidget {
     super.key,
     required this.ticket,
     required this.attachments,
+    this.bare = false,
   });
 
   final Ticket ticket;
   final List<TicketAttachment> attachments;
+
+  /// Just the files, for a card that heads them itself.
+  final bool bare;
 
   @override
   Widget build(BuildContext context) {
@@ -33,8 +37,10 @@ class BugAttachments extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionLabel('${l.attachments} · ${attachments.length}'),
-        SizedBox(height: context.spacing.md),
+        if (!bare) ...[
+          SectionLabel('${l.attachments} · ${attachments.length}'),
+          SizedBox(height: context.spacing.md),
+        ],
         for (var i = 0; i < attachments.length; i++) ...[
           if (i > 0) SizedBox(height: context.spacing.sm),
           _AttachmentRow(ticket: ticket, attachment: attachments[i]),

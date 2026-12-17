@@ -279,7 +279,7 @@ TicketProviderEntity _zentaoBugEntity(
   // Account handle, matching `Ticket.assignee` above (see note there).
   assignedTo: accountHandle(e.assignedTo),
   assignedDate: parseZenTaoDate(e.assignedDate),
-  deadline: _text(e.deadline),
+  deadline: _day(e.deadline),
   resolvedBy: accountName(e.resolvedBy),
   resolvedByHandle: accountHandle(e.resolvedBy),
   resolvedDate: parseZenTaoDate(e.resolvedDate),

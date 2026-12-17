@@ -96,17 +96,17 @@ class ZenTaoRowStatusPill extends StatelessWidget {
 
     final (label, bg, fg) = switch (zentaoTaskColumnFor(ticket)) {
       ZenTaoTaskColumn.notStarted => (
-        l.boardTaskColNotStarted,
+        l.ticketStepNotStarted,
         c.surfaceSubtle,
         c.textSecondary,
       ),
       ZenTaoTaskColumn.inProgress => (
-        l.boardTaskColInProgress,
+        l.ticketStepDoing,
         c.mixT(c.accent, 0.12),
         c.accent,
       ),
       ZenTaoTaskColumn.paused => (
-        l.boardTaskColPaused,
+        l.ticketStepPaused,
         c.mixT(c.warning, 0.15),
         c.warning,
       ),
@@ -116,7 +116,7 @@ class ZenTaoRowStatusPill extends StatelessWidget {
         c.success,
       ),
       ZenTaoTaskColumn.canceled => (
-        l.boardTaskColCanceled,
+        l.ticketStepCanceled,
         c.mixT(c.error, 0.12),
         c.error,
       ),

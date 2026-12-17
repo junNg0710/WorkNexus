@@ -1,8 +1,8 @@
-import '../../../../core/domain/entities/provider_entity.dart';
-import '../../../../core/domain/entities/ticket.dart';
-import '../../../../core/domain/value_objects/provider_type.dart';
-import '../../../../core/domain/value_objects/unified_status.dart';
+import '../entities/provider_entity.dart';
+import '../entities/ticket.dart';
+import '../value_objects/provider_type.dart';
 import '../value_objects/ticket_flow.dart';
+import '../value_objects/unified_status.dart';
 
 /// Where a ticket linked in a chat is on its way: a ZenTao bug or task, a
 /// GitLab merge request or a GitHub pull request. Null for anything without

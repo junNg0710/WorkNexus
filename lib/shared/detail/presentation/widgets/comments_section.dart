@@ -26,9 +26,22 @@ class CommentsSection extends ConsumerWidget {
     super.key,
     required this.ticket,
     required this.imageFallback,
+    this.commentsOnly = false,
+    this.composer = true,
+    this.empty,
   });
 
+  /// What an empty thread says; "No activity yet" when null.
+  final String? empty;
+
   final Ticket ticket;
+
+  /// The comments alone, without the other activity.
+  final bool commentsOnly;
+
+  /// Whether the box to write a comment follows the thread; off where the
+  /// page keeps one of its own.
+  final bool composer;
 
   /// Comments share the ticket's provider context, so inline images get the
   /// same "open in browser" fallback as the description.
@@ -45,10 +58,11 @@ class CommentsSection extends ConsumerWidget {
         if (cm.origin == CommentOrigin.provider) cm,
     ];
     // Activity that isn't a comment (comments are drawn as cards).
-    final activity =
-        (ref.watch(activityProvider(ticket.id)).asData?.value ??
-                const <ActivityEvent>[])
-            .where((a) => a.action != 'commented');
+    final activity = commentsOnly
+        ? const <ActivityEvent>[]
+        : (ref.watch(activityProvider(ticket.id)).asData?.value ??
+                  const <ActivityEvent>[])
+              .where((a) => a.action != 'commented');
     // Activity rows name their files; these are what a name resolves to.
     final files = switch (ticket.providerEntity) {
       ZenTaoBugEntity(:final attachments) => attachments,
@@ -64,7 +78,7 @@ class CommentsSection extends ConsumerWidget {
       children: [
         if (items.isEmpty)
           Text(
-            AppL10n.of(context).noActivityYet,
+            empty ?? AppL10n.of(context).noActivityYet,
             style: context.typography.secondary.copyWith(color: c.textTertiary),
           ),
         // Comments and notes are often copied (a link, a build URL), so the
@@ -100,9 +114,11 @@ class CommentsSection extends ConsumerWidget {
             ],
           ),
         ),
-        SizedBox(height: context.spacing.md),
-        // Never a draft carried over to the next ticket the panel shows.
-        CommentComposer(key: ValueKey(ticket.id), ticket: ticket),
+        if (composer) ...[
+          SizedBox(height: context.spacing.md),
+          // Never a draft carried over to the next ticket the panel shows.
+          CommentComposer(key: ValueKey(ticket.id), ticket: ticket),
+        ],
       ],
     );
   }

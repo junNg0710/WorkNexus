@@ -26,6 +26,8 @@ class BoardColumnFrame extends StatelessWidget {
     required this.itemBuilder,
     this.highlighted = false,
     this.onFold,
+    this.width,
+    this.side,
   });
 
   final Widget dot;
@@ -39,6 +41,14 @@ class BoardColumnFrame extends StatelessWidget {
   /// without it.
   final VoidCallback? onFold;
 
+  /// The column's width; the board's standard one when null.
+  final double? width;
+
+  /// A few quiet words at the header's end, like what the column waits on;
+  /// given (even empty), the count follows the name instead of ending the
+  /// header.
+  final String? side;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -50,7 +60,7 @@ class BoardColumnFrame extends StatelessWidget {
     return AnimatedContainer(
       duration: AppMotion.base,
       curve: Curves.easeOut,
-      width: context.sizes.boardColumn,
+      width: width ?? context.sizes.boardColumn,
       decoration: BoxDecoration(
         color: highlighted ? c.selectionFill : c.surface,
         borderRadius: BorderRadius.circular(context.radii.lg),
@@ -68,18 +78,27 @@ class BoardColumnFrame extends StatelessWidget {
               children: [
                 dot,
                 SizedBox(width: s.md),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.typography.bodySmStrong.copyWith(
-                      color: c.textPrimary,
+                if (side case final side?) ...[
+                  // The count right after the name, the side words at the end.
+                  Flexible(child: _Label(label)),
+                  SizedBox(width: s.md),
+                  badge,
+                  Expanded(
+                    child: Text(
+                      side,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: context.typography.caption.copyWith(
+                        color: c.textSecondary,
+                      ),
                     ),
                   ),
-                ),
-                SizedBox(width: s.md),
-                badge,
+                ] else ...[
+                  Expanded(child: _Label(label)),
+                  SizedBox(width: s.md),
+                  badge,
+                ],
                 if (onFold case final fold?) ...[
                   SizedBox(width: s.xs),
                   AppIconButton(
@@ -108,6 +127,23 @@ class BoardColumnFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A column's name, on one line.
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: context.typography.bodySmStrong.copyWith(
+      color: context.colors.textPrimary,
+    ),
+  );
 }
 
 /// The small status dot at the leading edge of a column header.

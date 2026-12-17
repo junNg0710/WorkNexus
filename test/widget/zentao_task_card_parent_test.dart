@@ -14,6 +14,7 @@ import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/features/translation/presentation/translation_providers.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
+import 'package:work_nexus/tools/zentao/presentation/providers/zentao_card_extras_provider.dart';
 import 'package:work_nexus/tools/zentao/presentation/widgets/zentao_board_card.dart';
 import 'package:work_nexus/tools/zentao/presentation/widgets/zentao_card_parent.dart';
 
@@ -38,8 +39,10 @@ void main() {
     Ticket ticket, {
     List<Ticket> synced = const [],
     double width = 256,
+    Set<ZenTaoCardExtra> extras = const {ZenTaoCardExtra.parent},
   }) => ProviderScope(
     overrides: [
+      zentaoCardExtrasProvider.overrideWith(() => _Extras(extras)),
       ticketsProvider.overrideWith((ref) => Stream.value(synced)),
       lookupsProvider.overrideWithValue((
         accounts: const {},
@@ -113,7 +116,20 @@ void main() {
     expect(find.byType(ZenTaoCardParent), findsNothing);
   });
 
-  testWidgets('a narrow bug card wraps its tags instead of overflowing', (
+  testWidgets('the parent line waits for the Display menu', (tester) async {
+    final subtask = _task.copyWith(
+      providerEntity: const TicketProviderEntity.zentaoTask(
+        parentId: '12964',
+        parentName: 'Save assets from a cloud drive',
+      ),
+    );
+    await tester.pumpWidget(harness(subtask, extras: const {}));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ZenTaoCardParent), findsNothing);
+  });
+
+  testWidgets('a narrow bug card fits its number, severity and age', (
     tester,
   ) async {
     final bug = _task.copyWith(
@@ -124,11 +140,22 @@ void main() {
       priority: Priority.urgent,
       updatedAt: DateTime.now().subtract(const Duration(days: 220)),
     );
-    await tester.pumpWidget(harness(bug, width: 220));
+    await tester.pumpWidget(
+      harness(bug, width: 220, extras: const {ZenTaoCardExtra.updated}),
+    );
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
     expect(find.text('220d ago'), findsOneWidget);
-    expect(find.text('Critical'), findsOneWidget);
+    expect(find.text('S1'), findsOneWidget);
   });
+}
+
+class _Extras extends ZenTaoCardExtrasController {
+  _Extras(this.on);
+
+  final Set<ZenTaoCardExtra> on;
+
+  @override
+  Set<ZenTaoCardExtra> build() => on;
 }

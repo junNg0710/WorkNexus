@@ -87,7 +87,8 @@ class DetailPanel extends ConsumerWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(
-            left: BorderSide(color: c.border),
+            // A clear edge, so the panel stands apart from the dimmed page.
+            left: BorderSide(color: c.borderStrong),
             top: BorderSide(color: wsColor, width: context.borders.accent),
           ),
         ),

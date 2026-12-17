@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/domain/value_objects/ticket_flow.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/theme/contrast.dart';
-import '../../domain/value_objects/ticket_flow.dart';
+import '../../../../core/util/ticket_flow_labels.dart';
 import 'chat_style.dart';
-import 'ticket_flow_labels.dart';
 
 /// The colours and corners of the cards for what a message links. Not a theme
 /// over them: the menus and dialogs opened from one keep the app's own.

@@ -28,16 +28,17 @@ class ZenTaoBugColumnCard extends ConsumerStatefulWidget {
   const ZenTaoBugColumnCard({
     super.key,
     required this.column,
-    required this.toggled,
-    required this.onToggleFold,
+    required this.width,
+    required this.folded,
+    required this.onFold,
   });
 
   final ZenTaoBugBoardColumn column;
+  final double width;
 
-  /// Whether the user flipped this column from how it opens by default:
-  /// Closed starts folded, every other column open.
-  final bool toggled;
-  final VoidCallback onToggleFold;
+  /// Shown as a strip, which still takes a dropped card.
+  final bool folded;
+  final VoidCallback onFold;
 
   @override
   ConsumerState<ZenTaoBugColumnCard> createState() =>
@@ -54,6 +55,7 @@ class _ZenTaoBugColumnCardState extends ConsumerState<ZenTaoBugColumnCard> {
       zentaoBugColumnStreamProvider(col.column).select((s) => s.hasMore),
     );
     final (label, color) = bugColumnVisual(context, col.column);
+    final l = AppL10n.of(context);
     return DragTarget<Ticket>(
       onWillAcceptWithDetails: (details) {
         final accepted = _canDrop(details.data, col.column);
@@ -65,16 +67,22 @@ class _ZenTaoBugColumnCardState extends ConsumerState<ZenTaoBugColumnCard> {
         setState(() => _over = false);
         await _handleDrop(details.data, col.column);
       },
-      builder: (context, _, _) => _folded
+      builder: (context, _, _) => widget.folded
           ? BoardFoldedColumn(
               highlighted: _over,
               dot: BoardColumnDot(color),
               label: label,
               badge: PagedColumnCount(col.count, more: more),
-              onOpen: widget.onToggleFold,
+              onOpen: widget.onFold,
             )
           : BoardColumnFrame(
-              onFold: widget.onToggleFold,
+              width: widget.width,
+              onFold: widget.onFold,
+              side: switch (col.column) {
+                ZenTaoBugColumn.confirmedToFix => l.boardSideToFix,
+                ZenTaoBugColumn.resolvedVerify => l.boardSideToVerify,
+                _ => '',
+              },
               highlighted: _over,
               dot: BoardColumnDot(color),
               label: label,
@@ -101,11 +109,6 @@ class _ZenTaoBugColumnCardState extends ConsumerState<ZenTaoBugColumnCard> {
             ),
     );
   }
-
-  /// Closed starts folded (its bugs are done with); an empty column stays
-  /// open, so the board keeps its shape. Any column folds from its header.
-  bool get _folded =>
-      (widget.column.column == ZenTaoBugColumn.closed) != widget.toggled;
 
   bool _canDrop(Ticket ticket, ZenTaoBugColumn target) {
     final current = zentaoBugColumnFor(ticket);

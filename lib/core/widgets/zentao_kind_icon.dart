@@ -23,7 +23,7 @@ class ZenTaoKindIcon extends StatelessWidget {
     final s = context.spacing;
     final (icon, color) = switch (objectType?.trim().toLowerCase()) {
       'bug' => (LucideIcons.bug500, c.error),
-      'task' => (LucideIcons.clipboardList500, c.accent),
+      'task' => (LucideIcons.clipboardList500, c.task),
       'story' => (LucideIcons.bookOpenText500, c.info),
       'todo' => (LucideIcons.listChecks500, c.notice),
       'execution' || 'project' => (LucideIcons.kanban500, c.caution),

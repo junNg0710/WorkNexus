@@ -32,6 +32,10 @@ class AppSizes extends ThemeExtension<AppSizes> {
   double get sidePanel => 400; // slide-over panels (notifications, threads)
   double get boardColumn => 272; // one kanban column
   double get boardColumnFolded => 44; // a kanban column folded to a strip
+  double get boardFace => 26; // a face in a card's stack of people
+  double get boardFaceOverlap => 5; // how far each face lies over the last
+  double get priorityBars => 12; // the four bars of a priority, tallest
+  double get priorityBar => 3; // and each one's width
   double get stateMessage => 360; // max line length of an empty / error message
   double get pageMaxWidth => 1000; // content of a full page (workspace pages)
   double get readingWidth => 780; // a long-form document column (~80 chars)
@@ -57,6 +61,12 @@ class AppSizes extends ThemeExtension<AppSizes> {
   double get ticketProgressBar => 3; // and how thick they are
   double get ticketRowAction => 74; // a row's button, at least
   double get ticketAvatar => 22; // who has the ticket, on its card
+  double get detailFace => 32; // a person under a ticket's title on its page
+  double get severityDot => 9; // a severity's colour beside its name
+  double get statusStepBar => 5; // one step's bar in a ticket's status track
+  double get peopleRoleLabel =>
+      72; // the role column of a ticket's people popover
+  double get commentBoxMax => 240; // a page-foot comment box, before it scrolls
   double get fileCard => 350; // a file sent in a message
   double get fileTileMin => 220; // a file inside a bubble, at least
   double get chatAttachmentThumb => 84; // a file waiting in the composer

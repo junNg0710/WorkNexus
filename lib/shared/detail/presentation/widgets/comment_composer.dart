@@ -13,6 +13,7 @@ import '../../../../core/domain/value_objects/provider_type.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/util/dropped_files.dart';
@@ -31,9 +32,17 @@ import '../../../../l10n/app_localizations.dart';
 /// story's, can carry files. GitLab / GitHub take Markdown, written as plain
 /// text.
 class CommentComposer extends ConsumerStatefulWidget {
-  const CommentComposer({super.key, required this.ticket});
+  const CommentComposer({
+    super.key,
+    required this.ticket,
+    this.compact = false,
+  });
 
   final Ticket ticket;
+
+  /// A small box kept at the foot of a page: its toolbar waits until it is
+  /// first used, and a long comment scrolls inside it.
+  final bool compact;
 
   @override
   ConsumerState<CommentComposer> createState() => _CommentComposerState();
@@ -156,7 +165,9 @@ class _CommentComposerState extends ConsumerState<CommentComposer> {
             ignoring: _posting,
             child: RichTextEditor(
               controller: _html,
-              minHeight: 96,
+              compact: widget.compact,
+              minHeight: widget.compact ? context.spacing.xl6 : 96,
+              maxHeight: widget.compact ? context.sizes.commentBoxMax : null,
               placeholder: l.writeCommentHint,
               imageLoader: (url) => getIt<TicketDetailService>()
                   .fetchTicketImage(widget.ticket, url),
@@ -236,7 +247,8 @@ class _PlainField extends StatelessWidget {
         hintStyle: context.typography.body.copyWith(color: c.textTertiary),
         border: border(c.border),
         enabledBorder: border(c.border),
-        focusedBorder: border(c.accent),
+        // The caret alone shows the focus: the box keeps its outline.
+        focusedBorder: border(c.border),
       ),
     );
   }

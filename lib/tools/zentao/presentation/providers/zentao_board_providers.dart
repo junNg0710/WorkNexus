@@ -256,10 +256,9 @@ final zentaoExecutionsProvider =
       }
     });
 
+// Closed is always a column: folded at first, it loads once opened.
 final zentaoBugBoardProvider = Provider<ZenTaoBugBoardModel>(
-  (ref) => BuildZenTaoBugBoard(
-    includeClosed: ref.watch(zentaoBugTabProvider) == ZenTaoBugBrowseType.all,
-  )(ref.watch(boardQueryProvider)),
+  (ref) => const BuildZenTaoBugBoard()(ref.watch(boardQueryProvider)),
 );
 
 class ZenTaoTaskDueThisWeekNotifier extends Notifier<bool> {

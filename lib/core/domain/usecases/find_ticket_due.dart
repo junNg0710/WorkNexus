@@ -1,5 +1,5 @@
-import '../../../../core/domain/entities/provider_entity.dart';
-import '../../../../core/domain/entities/ticket.dart';
+import '../entities/provider_entity.dart';
+import '../entities/ticket.dart';
 
 /// The day a ticket is due and how many days from today that is (negative
 /// once past).
@@ -15,7 +15,7 @@ class FindTicketDue {
       ZenTaoTaskEntity(:final deadline) => deadline,
       _ => null,
     };
-    final day = DateTime.tryParse(text?.trim() ?? '');
+    final day = parseDay(text);
     if (day == null) return null;
     // In UTC, where every day is 24 hours long.
     final days = DateTime.utc(
@@ -24,5 +24,12 @@ class FindTicketDue {
       day.day,
     ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
     return (day: day, days: days);
+  }
+
+  /// A ZenTao date: null when there is none, which ZenTao may write as
+  /// `0000-00-00` (Dart would read that as a day in the year -1).
+  static DateTime? parseDay(String? text) {
+    final day = DateTime.tryParse(text?.trim() ?? '');
+    return day == null || day.year < 1 ? null : day;
   }
 }

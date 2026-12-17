@@ -5,42 +5,30 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/chat_colors.dart';
 
-/// The composer's outline around everything in it, in the accent while the
-/// input ([focus]) is typed in.
+/// The composer's outline around everything in it. It stays the same while
+/// the input is typed in: the caret alone shows where the focus is.
 class ChatComposerBox extends StatelessWidget {
-  const ChatComposerBox({
-    super.key,
-    required this.focus,
-    required this.children,
-  });
+  const ChatComposerBox({super.key, required this.children});
 
-  final FocusNode focus;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return ListenableBuilder(
-      listenable: focus,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.chatColors.tile,
+      borderRadius: BorderRadius.circular(context.radii.bubble),
+      border: Border.all(
+        color: context.colors.borderStrong,
+        width: context.borders.hairline,
       ),
-      builder: (context, child) => DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.chatColors.tile,
-          borderRadius: BorderRadius.circular(context.radii.bubble),
-          border: Border.all(
-            color: focus.hasFocus ? c.accent : c.borderStrong,
-            width: context.borders.hairline,
-          ),
-        ),
-        child: child,
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       ),
-    );
-  }
+    ),
+  );
 }

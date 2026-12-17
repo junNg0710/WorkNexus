@@ -172,6 +172,21 @@ void main() {
     expect(t.status, UnifiedStatus.inprogress);
   });
 
+  test('a bug without a deadline has none, not one in the year -1', () {
+    final t = normalizeZenTao(
+      ZenTaoEntity.fromJson(const {
+        'id': 6,
+        'title': 'A bug',
+        'status': 'active',
+        'deadline': '0000-00-00',
+      }),
+      type: ZenTaoType.bug,
+      accountId: 'ztB',
+      baseUrl: 'https://z',
+    );
+    expect((t.providerEntity! as ZenTaoBugEntity).deadline, isNull);
+  });
+
   test('html <img> keeps its absolute URL (no double-prefix)', () {
     const html =
         '<p>x</p><img src="https://z.example.com/zentao/file-read-18796.png" '

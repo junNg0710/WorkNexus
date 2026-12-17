@@ -1,19 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/domain/usecases/describe_ticket_flow.dart';
+import '../../../../core/domain/value_objects/ticket_flow.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/platform/app_resume.dart';
 import '../../../../core/platform/open_external.dart';
+import '../../../../core/util/ticket_flow_labels.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../domain/usecases/describe_ticket_flow.dart';
 import '../../domain/usecases/find_linked_ticket.dart';
 import '../../domain/usecases/parse_merge_request_link.dart';
-import '../../domain/value_objects/ticket_flow.dart';
 import '../providers/chat_work_providers.dart';
 import '../providers/merge_request_providers.dart';
 import 'chat_links.dart';
-import 'ticket_flow_labels.dart';
 
 /// What a card or row for a linked ticket shows: the ticket and where it is
 /// on its way, or until it is known [note] on why not, which changes soon

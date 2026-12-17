@@ -187,7 +187,6 @@ class _ChatComposerState extends ConsumerState<ChatComposer> {
                   _focus.requestFocus();
                 },
                 child: ChatComposerBox(
-                  focus: _focus,
                   children: [
                     ReplyDraftBanner(
                       thread: thread,

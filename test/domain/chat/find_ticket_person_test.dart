@@ -5,7 +5,7 @@ import 'package:work_nexus/core/domain/value_objects/priority.dart';
 import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
 import 'package:work_nexus/core/domain/value_objects/unified_status.dart';
 import 'package:work_nexus/features/chat/domain/usecases/find_ticket_person.dart';
-import 'package:work_nexus/features/chat/domain/value_objects/ticket_flow.dart';
+import 'package:work_nexus/features/chat/domain/value_objects/ticket_person.dart';
 
 Ticket _ticket({
   ProviderType provider = ProviderType.zentao,

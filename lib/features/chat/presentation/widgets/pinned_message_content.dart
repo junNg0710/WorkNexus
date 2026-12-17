@@ -3,15 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/domain/usecases/describe_ticket_flow.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/chat_colors.dart';
+import '../../../../core/util/ticket_flow_labels.dart';
 import '../../../../core/widgets/ticket_kind_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_message.dart';
-import '../../domain/usecases/describe_ticket_flow.dart';
 import '../../domain/usecases/list_message_links.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';

@@ -6,15 +6,15 @@ import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/util/ticket_flow_labels.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_user.dart';
 import '../../domain/usecases/find_ticket_person.dart';
-import '../../domain/value_objects/ticket_flow.dart';
+import '../../domain/value_objects/ticket_person.dart';
 import '../providers/chat_group_providers.dart';
 import '../providers/chat_providers.dart';
 import 'chat_avatar.dart';
 import 'preview_ink.dart';
-import 'ticket_flow_labels.dart';
 
 /// Who has [ticket] now, if anyone, and the [user] of the chat that is: a
 /// tool names people by login, the chat knows their name and picture. Called

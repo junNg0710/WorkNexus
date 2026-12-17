@@ -81,6 +81,16 @@ import_edges:
     rule: "shared_inward"
     owner_phase: "Phase 5"
     reason: "Translation footer reads translation provider"
+  - source: lib/shared/detail/presentation/widgets/detail_translated_body.dart
+    target: lib/features/translation/presentation/translation_providers.dart
+    rule: "shared_inward"
+    owner_phase: "Phase 5"
+    reason: "A ticket's translated body reads translation provider"
+  - source: lib/shared/detail/presentation/widgets/detail_title_text.dart
+    target: lib/features/translation/presentation/translation_providers.dart
+    rule: "shared_inward"
+    owner_phase: "Phase 5"
+    reason: "A ticket's shown title follows its translation"
 
   # Other pre-existing exceptions
   - source: lib/features/chat/domain/usecases/translate_chat_message.dart
@@ -93,7 +103,7 @@ import_edges:
     rule: "5.1"
     owner_phase: "Phase 2"
   # Tools reading features/translation
-  - source: lib/tools/zentao/presentation/widgets/zentao_board_card.dart
+  - source: lib/tools/zentao/presentation/widgets/zentao_card_top_line.dart
     target: lib/features/translation/presentation/translation_providers.dart
     rule: "tool_isolation"
     owner_phase: "Phase 4"

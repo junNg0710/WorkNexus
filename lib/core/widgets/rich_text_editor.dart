@@ -39,6 +39,8 @@ class RichTextEditor extends StatefulWidget {
     this.minHeight = 220,
     this.placeholder,
     this.onDropFiles,
+    this.compact = false,
+    this.maxHeight,
   });
 
   final HtmlEditingController controller;
@@ -56,6 +58,13 @@ class RichTextEditor extends StatefulWidget {
   /// when neither can take a file.
   final ValueChanged<List<DroppedFile>>? onDropFiles;
 
+  /// Keeps the formatting toolbar away until the editor is first used, for
+  /// a box that waits small at the foot of a page.
+  final bool compact;
+
+  /// Taller text scrolls inside the editor instead of growing it past this.
+  final double? maxHeight;
+
   @override
   State<RichTextEditor> createState() => _RichTextEditorState();
 }
@@ -65,9 +74,19 @@ class _RichTextEditorState extends State<RichTextEditor> {
   final _scroll = ScrollController();
   bool _uploading = false;
 
+  /// Whether the editor has had focus: in [RichTextEditor.compact] the
+  /// toolbar shows from then on (not only while focused, so a toolbar menu
+  /// taking focus does not hide it under the pointer).
+  bool _used = false;
+
+  void _onFocus() {
+    if (!_used && _focus.hasFocus) setState(() => _used = true);
+  }
+
   @override
   void initState() {
     super.initState();
+    _focus.addListener(_onFocus);
     if (widget.onUploadImage != null) {
       widget.controller.onImagePaste = (bytes) =>
           _upload(bytes, 'pasted-${DateTime.now().millisecondsSinceEpoch}.png');
@@ -135,6 +154,18 @@ class _RichTextEditorState extends State<RichTextEditor> {
     final s = context.spacing;
     final l = AppL10n.of(context);
     final quill = widget.controller.quill;
+    final editor = QuillEditor(
+      controller: quill,
+      focusNode: _focus,
+      scrollController: _scroll,
+      config: QuillEditorConfig(
+        scrollable: false,
+        minHeight: widget.minHeight,
+        placeholder: widget.placeholder,
+        customStyles: _bodyStyles(context),
+        embedBuilders: [EditorImageEmbedBuilder(loader: widget.imageLoader)],
+      ),
+    );
     return FileDropTarget(
       enabled:
           !quill.readOnly &&
@@ -151,59 +182,57 @@ class _RichTextEditorState extends State<RichTextEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: s.xs, vertical: s.xxs),
-              color: c.surfaceSubtle,
-              child: QuillSimpleToolbar(
-                controller: quill,
-                config: QuillSimpleToolbarConfig(
-                  color: c.surfaceSubtle,
-                  sectionDividerColor: c.border,
-                  buttonOptions: editorToolbarButtons(context, quill),
-                  toolbarIconAlignment: WrapAlignment.start,
-                  showFontFamily: false,
-                  showFontSize: false,
-                  showSearchButton: false,
-                  showSubscript: false,
-                  showSuperscript: false,
-                  customButtons: [
-                    if (widget.onUploadImage != null)
-                      QuillToolbarCustomButtonOptions(
-                        tooltip: l.insertImage,
-                        icon: _uploading
-                            ? SizedBox.square(
-                                dimension: s.xl2,
-                                child: const CircularProgressIndicator(
-                                  strokeWidth: 1.6,
-                                ),
-                              )
-                            : Icon(LucideIcons.image300, size: s.xl2),
-                        onPressed: _uploading ? null : _pickImage,
-                      ),
-                  ],
+            if (!widget.compact || _used) ...[
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: s.xs,
+                  vertical: s.xxs,
                 ),
-              ),
-            ),
-            Divider(height: 1, color: c.border),
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: widget.minHeight),
-              child: Padding(
-                padding: EdgeInsets.all(s.lg),
-                child: QuillEditor(
+                color: c.surfaceSubtle,
+                child: QuillSimpleToolbar(
                   controller: quill,
-                  focusNode: _focus,
-                  scrollController: _scroll,
-                  config: QuillEditorConfig(
-                    scrollable: false,
-                    minHeight: widget.minHeight,
-                    placeholder: widget.placeholder,
-                    customStyles: _bodyStyles(context),
-                    embedBuilders: [
-                      EditorImageEmbedBuilder(loader: widget.imageLoader),
+                  config: QuillSimpleToolbarConfig(
+                    color: c.surfaceSubtle,
+                    sectionDividerColor: c.border,
+                    buttonOptions: editorToolbarButtons(context, quill),
+                    toolbarIconAlignment: WrapAlignment.start,
+                    showFontFamily: false,
+                    showFontSize: false,
+                    showSearchButton: false,
+                    showSubscript: false,
+                    showSuperscript: false,
+                    customButtons: [
+                      if (widget.onUploadImage != null)
+                        QuillToolbarCustomButtonOptions(
+                          tooltip: l.insertImage,
+                          icon: _uploading
+                              ? SizedBox.square(
+                                  dimension: s.xl2,
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 1.6,
+                                  ),
+                                )
+                              : Icon(LucideIcons.image300, size: s.xl2),
+                          onPressed: _uploading ? null : _pickImage,
+                        ),
                     ],
                   ),
                 ),
               ),
+              Divider(height: 1, color: c.border),
+            ],
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: widget.minHeight),
+              child: switch (widget.maxHeight) {
+                null => Padding(padding: EdgeInsets.all(s.lg), child: editor),
+                final max => ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: max),
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(s.lg),
+                    child: editor,
+                  ),
+                ),
+              },
             ),
           ],
         ),

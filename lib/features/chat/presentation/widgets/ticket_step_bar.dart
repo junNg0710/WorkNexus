@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/domain/value_objects/ticket_flow.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/util/ticket_flow_labels.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../domain/value_objects/ticket_flow.dart';
 import 'preview_ink.dart';
-import 'ticket_flow_labels.dart';
 
 /// Narrower than this only the current stage is named: four names would not
 /// be read.

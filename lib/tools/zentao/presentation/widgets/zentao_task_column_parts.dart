@@ -8,7 +8,8 @@ import '../../../../shared/board/presentation/providers/board_providers.dart';
 import '../../../../shared/board/presentation/widgets/paged_column_footer.dart';
 import '../providers/zentao_task_streams.dart';
 
-/// A ZenTao task column's label and status-dot colour.
+/// A ZenTao task column's name and status-dot colour: the same words as a
+/// task's steps everywhere else.
 (String, Color) taskColumnVisual(
   BuildContext context,
   ZenTaoTaskColumn column,
@@ -16,12 +17,12 @@ import '../providers/zentao_task_streams.dart';
   final c = context.colors;
   final l = AppL10n.of(context);
   return switch (column) {
-    ZenTaoTaskColumn.notStarted => (l.boardTaskColNotStarted, c.textTertiary),
-    ZenTaoTaskColumn.inProgress => (l.boardTaskColInProgress, c.accent),
-    ZenTaoTaskColumn.paused => (l.boardTaskColPaused, c.warning),
-    ZenTaoTaskColumn.doneVerify => (l.boardTaskColDoneVerify, c.success),
-    ZenTaoTaskColumn.closed => (l.boardTaskColClosed, c.textSecondary),
-    ZenTaoTaskColumn.canceled => (l.boardTaskColCanceled, c.error),
+    ZenTaoTaskColumn.notStarted => (l.ticketStepNotStarted, c.textTertiary),
+    ZenTaoTaskColumn.inProgress => (l.ticketStepDoing, c.caution),
+    ZenTaoTaskColumn.paused => (l.ticketStepPaused, c.textSecondary),
+    ZenTaoTaskColumn.doneVerify => (l.ticketStepDone, c.success),
+    ZenTaoTaskColumn.closed => (l.ticketStepClosed, c.textTertiary),
+    ZenTaoTaskColumn.canceled => (l.ticketStepCanceled, c.textTertiary),
   };
 }
 

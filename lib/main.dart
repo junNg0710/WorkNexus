@@ -139,6 +139,18 @@ Future<void> main(List<String> arguments) async {
                 avatarSize: avatarSize,
               ),
         ),
+        personNameBuilderProvider.overrideWithValue(
+          (context, {required accountId, required name, style}) =>
+              ChatPersonName(accountId: accountId, name: name, style: style),
+        ),
+        personChatLinkBuilderProvider.overrideWithValue(
+          (context, {required accountId, required name, required builder}) =>
+              ChatPersonChatLink(
+                accountId: accountId,
+                name: name,
+                builder: builder,
+              ),
+        ),
         personChatButtonBuilderProvider.overrideWithValue(
           (context, {required accountId, required name}) =>
               ChatPersonChatButton(accountId: accountId, name: name),

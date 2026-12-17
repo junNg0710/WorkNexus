@@ -47,3 +47,34 @@ typedef PersonChatButtonBuilder =
 final personChatButtonBuilderProvider = Provider<PersonChatButtonBuilder?>(
   (ref) => null,
 );
+
+/// Draws the name a ZenTao person goes by, as chat knows them, in [style]
+/// on one line; [name] is their login or name.
+typedef PersonNameBuilder =
+    Widget Function(
+      BuildContext context, {
+      required String accountId,
+      required String name,
+      TextStyle? style,
+    });
+
+/// Wired in from the chat feature like [personChipBuilderProvider]. Null
+/// (tests, no chat) means [name] as it is.
+final personNameBuilderProvider = Provider<PersonNameBuilder?>((ref) => null);
+
+/// Builds what [builder] returns, handing it a tap that opens a direct chat
+/// with ZenTao person [name] (login or name) of account [accountId], or null
+/// when chat doesn't know them: for a person shown as a whole tappable block.
+typedef PersonChatLinkBuilder =
+    Widget Function(
+      BuildContext context, {
+      required String accountId,
+      required String name,
+      required Widget Function(VoidCallback? openChat) builder,
+    });
+
+/// Wired in from the chat feature like [personChipBuilderProvider]. Null
+/// (tests, no chat) means no tap.
+final personChatLinkBuilderProvider = Provider<PersonChatLinkBuilder?>(
+  (ref) => null,
+);

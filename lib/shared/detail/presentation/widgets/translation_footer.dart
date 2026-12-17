@@ -15,9 +15,16 @@ import '../../../../features/translation/presentation/translation_providers.dart
 import '../../../../l10n/app_localizations.dart';
 
 /// Sticky footer under the translation tab — the Translate / Retry action.
+/// [inCard] draws it as the foot of a card whose header already holds the
+/// language: no ground of its own and no language picker.
 class TranslationFooter extends ConsumerWidget {
-  const TranslationFooter({super.key, required this.ticketId});
+  const TranslationFooter({
+    super.key,
+    required this.ticketId,
+    this.inCard = false,
+  });
   final String ticketId;
+  final bool inCard;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,10 +54,12 @@ class TranslationFooter extends ConsumerWidget {
         horizontal: context.spacing.xl2,
         vertical: context.spacing.xl,
       ),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(top: context.hairlineSide),
-      ),
+      decoration: inCard
+          ? null
+          : BoxDecoration(
+              color: c.surface,
+              border: Border(top: context.hairlineSide),
+            ),
       child: Row(
         children: [
           AppButton(
@@ -82,14 +91,16 @@ class TranslationFooter extends ConsumerWidget {
               ),
             ),
           ),
-          SizedBox(width: context.spacing.lg),
-          TranslationLanguageControl(
-            value: targetLang,
-            tooltip: l.translationLanguage,
-            onChanged: ref
-                .read(appSettingsProvider.notifier)
-                .setTranslationLang,
-          ),
+          if (!inCard) ...[
+            SizedBox(width: context.spacing.lg),
+            TranslationLanguageControl(
+              value: targetLang,
+              tooltip: l.translationLanguage,
+              onChanged: ref
+                  .read(appSettingsProvider.notifier)
+                  .setTranslationLang,
+            ),
+          ],
         ],
       ),
     );

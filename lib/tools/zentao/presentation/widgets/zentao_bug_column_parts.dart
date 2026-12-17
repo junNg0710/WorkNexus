@@ -6,17 +6,18 @@ import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
 
-/// A ZenTao bug column's header label and status-dot colour.
+/// A ZenTao bug column's name and status-dot colour: the same words as a
+/// bug's steps everywhere else.
 (String, Color) bugColumnVisual(BuildContext context, ZenTaoBugColumn column) {
   final c = context.colors;
   final l = AppL10n.of(context);
   return switch (column) {
-    ZenTaoBugColumn.newUnconfirmed => (l.boardBugColNew, c.textTertiary),
-    ZenTaoBugColumn.confirmedToFix => (l.boardBugColConfirmed, c.accent),
-    ZenTaoBugColumn.resolvedVerify => (l.boardBugColResolved, c.success),
-    ZenTaoBugColumn.postponed => (l.boardBugColPostponed, c.warning),
-    ZenTaoBugColumn.nonFix => (l.boardBugColNonFix, c.error),
-    ZenTaoBugColumn.closed => (l.boardBugColClosed, c.textSecondary),
+    ZenTaoBugColumn.newUnconfirmed => (l.ticketStepNotConfirmed, c.error),
+    ZenTaoBugColumn.confirmedToFix => (l.ticketStepConfirmed, c.caution),
+    ZenTaoBugColumn.resolvedVerify => (l.ticketStepResolved, c.success),
+    ZenTaoBugColumn.postponed => (l.boardBugColPostponed, c.textSecondary),
+    ZenTaoBugColumn.nonFix => (l.boardBugColNonFix, c.textSecondary),
+    ZenTaoBugColumn.closed => (l.ticketStepClosed, c.textTertiary),
   };
 }
 

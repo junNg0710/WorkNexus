@@ -119,6 +119,37 @@ class ChatPersonAvatar extends ConsumerWidget {
   }
 }
 
+/// The name a ZenTao person goes by in chat, on one line; [name] as it is for
+/// someone chat doesn't know.
+class ChatPersonName extends ConsumerWidget {
+  const ChatPersonName({
+    super.key,
+    required this.accountId,
+    required this.name,
+    this.style,
+  });
+
+  final String accountId;
+
+  /// Display name or login handle: tickets carry either.
+  final String name;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final users =
+        ref.watch(chatUsersProvider(accountId)).value ??
+        const <int, ChatUser>{};
+    final user = _find(users.values, name);
+    return Text(
+      user?.realname.isNotEmpty == true ? user!.realname : name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
+}
+
 /// A small "message" button opening a direct chat with the ZenTao person
 /// [name]; nothing for someone chat doesn't know.
 class ChatPersonChatButton extends ConsumerWidget {
@@ -155,6 +186,39 @@ class ChatPersonChatButton extends ConsumerWidget {
         ),
         child: Text(AppL10n.of(context).personMessage),
       ),
+    );
+  }
+}
+
+/// Hands [builder] a tap that opens a direct chat with ZenTao person [name]
+/// of account [accountId], or null when chat doesn't know them.
+class ChatPersonChatLink extends ConsumerWidget {
+  const ChatPersonChatLink({
+    super.key,
+    required this.accountId,
+    required this.name,
+    required this.builder,
+  });
+
+  final String accountId;
+  final String name;
+  final Widget Function(VoidCallback? openChat) builder;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final users =
+        ref.watch(chatUsersProvider(accountId)).value ??
+        const <int, ChatUser>{};
+    final user = _find(users.values, name);
+    return builder(
+      user == null
+          ? null
+          : () => openDirectChatWith(
+              context,
+              ref,
+              accountId: accountId,
+              userId: user.userId,
+            ),
     );
   }
 }

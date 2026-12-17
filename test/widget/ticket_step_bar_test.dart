@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:work_nexus/core/domain/value_objects/ticket_flow.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
-import 'package:work_nexus/features/chat/domain/value_objects/ticket_flow.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/ticket_step_bar.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 

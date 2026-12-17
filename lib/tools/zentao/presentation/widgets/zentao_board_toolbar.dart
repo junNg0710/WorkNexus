@@ -10,6 +10,7 @@ import '../../../../shared/board/presentation/widgets/filters_button.dart';
 import '../providers/zentao_facet_catalog_provider.dart';
 import 'zentao_active_filter_bar.dart';
 import 'zentao_board_refresh_button.dart';
+import 'zentao_display_button.dart';
 import 'zentao_status_filter_option.dart';
 
 /// The bar under a ZenTao board's header: the shared [BoardToolbar], with
@@ -55,6 +56,7 @@ class ZenTaoBoardToolbar extends ConsumerWidget {
     // Bugs carry a severity of their own; tasks don't.
     sortFields: bugs ? boardSortFieldsWithSeverity : boardSortFields,
     refresh: ZenTaoBoardRefreshButton(bugs: bugs),
+    display: const ZenTaoDisplayButton(),
     modes: modes,
     viewMode: viewMode,
     onViewMode: (id) => ref.read(appNavProvider.notifier).setViewMode(id),
