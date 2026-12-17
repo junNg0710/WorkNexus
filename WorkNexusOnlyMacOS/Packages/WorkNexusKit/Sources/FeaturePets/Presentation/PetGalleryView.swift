@@ -17,7 +17,7 @@ public struct PetGalleryView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.s14) {
             PetSectionTitle(text: appString("petInstalled", "On this Mac"))
-            PetInstalledGrid(library: library, selectedId: selectedId, onSelect: onSelect)
+            PetInstalledGrid(library: library, selectedId: library.shownId(selectedId), onSelect: onSelect)
             if let error = library.lastError { AppInlineNote(error, isError: true) }
             PetSectionTitle(text: appString("petBrowse", "More pets from codex-pets.net"))
             PetGalleryToolbar(gallery: gallery)

@@ -34,6 +34,10 @@ public final class PetLibraryModel {
 
     public func isInstalled(_ id: String) -> Bool { installed.contains { $0.id == id } }
 
+    /// The pet in use as the gallery marks it: `id` when that pet is listed here, else nil - the TBChat character, which
+    /// is what stands in for a pet that is gone or no longer listed.
+    public func shownId(_ id: String?) -> String? { id.flatMap { isInstalled($0) ? $0 : nil } }
+
     /// The sheet of installed pet `id`; nil for the TBChat character (`id` nil), a pet not installed, or one still being read.
     public func sheet(for id: String?) -> PetSpriteSheet? {
         guard let id, let pet = installed.first(where: { $0.id == id }) else { return nil }

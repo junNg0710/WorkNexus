@@ -55,7 +55,9 @@ public final class PetGalleryModel {
         case .success(let page):
             let seen = Set(pets.map(\.id))
             pets += page.pets.filter { !seen.contains($0.id) }
-            total = page.total; hasMore = page.hasMore; lastQuery = q
+            // The page that came back, which is further on than the one asked for when pages were skipped.
+            var shown = q; shown.page = max(q.page, page.page)
+            total = page.total; hasMore = page.hasMore; lastQuery = shown
         case .failure(let f):
             error = f.message
         }
