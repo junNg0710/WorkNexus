@@ -55,7 +55,7 @@ final class ChatThreadSession {
 
     /// Reads the known stickers' names, for `shared`.
     func loadStickerNames(_ stickers: StickerRepository?) async {
-        if case .success(let known)? = await stickers?.stickers() { stickerNames = Set(known.map(\.name)) }
+        if case .success(let known)? = await stickers?.knownNames() { stickerNames = known }
     }
 
     /// One session, one pane: a chat closed and opened again is built anew.

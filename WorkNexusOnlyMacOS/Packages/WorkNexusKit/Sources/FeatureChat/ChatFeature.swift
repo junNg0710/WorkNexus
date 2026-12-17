@@ -66,7 +66,10 @@ public enum ChatFeature {
                                     people: PersonDirectory? = nil, watchTickets: (@Sendable () -> AsyncStream<[Ticket]>)? = nil) -> ChatServices {
         let base = PlatformPaths.applicationSupport().appendingPathComponent("chat", isDirectory: true)
         let converter = ImageStickerConverter()
-        let stickers = LocalStickerRepository(bundleRoot: bundledStickers, directory: base.appendingPathComponent("stickers", isDirectory: true), converter: converter)
+        let allStickers = LocalStickerRepository(bundleRoot: bundledStickers, directory: base.appendingPathComponent("stickers", isDirectory: true), converter: converter)
+        // A set made for one group's members is offered to them alone; a repository with no local store limits nothing.
+        let stickers: StickerRepository = (repository as? XxdChatRepository)
+            .map { LimitedStickerRepository(allStickers, groups: LocalChatGroupDirectory(local: $0.local)) } ?? allStickers
         let source = TelegramStickerSource()
         var services = ChatServices(
             chat: repository, stickers: stickers, wallpapers: LocalWallpaperRepository(directory: base.appendingPathComponent("wallpapers", isDirectory: true)),

@@ -74,6 +74,11 @@ final class ChatLocalDatasource: @unchecked Sendable {
         try await db.writer.read { try String.fetchAll($0, sql: "SELECT accountId FROM chatAccounts") }
     }
 
+    /// The names of the group chats stored for any chat account.
+    func groupChatNames() async throws -> [String] {
+        try await db.writer.read { try String.fetchAll($0, sql: "SELECT name FROM chatConversations WHERE type='group'") }
+    }
+
     func selfUserId(_ accountId: String) async throws -> Int? {
         try await db.writer.read { try Int.fetchOne($0, sql: "SELECT userId FROM chatAccounts WHERE accountId=?", arguments: [accountId]) }
     }

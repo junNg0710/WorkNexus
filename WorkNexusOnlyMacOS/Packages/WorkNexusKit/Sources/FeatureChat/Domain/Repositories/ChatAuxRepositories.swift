@@ -35,7 +35,11 @@ public protocol TelegramTokenStore: Sendable {
 public typealias StickerFile = (name: String, bytes: Data, emoji: String)
 
 public protocol StickerRepository: Sendable {
+    /// The stickers the account is offered.
     func stickers() async -> Outcome<[ChatSticker]>
+    /// The file name of every sticker this Mac has, those it does not offer too (`LimitStickerPacks`): what tells a sticker
+    /// someone sent from a photo.
+    func knownNames() async -> Outcome<Set<String>>
     func bytes(_ sticker: ChatSticker) async -> Outcome<Data>
     func add(bytes: Data, name: String) async -> Outcome<ChatSticker>
     func remove(_ sticker: ChatSticker) async -> Outcome<Void>
@@ -48,7 +52,19 @@ public protocol StickerRepository: Sendable {
     func rememberRecentStickers(_ keys: [String]) async -> Outcome<Void>
 }
 
+/// The group chats the signed-in accounts are in, by name: who gets the sticker sets of a group (`LimitStickerPacks`).
+public protocol ChatGroupDirectory: Sendable {
+    func groupNames() async -> Outcome<[String]>
+}
+
 public extension StickerRepository {
+    /// A store that offers all it has.
+    func knownNames() async -> Outcome<Set<String>> {
+        switch await stickers() {
+        case .success(let all): return .success(Set(all.map(\.name)))
+        case .failure(let failure): return .failure(failure)
+        }
+    }
     /// A store that keeps none.
     func recentStickers() async -> Outcome<[String]> { .success([]) }
     func rememberRecentStickers(_ keys: [String]) async -> Outcome<Void> { .success(()) }

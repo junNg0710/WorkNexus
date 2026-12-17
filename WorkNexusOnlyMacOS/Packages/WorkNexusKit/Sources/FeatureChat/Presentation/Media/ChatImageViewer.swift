@@ -138,7 +138,7 @@ struct ChatImageViewer: View {
     private func loadSiblings() async {
         guard let repo = services?.chat else { return }
         var stickerNames: Set<String> = []
-        if case .success(let known)? = await services?.stickers?.stickers() { stickerNames = Set(known.map(\.name)) }
+        if case .success(let known)? = await services?.stickers?.knownNames() { stickerNames = known }
         for await messages in repo.watchAttachments(accountId: accountId, chatGid: chatGid) {
             items = ListViewerMedia()(messages, current: item, stickerNames: stickerNames)
             return
