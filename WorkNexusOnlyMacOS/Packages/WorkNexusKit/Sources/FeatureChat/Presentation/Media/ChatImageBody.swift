@@ -88,10 +88,24 @@ struct ChatImageBody: View {
         if let b64 = image.inlineBase64, let d = Data(base64Encoded: b64, options: .ignoreUnknownCharacters) { await show(d); return }
         guard let repo = services?.chat else { failed = true; return }
         if image.fileId == 0, message.sendState != .sent, let local = repo.pendingUploadBytes(messageGid: message.gid) { await show(local); return }
-        switch await repo.loadAttachment(accountId: message.accountId, content: .image(image), thumbnail: image.hasThumb) {
-        case .success(let d): await show(d)
-        case .failure: failed = true
+        // One failed try used to leave the broken-image glyph for good, though a click showed the picture: asked again
+        // (`RetryAttachmentLoad`), the skeleton staying meanwhile.
+        failed = false
+        let accountId = message.accountId, content = MessageContent.image(image), thumbnail = image.hasThumb
+        let what = "picture \(image.fileId) (\(image.size) bytes\(thumbnail ? ", preview" : ""))"
+        let result = await RetryAttachmentLoad()({ await repo.loadAttachment(accountId: accountId, content: content, thumbnail: thumbnail) }) { failure, retryIn in
+            Diagnostics.warning("chat", "\(what) did not load: \(failure.message)\(retryIn.map { " - again in \(Int($0)) s" } ?? " - given up")")
         }
+        switch result {
+        case .success(let d): await show(d)
+        case .failure(let f): if !isCancelled(f) { failed = true }
+        }
+    }
+
+    /// The picture was just downloaded for the viewer while the row shows none (its own tries failed): shown now.
+    private func reloadIfMissing() async {
+        guard picture == nil, data == nil else { return }
+        await load()
     }
 
     /// Pictures already decoded at display size, so a row scrolled back into view shows at once (no placeholder, no
@@ -108,6 +122,7 @@ struct ChatImageBody: View {
             await Task.detached(priority: .userInitiated) { (Self.downsampled(d, maxPixel: maxPixel), StickerDecoder.isAnimated(d)) }.value
         }
         animated = moving; picture = moving ? nil : decoded; data = d
+        if decoded == nil, !moving { Diagnostics.warning("chat", "picture \(image.fileId) (\(d.count) bytes) could not be decoded") }
         if let decoded, !moving { Self.decoded.setObject(decoded, forKey: decodedKey, cost: Int(decoded.size.width * decoded.size.height * 4)) }
     }
 
@@ -116,9 +131,9 @@ struct ChatImageBody: View {
         guard let repo = services?.chat, message.sendState == .sent || image.fileId > 0 else { return }
         error = nil
         Task {
-            if await AttachmentTransfers.shared.isCached(key, repo) { viewing = true; return }
+            if await AttachmentTransfers.shared.isCached(key, repo) { viewing = true; await reloadIfMissing(); return }
             switch await AttachmentTransfers.shared.download(key, repo) {
-            case .success?: viewing = true
+            case .success?: viewing = true; await reloadIfMissing()
             case .failure(let f)? where !isCancelled(f): error = f.message
             default: break
             }
@@ -131,7 +146,9 @@ struct ChatImageBody: View {
         guard let src = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
         let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
                                      kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: max(1, maxPixel)]
-        return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary).map { NSImage(cgImage: $0, size: .zero) }
+        // A file ImageIO makes no thumbnail of may still decode whole.
+        let image = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) ?? CGImageSourceCreateImageAtIndex(src, 0, nil)
+        return image.map { NSImage(cgImage: $0, size: .zero) }
     }
 }
 
