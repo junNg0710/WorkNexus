@@ -84,8 +84,7 @@ void main() {
     await tester.pumpWidget(harness(subtask));
     await tester.pumpAndSettle();
 
-    expect(find.text('#12964'), findsOneWidget);
-    expect(find.text('Save assets from a cloud drive'), findsOneWidget);
+    expect(find.text('#12964 Save assets from a cloud drive'), findsOneWidget);
   });
 
   testWidgets('without a parent name it shows the synced parent title', (
@@ -101,8 +100,7 @@ void main() {
     await tester.pumpWidget(harness(subtask, synced: [parent]));
     await tester.pumpAndSettle();
 
-    expect(find.text('#12964'), findsOneWidget);
-    expect(find.text('Synced parent title'), findsOneWidget);
+    expect(find.text('#12964 Synced parent title'), findsOneWidget);
   });
 
   testWidgets('a task without a parent shows no parent line', (tester) async {

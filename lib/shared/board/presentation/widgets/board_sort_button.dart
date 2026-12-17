@@ -40,8 +40,10 @@ class _BoardSortButtonState extends ConsumerState<BoardSortButton> {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
-    final sort = ref.watch(boardSortProvider);
     final fields = widget.fields;
+    // A board shows the order it keeps: a list's order by status is not one.
+    final shared = ref.watch(boardSortProvider);
+    final sort = fields.contains(shared.field) ? shared : boardSortOf(shared);
     return MenuAnchor(
       controller: _menu,
       style: appMenuAnchorStyle,
@@ -83,8 +85,9 @@ String boardSortLabel(AppL10n l, TicketSortField field) => switch (field) {
   TicketSortField.status => l.status,
   TicketSortField.assignee => l.assignedTo,
   TicketSortField.estimate => l.estimate,
-  TicketSortField.left => l.tableColumnLeft,
+  TicketSortField.left => l.boardSortHoursLeft,
   TicketSortField.resolution => l.resolution,
+  TicketSortField.due => l.boardSortDue,
   TicketSortField.updated => l.updated,
 };
 

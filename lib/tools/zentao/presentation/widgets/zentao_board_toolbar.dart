@@ -8,10 +8,10 @@ import '../../../../core/tools/tool_module.dart';
 import '../../../../core/widgets/app_segmented_tabs.dart';
 import '../../../../core/widgets/app_segmented_tabs_menu.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/board/domain/usecases/compare_tickets.dart';
 import '../../../../shared/board/presentation/widgets/board_sort_button.dart';
 import '../../../../shared/board/presentation/widgets/board_toolbar_layout.dart';
 import '../../../../shared/board/presentation/widgets/filters_button.dart';
+import '../../domain/value_objects/zentao_sort_fields.dart';
 import '../providers/zentao_facet_catalog_provider.dart';
 import 'zentao_active_filter_bar.dart';
 import 'zentao_board_refresh_button.dart';
@@ -30,6 +30,7 @@ class ZenTaoBoardToolbar extends ConsumerWidget {
     required this.scopes,
     required this.modes,
     required this.viewMode,
+    this.room = 0,
     this.filtering = true,
   });
 
@@ -40,6 +41,9 @@ class ZenTaoBoardToolbar extends ConsumerWidget {
   final List<AppSegmentedTab> scopes;
   final List<ToolViewMode> modes;
   final ViewModeId viewMode;
+
+  /// The page's width, which decides the List's columns.
+  final double room;
 
   /// Off on a view that is a filter of its own (Related to me): no Filters
   /// button there.
@@ -85,23 +89,17 @@ class ZenTaoBoardToolbar extends ConsumerWidget {
                   )
                 : null,
             search: const ZenTaoFindField(),
-            // The List view orders and shows by its own column headers.
-            refresh: board
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: s.md,
-                    children: [
-                      BoardSortButton(
-                        flat: true,
-                        // Bugs carry a severity of their own; tasks don't.
-                        fields: bugs
-                            ? boardSortFieldsWithSeverity
-                            : boardSortFields,
-                      ),
-                      ZenTaoDisplayButton(bugs: bugs),
-                    ],
-                  )
-                : const SizedBox.shrink(),
+            refresh: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: s.md,
+              children: [
+                BoardSortButton(
+                  flat: true,
+                  fields: zenTaoSortFields(bugs: bugs, list: !board),
+                ),
+                ZenTaoDisplayButton(bugs: bugs, list: !board, room: room),
+              ],
+            ),
             modes: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: s.md,

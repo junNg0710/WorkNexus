@@ -16,7 +16,9 @@ enum ZenTaoCardExtra {
   updated,
 }
 
-/// The extras the cards show now; none at first.
+/// The extras the cards show now. At first a subtask's parent and when each
+/// last changed: on the task page both, on the bug page (no parents) the
+/// time alone.
 // Kept for the session: the settings table would need a new column for it.
 final zentaoCardExtrasProvider =
     NotifierProvider<ZenTaoCardExtrasController, Set<ZenTaoCardExtra>>(
@@ -25,7 +27,10 @@ final zentaoCardExtrasProvider =
 
 class ZenTaoCardExtrasController extends Notifier<Set<ZenTaoCardExtra>> {
   @override
-  Set<ZenTaoCardExtra> build() => const {};
+  Set<ZenTaoCardExtra> build() => const {
+    ZenTaoCardExtra.parent,
+    ZenTaoCardExtra.updated,
+  };
 
   void flip(ZenTaoCardExtra extra) => state = state.contains(extra)
       ? ({...state}..remove(extra))

@@ -1,5 +1,6 @@
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/domain/usecases/find_ticket_due.dart';
 import '../../../../core/domain/value_objects/ticket_sort.dart';
 
 /// The order a Kanban board starts in: most urgent first, then most recently
@@ -34,16 +35,28 @@ int Function(Ticket, Ticket) ticketComparator(
   int Function(Ticket, Ticket) tieBreak = compareByIdDesc,
 }) {
   final key = _keys[sort.field]!;
+  // ZenTao lists an empty deadline last, whichever way it orders.
+  final missingLast = sort.field == TicketSortField.due;
   return (a, b) {
-    final c = _compareKeys(key(a), key(b));
+    final ka = key(a);
+    final kb = key(b);
+    if (missingLast && (ka == null) != (kb == null)) return ka == null ? 1 : -1;
+    final c = _compareKeys(ka, kb);
     if (c != 0) return sort.descending ? -c : c;
     return tieBreak(a, b);
   };
 }
 
-/// A board column's order: [sort], then most recently updated, then newest.
+/// The order a board keeps when [sort] is the one shared by every board
+/// and list: a board never orders by status (each column is one), so that
+/// order — a list's — falls back to the default there.
+TicketSort boardSortOf(TicketSort sort) =>
+    sort.field == TicketSortField.status ? boardDefaultSort : sort;
+
+/// A board column's order: [sort] (as [boardSortOf] fits it to a board),
+/// then most recently updated, then newest.
 int Function(Ticket, Ticket) boardComparator(TicketSort sort) =>
-    ticketComparator(sort, tieBreak: _byUpdatedThenId);
+    ticketComparator(boardSortOf(sort), tieBreak: _byUpdatedThenId);
 
 int _byUpdatedThenId(Ticket a, Ticket b) {
   final au = a.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
@@ -79,6 +92,11 @@ final Map<TicketSortField, Comparable<Object>? Function(Ticket)> _keys = {
     ZenTaoBugEntity(:final resolution) => resolution,
     _ => null,
   },
+  TicketSortField.due: (t) => FindTicketDue.parseDay(switch (t.providerEntity) {
+    ZenTaoBugEntity(:final deadline) => deadline,
+    ZenTaoTaskEntity(:final deadline) => deadline,
+    _ => null,
+  }),
   TicketSortField.updated: (t) => t.updatedAt,
 };
 

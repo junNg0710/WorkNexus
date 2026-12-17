@@ -39,6 +39,31 @@ class AppSizes extends ThemeExtension<AppSizes> {
   double get paneRow => 34; // a row of a 2.0 page's side pane
   double get segmentTab => 26; // a 2.0 segment, on its 32 track
   double get pageHeader => 60; // a 2.0 page's header line (title, counts)
+
+  // A 2.0 ticket list: its header line, a group band (with the gap above
+  // it), the least a row is tall, the tick and ⋯ columns, the least the
+  // title takes, and a status track with its bars.
+  double get listHeader => 34;
+  double get listBand => 44;
+  double get listRow => 44;
+  double get listTick => 30;
+  double get listMore => 34;
+  double get listTitleMin => 200;
+  double get listTrack => 44;
+  double get listTrackBar => 4;
+  double get listHoursBar => 3;
+
+  // …and its columns' widths.
+  double get listStatus => 150;
+  double get listSeverity => 66;
+  double get listPriority => 66;
+  double get listPeople => 84;
+  double get listType => 112;
+  double get listResolution => 104;
+  double get listSprint => 112;
+  double get listHours => 124;
+  double get listDue => 98;
+  double get listUpdated => 76;
   double get boardFace => 26; // a face in a card's stack of people
   double get boardFaceOverlap => 5; // how far each face lies over the last
   double get priorityBars => 12; // the four bars of a priority, tallest

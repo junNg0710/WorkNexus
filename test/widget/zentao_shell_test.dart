@@ -14,15 +14,14 @@ import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 import 'package:work_nexus/shared/board/presentation/providers/board_providers.dart';
 import 'package:work_nexus/tools/zentao/domain/usecases/build_zentao_module_tree.dart';
+import 'package:work_nexus/tools/zentao/presentation/list/zentao_list_view.dart';
 import 'package:work_nexus/tools/zentao/presentation/nav/zentao_nav_pane.dart';
 import 'package:work_nexus/tools/zentao/presentation/providers/zentao_board_providers.dart';
 import 'package:work_nexus/tools/zentao/presentation/providers/zentao_module_tree_provider.dart';
 import 'package:work_nexus/tools/zentao/presentation/sections/zentao_bugs_section.dart';
 import 'package:work_nexus/tools/zentao/presentation/sections/zentao_tasks_section.dart';
 import 'package:work_nexus/tools/zentao/presentation/widgets/zentao_bug_board_view.dart';
-import 'package:work_nexus/tools/zentao/presentation/widgets/zentao_bug_table_view.dart';
 import 'package:work_nexus/tools/zentao/presentation/widgets/zentao_task_board_view.dart';
-import 'package:work_nexus/tools/zentao/presentation/widgets/zentao_task_table_view.dart';
 import 'package:work_nexus/tools/zentao/zentao_module.dart';
 
 const _testAccount = Account(
@@ -176,7 +175,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Initially in List mode
-      expect(find.byType(ZenTaoTaskTableView), findsOneWidget);
+      expect(find.byType(ZenTaoListView), findsOneWidget);
       expect(find.byType(ZenTaoTaskBoardView), findsNothing);
 
       // Tap Board tab
@@ -185,13 +184,13 @@ void main() {
 
       // Now in Board mode
       expect(find.byType(ZenTaoTaskBoardView), findsOneWidget);
-      expect(find.byType(ZenTaoTaskTableView), findsNothing);
+      expect(find.byType(ZenTaoListView), findsNothing);
 
       // Tap List tab to switch back
       await tester.tap(find.text('List'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(ZenTaoTaskTableView), findsOneWidget);
+      expect(find.byType(ZenTaoListView), findsOneWidget);
     });
 
     testWidgets('offers Board and List only; a calendar view left from '
@@ -259,7 +258,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.byType(ZenTaoBugTableView), findsOneWidget);
+      expect(find.byType(ZenTaoListView), findsOneWidget);
     });
   });
 

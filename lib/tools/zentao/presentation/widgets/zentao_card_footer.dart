@@ -15,6 +15,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/util/ticket_due_label.dart';
 import '../../../../core/util/ticket_flow_labels.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../domain/value_objects/zentao_quiet_columns.dart';
 import '../providers/zentao_card_extras_provider.dart';
 import 'zentao_card_people.dart';
 
@@ -53,7 +54,7 @@ class ZenTaoCardFooter extends ConsumerWidget {
     final why = switch (entity) {
       ZenTaoBugEntity(:final resolution?)
           when ticket.providerStatus == 'resolved' &&
-              !const {'fixed', 'postponed'}.contains(resolution) =>
+              !zenTaoPlainResolutions.contains(resolution) =>
         ticketResolutionLabel(l, resolution),
       _ => null,
     };

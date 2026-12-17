@@ -30,6 +30,7 @@ class PagedColumnFooter extends StatelessWidget {
     required this.errorText,
     required this.onLoadMore,
     required this.onRetry,
+    this.quietFirstPage = false,
   });
 
   /// What the column's view has loaded so far.
@@ -47,6 +48,12 @@ class PagedColumnFooter extends StatelessWidget {
 
   final VoidCallback onLoadMore;
   final VoidCallback onRetry;
+
+  /// Whether the board already shows what the database holds, so the view's
+  /// first page loads with no skeletons: its cards change in place when it
+  /// comes. The skeletons are for a board with nothing to show yet, and for
+  /// pages past the first.
+  final bool quietFirstPage;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +79,7 @@ class PagedColumnFooter extends StatelessWidget {
       );
     }
     if (auto) WidgetsBinding.instance.addPostFrameCallback((_) => onLoadMore());
+    if (quietFirstPage && !stream.started) return const SizedBox.shrink();
     return Column(
       children: [
         for (var i = 0; i < (visible == 0 ? 3 : 2); i++) ...[

@@ -50,6 +50,11 @@ class ZenTaoTaskColumnFooter extends ConsumerWidget {
       errorText: AppL10n.of(context).taskColumnLoadFailed,
       onLoadMore: () => controller.loadMore(column, visible: visible),
       onRetry: () => controller.retry(column),
+      // A switch to another product or execution draws its cards from the
+      // database at once; their first page changes them in place.
+      quietFirstPage: ref.watch(
+        scopedTicketsProvider.select((t) => t.isNotEmpty),
+      ),
     );
   }
 }

@@ -9,10 +9,12 @@ import 'package:work_nexus/core/navigation/navigation_providers.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
+import 'package:work_nexus/tools/zentao/domain/value_objects/zentao_list_column.dart';
+import 'package:work_nexus/tools/zentao/presentation/list/zentao_list_header.dart';
+import 'package:work_nexus/tools/zentao/presentation/list/zentao_list_row.dart';
 import 'package:work_nexus/tools/zentao/presentation/providers/zentao_selection_providers.dart';
 import 'package:work_nexus/tools/zentao/presentation/widgets/zentao_bulk_bar.dart';
 import 'package:work_nexus/tools/zentao/presentation/widgets/zentao_select_cell.dart';
-import 'package:work_nexus/tools/zentao/presentation/widgets/zentao_task_row.dart';
 
 Ticket _task(String key) => Ticket(
   id: 'zt:task:$key',
@@ -31,6 +33,7 @@ Ticket _task(String key) => Ticket(
 
 void main() {
   final rows = [_task('1'), _task('2')];
+  const columns = [ZenTaoListColumn.status, ZenTaoListColumn.priority];
 
   Future<ProviderContainer> pump(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1200, 400);
@@ -48,28 +51,30 @@ void main() {
           localizationsDelegates: AppL10n.localizationsDelegates,
           supportedLocales: AppL10n.supportedLocales,
           home: Scaffold(
-            body: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ZenTaoBulkCaption(
-                  rows: rows,
-                  bugs: false,
-                  idle: const Text('2 tasks'),
-                ),
-                ZenTaoSelectAllCell(rows: rows, bugs: false),
-                for (final t in rows) ZenTaoTaskRow(ticket: t),
-              ],
+            body: ZenTaoBoardBulkLayer(
+              tickets: rows,
+              bugs: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ZenTaoListHeader(bugs: false, columns: columns, rows: rows),
+                  for (final t in rows)
+                    ZenTaoListRow(ticket: t, bugs: false, columns: columns),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    return ProviderScope.containerOf(tester.element(find.byType(Column)));
+    return ProviderScope.containerOf(
+      tester.element(find.byType(ZenTaoListHeader)),
+    );
   }
 
   Finder rowCell(int i) => find.descendant(
-    of: find.byType(ZenTaoTaskRow).at(i),
+    of: find.byType(ZenTaoListRow).at(i),
     matching: find.byType(ZenTaoSelectCell),
   );
 
@@ -77,7 +82,7 @@ void main() {
     tester,
   ) async {
     final container = await pump(tester);
-    expect(find.text('2 tasks'), findsOneWidget);
+    expect(find.text('Assign'), findsNothing);
 
     await tester.tap(rowCell(1));
     await tester.pumpAndSettle();
@@ -91,7 +96,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(zentaoSelectionProvider(false)), isEmpty);
-    expect(find.text('2 tasks'), findsOneWidget);
+    expect(find.text('Assign'), findsNothing);
   });
 
   testWidgets('the header ticks every row, then unticks them', (tester) async {

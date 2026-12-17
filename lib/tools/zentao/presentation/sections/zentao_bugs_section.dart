@@ -2,18 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/di/providers.dart';
 import '../../../../core/domain/entities/account.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/tools/tool_module.dart';
 import '../../domain/value_objects/zentao_bug_browse_type.dart';
+import '../list/zentao_list_view.dart';
 import '../providers/zentao_board_providers.dart';
 import '../util/keep_bug_board_product.dart';
 import '../util/zentao_quick_scope.dart';
+import '../widgets/zentao_board_lanes.dart';
 import '../widgets/zentao_board_toolbar.dart';
 import '../widgets/zentao_bug_board_view.dart';
 import '../widgets/zentao_bug_section_header.dart';
-import '../widgets/zentao_bug_table_view.dart';
 
 /// The L5 Viewport section for ZenTao Bugs, formatted after slide 02 (specs.md §5.1, §5.2).
 /// Displays Viewport Header (Scope dot, name, count, + New bug), View Mode Tabs,
@@ -71,37 +73,45 @@ class ZentaoBugsSection extends ConsumerWidget {
 
     keepBugBoardProduct(context, ref, account, location);
 
-    final Widget body;
-    switch (viewMode.value) {
-      case 'list':
-        body = const ZenTaoBugTableView();
-      case 'board':
-      default:
-        body = const ZenTaoBugBoardView();
-    }
+    final list = viewMode.value == 'list';
+    final product = ref.watch(selectedZenTaoProductProvider);
+    // The board keeps its rare columns' first looks only once it shows its
+    // own product's bugs as the database holds them.
+    final ZenTaoBoardLook look = (
+      scope: location.scopeId,
+      ready:
+          TickerMode.valuesOf(context).enabled &&
+          product?.accountId == account.id &&
+          product?.productId == location.scopeId &&
+          ref.watch(ticketsProvider.select((t) => t.hasValue)),
+    );
 
-    // One page fill under the header, the toolbar and the board.
+    // One page fill under the header, the toolbar and the board; the page's
+    // width decides which of the list's columns show.
     return ColoredBox(
       color: context.chatColors.canvas,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // S5.1 Header Row: Scope dot, name, Bugs · count caption, + New bug button
-          ZentaoBugSectionHeader(account: account, location: location),
-
-          ZenTaoBoardToolbar(
-            bugs: true,
-            modes: modes,
-            viewMode: viewMode,
-            // Related to me is a filter of its own: no Filters there, only
-            // the module picked in the side panel.
-            filtering: !isRelated,
-            scopes: zenTaoQuickScopeTabs(context, ref, scope, bugs: true),
-          ),
-
-          // Section Body (Board or Table)
-          Expanded(child: body),
-        ],
+      child: LayoutBuilder(
+        builder: (context, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ZentaoBugSectionHeader(account: account, location: location),
+            ZenTaoBoardToolbar(
+              bugs: true,
+              modes: modes,
+              viewMode: viewMode,
+              room: box.maxWidth,
+              // Related to me is a filter of its own: no Filters there, only
+              // the module picked in the side panel.
+              filtering: !isRelated,
+              scopes: zenTaoQuickScopeTabs(context, ref, scope, bugs: true),
+            ),
+            Expanded(
+              child: list
+                  ? ZenTaoListView(bugs: true, room: box.maxWidth)
+                  : ZenTaoBugBoardView(look: look),
+            ),
+          ],
+        ),
       ),
     );
   }

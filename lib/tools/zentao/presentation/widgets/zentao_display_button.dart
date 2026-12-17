@@ -2,28 +2,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radii.dart';
-import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/app_check_mark.dart';
 import '../../../../core/widgets/app_context_menu.dart';
 import '../../../../core/widgets/app_icon_button.dart';
 import '../../../../core/widgets/app_popup_card.dart';
-import '../../../../core/widgets/hover_surface.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../list/zentao_list_display_panel.dart';
 import '../providers/zentao_card_extras_provider.dart';
+import 'zentao_display_rows.dart';
 
-/// The eye in a ZenTao board's toolbar: what the cards show besides what
-/// they always do, each turned on or off. The popover stays open, so several
-/// can be flipped in a row.
+/// The eye in a ZenTao page's toolbar. On the board: what the cards show
+/// besides what they always do, each turned on or off. On the list: how its
+/// rows are grouped and which columns show. The popover stays open, so
+/// several can be flipped in a row.
 class ZenTaoDisplayButton extends ConsumerStatefulWidget {
-  const ZenTaoDisplayButton({super.key, required this.bugs});
+  const ZenTaoDisplayButton({
+    super.key,
+    required this.bugs,
+    this.list = false,
+    this.room = 0,
+  });
 
-  /// The bug board, else the task board (which also has a parent and the
-  /// hours left to show).
+  /// The bug page, else the task page (whose cards also have a parent and
+  /// the hours left to show).
   final bool bugs;
+
+  /// The List view, at [room] wide (the page's width).
+  final bool list;
+  final double room;
 
   @override
   ConsumerState<ZenTaoDisplayButton> createState() =>
@@ -45,7 +51,16 @@ class _ZenTaoDisplayButtonState extends ConsumerState<ZenTaoDisplayButton> {
       controller: _menu,
       style: appMenuAnchorStyle,
       alignmentOffset: Offset(0, context.spacing.xs),
-      menuChildren: [_DisplayPanel(extras: extras)],
+      menuChildren: [
+        AppPopupCard(
+          padding: EdgeInsets.all(context.spacing.xs),
+          child: IntrinsicWidth(
+            child: widget.list
+                ? ZenTaoListDisplayPanel(bugs: widget.bugs, room: widget.room)
+                : _CardExtrasPanel(extras: extras),
+          ),
+        ),
+      ],
       builder: (context, menu, _) => AppIconButton(
         icon: LucideIcons.eye300,
         tooltip: l.boardDisplay,
@@ -55,62 +70,33 @@ class _ZenTaoDisplayButtonState extends ConsumerState<ZenTaoDisplayButton> {
   }
 }
 
-class _DisplayPanel extends ConsumerWidget {
-  const _DisplayPanel({required this.extras});
+class _CardExtrasPanel extends ConsumerWidget {
+  const _CardExtrasPanel({required this.extras});
 
   final List<ZenTaoCardExtra> extras;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
-    final c = context.colors;
-    final s = context.spacing;
     final on = ref.watch(zentaoCardExtrasProvider);
-    return AppPopupCard(
-      padding: EdgeInsets.all(s.xs),
-      child: IntrinsicWidth(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: s.lg, vertical: s.sm),
-              child: Text(
-                l.boardShowOnCards,
-                style: context.typography.bodySm.copyWith(
-                  color: c.textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            for (final extra in extras)
-              HoverSurface(
-                onTap: () =>
-                    ref.read(zentaoCardExtrasProvider.notifier).flip(extra),
-                height: context.sizes.controlMd,
-                padding: EdgeInsets.symmetric(horizontal: s.lg),
-                borderRadius: BorderRadius.circular(context.radii.sm),
-                child: Row(
-                  spacing: s.md,
-                  children: [
-                    AppCheckMark(checked: on.contains(extra), small: true),
-                    Text(
-                      switch (extra) {
-                        ZenTaoCardExtra.assignee => l.boardShowAssignee,
-                        ZenTaoCardExtra.parent => l.boardShowParent,
-                        ZenTaoCardExtra.hoursLeft => l.boardShowHoursLeft,
-                        ZenTaoCardExtra.updated => l.boardShowUpdated,
-                      },
-                      style: context.typography.body.copyWith(
-                        color: c.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ZenTaoDisplayHeading(l.boardShowOnCards),
+        for (final extra in extras)
+          ZenTaoDisplayItem(
+            label: switch (extra) {
+              ZenTaoCardExtra.assignee => l.boardShowAssignee,
+              ZenTaoCardExtra.parent => l.boardShowParent,
+              ZenTaoCardExtra.hoursLeft => l.boardShowHoursLeft,
+              ZenTaoCardExtra.updated => l.boardShowUpdated,
+            },
+            checked: on.contains(extra),
+            onTap: () =>
+                ref.read(zentaoCardExtrasProvider.notifier).flip(extra),
+          ),
+      ],
     );
   }
 }

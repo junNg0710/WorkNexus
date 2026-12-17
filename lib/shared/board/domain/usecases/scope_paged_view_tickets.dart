@@ -1,6 +1,7 @@
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../value_objects/paged_view_loads.dart';
+import 'compare_tickets.dart';
 
 /// A paged board's cached tickets and what its views have loaded.
 class PagedViewScopeQuery<V> {
@@ -8,8 +9,8 @@ class PagedViewScopeQuery<V> {
     required this.tickets,
     required this.loads,
     required this.viewOf,
-    Object? Function(Ticket ticket)? columnOf,
-  }) : columnOf = columnOf ?? viewOf;
+    this.order = compareByIdDesc,
+  });
 
   /// The board's tickets in the local database (already scoped to its
   /// account, type and product/execution).
@@ -19,10 +20,8 @@ class PagedViewScopeQuery<V> {
   /// The view a ticket's column draws on.
   final V Function(Ticket ticket) viewOf;
 
-  /// The column a ticket sits in, where several columns share one view
-  /// (Resolved, Postponed and Non-Fix all draw on `toclosed`); the view
-  /// itself otherwise.
-  final Object? Function(Ticket ticket) columnOf;
+  /// The order the server pages every view in: newest first.
+  final int Function(Ticket a, Ticket b) order;
 }
 
 /// The tickets a paged board shows, local-first: a ticket a view has loaded
@@ -30,11 +29,12 @@ class PagedViewScopeQuery<V> {
 /// failed, offline, or not asked for) — whatever the database holds for it.
 ///
 /// Once a view loads, it prunes the cached tickets the server no longer lists
-/// there: all of them once every page is in, and while pages are left, those
-/// of each column the loaded pages already reach. A column the loaded pages
-/// have not reached yet keeps its cached tickets — one filled from the end of
-/// a shared view (Non-Fix after Resolved) would otherwise lose its cards on
-/// every refresh until it scrolled that far.
+/// there, in place: all of them once every page is in; while pages are left,
+/// only those its loaded pages pass over (a cached ticket that sorts before
+/// the last one loaded would have come with them). One that sorts after may
+/// be on a page still to come, so it stays — a switch to another product
+/// keeps its cards while the first page loads, rather than dropping all but
+/// that page's.
 class ScopePagedViewTickets<V>
     extends UseCase<List<Ticket>, PagedViewScopeQuery<V>> {
   const ScopePagedViewTickets();
@@ -46,19 +46,20 @@ class ScopePagedViewTickets<V>
       for (final MapEntry(:key, :value) in q.loads.ids.entries)
         if (value == null) key,
     };
-    // The columns of each partial view that its loaded pages reach.
-    final reached = <V, Set<Object?>>{};
+    // The last ticket, in the server's order, each partial view has loaded.
+    final last = <V, Ticket>{};
     for (final t in q.tickets) {
       final view = q.viewOf(t);
-      if (loaded.contains(t.id) && q.loads.partial.contains(view)) {
-        (reached[view] ??= {}).add(q.columnOf(t));
-      }
+      if (!loaded.contains(t.id) || !q.loads.partial.contains(view)) continue;
+      final before = last[view];
+      if (before == null || q.order(t, before) > 0) last[view] = t;
     }
     bool keepsCached(Ticket t) {
       final view = q.viewOf(t);
       if (unloaded.contains(view)) return true;
-      return q.loads.partial.contains(view) &&
-          !(reached[view]?.contains(q.columnOf(t)) ?? false);
+      if (!q.loads.partial.contains(view)) return false;
+      final end = last[view];
+      return end == null || q.order(t, end) > 0;
     }
 
     return [

@@ -67,6 +67,16 @@ class AppTypography extends ThemeExtension<AppTypography> {
     fontWeight: FontWeight.w500,
     height: 1.45,
   );
+
+  /// A 2.0 list's column heading, its rows' titles and cells, and the name
+  /// on a group band.
+  TextStyle get listHeader =>
+      const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500);
+  TextStyle get listTitle =>
+      const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.4);
+  TextStyle get listCell => const TextStyle(fontSize: 13.5);
+  TextStyle get listBand =>
+      const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600);
   TextStyle get subtitle =>
       const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500);
 

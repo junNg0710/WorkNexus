@@ -13,7 +13,6 @@ import '../../domain/value_objects/zentao_bug_browse_type.dart';
 import '../../domain/value_objects/zentao_bug_stream.dart';
 import 'zentao_board_providers.dart';
 import 'zentao_data_providers.dart';
-import 'zentao_table_sort.dart';
 
 /// The views loaded as soon as a product's bug board opens. [ZenTaoBugStream.all]
 /// only feeds the Closed column, so it waits until that column is shown; on
@@ -31,9 +30,8 @@ List<ZenTaoBugStream> _openingStreams({required bool related}) => related
 class ZenTaoBugStreamsController extends PagedViewsController<ZenTaoBugStream> {
   @override
   Map<ZenTaoBugStream, PagedViewState> build() {
-    // A new order starts every view over from its first page.
-    ref.watch(zentaoBugFetchSortProvider);
-    // So does moving to or from Assigned to me, which loads other views.
+    // Moving to or from Assigned to me starts every view over: it loads
+    // other views.
     final related = ref.watch(zentaoBugRelatedProvider);
     // Bugs are listed per product only: without one there is nothing to page.
     final none = ref.watch(selectedZenTaoProductProvider) == null;
@@ -56,7 +54,6 @@ class ZenTaoBugStreamsController extends PagedViewsController<ZenTaoBugStream> {
       return const Err(CancelledFailure('No product is selected'));
     }
     final pages = ref.read(zentaoViewPagesProvider);
-    final sort = ref.read(zentaoBugFetchSortProvider);
     Future<Result<ViewPage>> fetch(String code, int page) =>
         pages.syncProductBugsPage(
           accountId: product.accountId,
@@ -64,7 +61,6 @@ class ZenTaoBugStreamsController extends PagedViewsController<ZenTaoBugStream> {
           browseType: code,
           page: page,
           limit: limit,
-          sort: sort,
           cancel: cancel,
         );
     if (view.also.isEmpty) return fetch(view.code, page);

@@ -134,7 +134,6 @@ List<Ticket> scopeZenTaoBugs(Ref ref, List<Ticket> tickets) {
       loads: PagedViewLoads.of(streams),
       viewOf: (t) =>
           ZenTaoBugStream.of(zentaoBugColumnFor(t), related: related),
-      columnOf: zentaoBugColumnFor,
     ),
   );
 }

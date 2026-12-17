@@ -57,34 +57,8 @@ class ZenTaoBulkBar extends ConsumerWidget {
   }
 }
 
-/// The list's caption: [idle] (its count) until a row on screen ([rows]) is
-/// ticked, then the [ZenTaoBulkBar] for the ticked ones.
-class ZenTaoBulkCaption extends ConsumerWidget {
-  const ZenTaoBulkCaption({
-    super.key,
-    required this.rows,
-    required this.bugs,
-    required this.idle,
-  });
-
-  final List<Ticket> rows;
-  final bool bugs;
-  final Widget idle;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ticked = ref.watch(zentaoSelectionProvider(bugs));
-    final picked = [
-      for (final t in rows)
-        if (ticked.contains(t.id)) t,
-    ];
-    if (picked.isEmpty) return idle;
-    return ZenTaoBulkBar(selected: picked, bugs: bugs);
-  }
-}
-
-/// A board with the [ZenTaoBulkBar] floating at its foot while a card on it
-/// ([tickets], every card the board holds) is ticked.
+/// A board or a list with the [ZenTaoBulkBar] floating at its foot while a
+/// ticket on it ([tickets], every one it holds) is ticked.
 class ZenTaoBoardBulkLayer extends ConsumerWidget {
   const ZenTaoBoardBulkLayer({
     super.key,

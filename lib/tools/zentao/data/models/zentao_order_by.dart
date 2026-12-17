@@ -14,6 +14,7 @@ String zentaoOrderBy(TicketSort sort, {required bool bug}) {
     TicketSortField.estimate => bug ? 'id' : 'estimate',
     TicketSortField.left => bug ? 'id' : 'left',
     TicketSortField.resolution => bug ? 'resolution' : 'id',
+    TicketSortField.due => 'deadline',
     TicketSortField.updated => 'lastEditedDate',
   };
   return '${field}_${sort.descending ? 'desc' : 'asc'}';

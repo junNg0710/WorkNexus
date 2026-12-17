@@ -5,11 +5,12 @@ import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/value_objects/zentao_task_column.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/board/domain/entities/paged_view_state.dart';
+import '../../../../shared/board/presentation/providers/board_providers.dart';
 import '../../../../shared/board/presentation/widgets/board_column_frame.dart';
 import '../../../../shared/board/presentation/widgets/board_folded_column.dart';
 import '../../../../shared/board/presentation/widgets/paged_column_footer.dart';
 import '../../domain/usecases/build_zentao_task_board.dart';
+import '../../domain/value_objects/zentao_quiet_columns.dart';
 import '../providers/zentao_board_providers.dart';
 import '../providers/zentao_task_streams.dart';
 import 'zentao_board_card.dart';
@@ -17,20 +18,17 @@ import 'zentao_board_lanes.dart';
 import 'zentao_bulk_bar.dart';
 import 'zentao_task_column_parts.dart';
 
-/// The ZenTao task Kanban board; the table is `ZenTaoTaskTableView`. Closed
-/// and Canceled start folded, as does a column with nothing in it.
+/// The ZenTao task Kanban board. Closed and Canceled start folded while they
+/// hold tickets (see [ZenTaoBoardLanes]).
 class ZenTaoTaskBoardView extends ConsumerWidget {
-  const ZenTaoTaskBoardView({super.key});
+  const ZenTaoTaskBoardView({super.key, required this.look});
 
-  static const _foldedAtFirst = {
-    ZenTaoTaskColumn.closed,
-    ZenTaoTaskColumn.canceled,
-  };
+  /// The board it is and whether its columns' first looks can be kept.
+  final ZenTaoBoardLook look;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final board = ref.watch(zentaoTaskBoardProvider);
-    final streams = ref.watch(zentaoTaskStreamsProvider);
     final columns = {for (final c in board.columns) 'task:${c.column.name}': c};
 
     return ZenTaoBoardBulkLayer(
@@ -41,10 +39,15 @@ class ZenTaoTaskBoardView extends ConsumerWidget {
           for (final col in board.columns)
             (
               id: 'task:${col.column.name}',
-              stream: streams[col.column] ?? const PagedViewState(),
-              foldedAtFirst: _foldedAtFirst.contains(col.column),
+              count: col.count,
+              view: ref.watch(zentaoTaskColumnStreamProvider(col.column)),
+              foldedAtFirst: zenTaoQuietColumns.contains(col.column),
             ),
         ],
+        look: look,
+        shown: ref.watch(
+          scopedTicketsProvider.select((t) => {for (final x in t) x.id}),
+        ),
         lane:
             (
               context,

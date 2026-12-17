@@ -9,7 +9,6 @@ import '../../../../shared/board/domain/entities/paged_view_state.dart';
 import '../../../../shared/board/presentation/paged_views_controller.dart';
 import 'zentao_board_providers.dart';
 import 'zentao_data_providers.dart';
-import 'zentao_table_sort.dart';
 
 /// The selected execution's task status views — one per column — each paged on
 /// its own as its column scrolls to the end (see [PagedViewsController]), so a
@@ -18,8 +17,6 @@ class ZenTaoTaskStreamsController
     extends PagedViewsController<ZenTaoTaskColumn> {
   @override
   Map<ZenTaoTaskColumn, PagedViewState> build() {
-    // A new order starts every view over from its first page.
-    ref.watch(zentaoTaskFetchSortProvider);
     // Tasks are paged per execution: without one there is nothing to page
     // (a project scope shows the cached tasks as they are).
     final none = ref.watch(selectedZenTaoExecutionProvider) == null;
@@ -49,7 +46,6 @@ class ZenTaoTaskStreamsController
           browseType: view.browseType,
           page: page,
           limit: limit,
-          sort: ref.read(zentaoTaskFetchSortProvider),
           cancel: cancel,
         );
   }
