@@ -9,6 +9,7 @@ import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 import 'package:work_nexus/shared/board/domain/value_objects/saved_view.dart';
 import 'package:work_nexus/shared/board/presentation/providers/filter_providers.dart';
+import 'package:work_nexus/tools/zentao/presentation/providers/zentao_board_providers.dart';
 import 'package:work_nexus/tools/zentao/presentation/sections/zentao_tasks_section.dart';
 
 const _testAccount = Account(
@@ -79,6 +80,29 @@ void main() {
     // Verify "Related to me" and "All" exist
     expect(find.text('Related to me'), findsOneWidget);
     expect(find.text('All'), findsOneWidget);
+    expect(find.text('Due this week'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ZentaoTasksSection)),
+    );
+
+    // Due this week is the task page's own: the bug page stays on All.
+    await tester.tap(find.text('Due this week'));
+    await tester.pump();
+    expect(container.read(zentaoDueThisWeekProvider(false)), isTrue);
+    expect(container.read(zentaoDueThisWeekProvider(true)), isFalse);
+
+    // The search filters the board in place and follows its filter.
+    await tester.enterText(find.byType(TextField), '#42');
+    await tester.pump();
+    expect(container.read(filterStateProvider).search, '#42');
+    container.read(filterStateProvider.notifier).clearAll();
+    await tester.pump();
+    expect(find.text('#42'), findsNothing);
+
+    await tester.tap(find.text('All'));
+    await tester.pump();
+    expect(container.read(zentaoDueThisWeekProvider(false)), isFalse);
   });
 }
 

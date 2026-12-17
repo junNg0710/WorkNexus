@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/value_objects/zentao_task_column.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/board/domain/entities/paged_view_state.dart';
 import '../../../../shared/board/presentation/widgets/board_column_frame.dart';
@@ -84,10 +85,12 @@ class _TaskColumn extends ConsumerWidget {
       zentaoTaskColumnStreamProvider(column.column).select((s) => s.hasMore),
     );
     final (label, color) = taskColumnVisual(context, column.column);
-    final badge = PagedColumnCount(column.count, more: more);
+    final badge = PagedColumnCount(column.count, more: more, plain: true);
+    final dot = BoardColumnDot(color, size: context.sizes.boardColumnDot);
     if (folded) {
       return BoardFoldedColumn(
-        dot: BoardColumnDot(color),
+        flat: true,
+        dot: dot,
         label: label,
         badge: badge,
         onOpen: onFold,
@@ -102,9 +105,10 @@ class _TaskColumn extends ConsumerWidget {
       },
     );
     return BoardColumnFrame(
+      flat: true,
       width: width,
       onFold: onFold,
-      dot: BoardColumnDot(color),
+      dot: dot,
       label: label,
       badge: badge,
       side: switch (column.column) {

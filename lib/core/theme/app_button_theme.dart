@@ -234,7 +234,16 @@ enum AppButtonSize {
       AppButtonSize.large => t.subtitle,
       AppButtonSize.extraLarge => t.titleSm,
     };
-    return base.copyWith(height: 1.1, fontWeight: FontWeight.w600);
+    // A button's Material replaces the ambient text style rather than
+    // merging with it, so the label needs the theme's family spelled out;
+    // without it the label fell back to the platform's font.
+    final themed = Theme.of(context).textTheme.bodyMedium;
+    return base.copyWith(
+      height: 1.1,
+      fontWeight: FontWeight.w600,
+      fontFamily: themed?.fontFamily,
+      fontFamilyFallback: themed?.fontFamilyFallback,
+    );
   }
 }
 

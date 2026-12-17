@@ -30,6 +30,7 @@ class FilterOptionsGroup extends StatelessWidget {
     required this.label,
     required this.options,
     this.dropdownThreshold = 8,
+    this.note,
     super.key,
   });
 
@@ -38,6 +39,9 @@ class FilterOptionsGroup extends StatelessWidget {
 
   /// Option count above which the group is a dropdown.
   final int dropdownThreshold;
+
+  /// See [FilterGroup.note].
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +52,7 @@ class FilterOptionsGroup extends StatelessWidget {
     }
     return FilterGroup(
       label: label,
+      note: note,
       children: [
         for (final o in options)
           FilterOptionChip(

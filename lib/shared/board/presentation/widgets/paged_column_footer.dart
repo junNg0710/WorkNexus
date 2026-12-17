@@ -123,13 +123,30 @@ class _FooterAction extends StatelessWidget {
 
 /// A paged column's ticket count; a trailing "+" while it can load more.
 class PagedColumnCount extends StatelessWidget {
-  const PagedColumnCount(this.count, {super.key, this.more = false});
+  const PagedColumnCount(
+    this.count, {
+    super.key,
+    this.more = false,
+    this.plain = false,
+  });
 
   final int count;
   final bool more;
 
+  /// Quiet figures with no badge, as a 2.0 column has them.
+  final bool plain;
+
   @override
   Widget build(BuildContext context) {
+    if (plain) {
+      return Text(
+        more ? '$count+' : '$count',
+        style: context.typography.bodySm.copyWith(
+          color: context.colors.textSecondary,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      );
+    }
     if (!more) return AppCountBadge(count);
     return Row(
       mainAxisSize: MainAxisSize.min,

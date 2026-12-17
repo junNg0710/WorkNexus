@@ -32,6 +32,13 @@ class AppSizes extends ThemeExtension<AppSizes> {
   double get sidePanel => 400; // slide-over panels (notifications, threads)
   double get boardColumn => 272; // one kanban column
   double get boardColumnFolded => 44; // a kanban column folded to a strip
+  double get boardColumnHeader => 42; // a 2.0 column's header line
+  double get boardColumnDot => 9; // a 2.0 column's status dot
+  double get boardSearchMax => 340; // a 2.0 board's search, at its widest
+  double get boardSearchBasis => 150; // …and before it takes half the room
+  double get paneRow => 34; // a row of a 2.0 page's side pane
+  double get segmentTab => 26; // a 2.0 segment, on its 32 track
+  double get pageHeader => 60; // a 2.0 page's header line (title, counts)
   double get boardFace => 26; // a face in a card's stack of people
   double get boardFaceOverlap => 5; // how far each face lies over the last
   double get priorityBars => 12; // the four bars of a priority, tallest
@@ -76,6 +83,7 @@ class AppSizes extends ThemeExtension<AppSizes> {
   // ---- Shell layout (unified workspace shell) ----
   double get railWidth => 76;
   double get toolPaneWidth => 300;
+  double get ticketPaneWidth => 232; // a 2.0 Tasks / Bugs page's side pane
   // Narrowed in a narrow window: still room for its section tabs side by
   // side, and for each chat's name and last message.
   double get toolPaneCompactWidth => 240;

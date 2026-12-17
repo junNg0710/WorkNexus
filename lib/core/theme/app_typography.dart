@@ -45,6 +45,28 @@ class AppTypography extends ThemeExtension<AppTypography> {
     letterSpacing: -0.1,
     height: 1.36,
   );
+
+  /// A 2.0 filter chip's label (a person, a status, a severity).
+  TextStyle get filterChip => const TextStyle(fontSize: 12.5);
+
+  /// A 2.0 page's title, like the product a bug page shows.
+  TextStyle get pageTitle =>
+      const TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
+
+  /// A 2.0 chip's label, like a card's severity.
+  TextStyle get chip =>
+      const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600);
+
+  /// A 2.0 board column's name.
+  TextStyle get columnTitle =>
+      const TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+
+  /// A 2.0 board card's title.
+  TextStyle get boardCardTitle => const TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w500,
+    height: 1.45,
+  );
   TextStyle get subtitle =>
       const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500);
 

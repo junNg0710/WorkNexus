@@ -7,6 +7,7 @@ import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/zentao_board_status.dart';
 import '../../../../core/domain/value_objects/zentao_bug_column.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/widgets/app_snack.dart';
 import '../../../../core/widgets/celebration_overlay.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -69,13 +70,15 @@ class _ZenTaoBugColumnCardState extends ConsumerState<ZenTaoBugColumnCard> {
       },
       builder: (context, _, _) => widget.folded
           ? BoardFoldedColumn(
+              flat: true,
               highlighted: _over,
-              dot: BoardColumnDot(color),
+              dot: BoardColumnDot(color, size: context.sizes.boardColumnDot),
               label: label,
-              badge: PagedColumnCount(col.count, more: more),
+              badge: PagedColumnCount(col.count, more: more, plain: true),
               onOpen: widget.onFold,
             )
           : BoardColumnFrame(
+              flat: true,
               width: widget.width,
               onFold: widget.onFold,
               side: switch (col.column) {
@@ -84,9 +87,9 @@ class _ZenTaoBugColumnCardState extends ConsumerState<ZenTaoBugColumnCard> {
                 _ => '',
               },
               highlighted: _over,
-              dot: BoardColumnDot(color),
+              dot: BoardColumnDot(color, size: context.sizes.boardColumnDot),
               label: label,
-              badge: PagedColumnCount(col.count, more: more),
+              badge: PagedColumnCount(col.count, more: more, plain: true),
               itemCount: col.tickets.length + (more ? 1 : 0),
               itemBuilder: (context, i) {
                 if (i == col.tickets.length) {

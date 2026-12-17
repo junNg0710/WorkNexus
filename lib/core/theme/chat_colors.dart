@@ -50,14 +50,10 @@ class ChatColors extends ThemeExtension<ChatColors> {
     final fill = Color.lerp(p.scrim, accent, dark ? 0.80 : 0.88)!;
     return ChatColors(
       canvas: canvas,
-      inset: switch (p.variant) {
-        AppThemeVariant.light => p.panel2,
-        AppThemeVariant.dark => const Color(0xFF272727),
-        AppThemeVariant.midnight => const Color(0xFF1F2532),
-      },
+      inset: p.inset,
       incoming: incoming,
       own: own,
-      tile: dark ? p.panel : p.card,
+      tile: p.tile,
       segment: switch (p.variant) {
         AppThemeVariant.light => p.card,
         AppThemeVariant.dark => const Color(0xFF3F3F3F),

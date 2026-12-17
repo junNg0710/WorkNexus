@@ -6,7 +6,7 @@ import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
 import 'package:work_nexus/core/domain/value_objects/unified_status.dart';
 import 'package:work_nexus/tools/zentao/domain/usecases/build_zentao_module_tree.dart';
 
-Ticket _bug(String id, String module) => Ticket(
+Ticket _bug(String id, String module, {String status = 'active'}) => Ticket(
   id: id,
   accountId: 'zt',
   projectId: 'p',
@@ -16,8 +16,9 @@ Ticket _bug(String id, String module) => Ticket(
   body: '',
   priority: Priority.medium,
   status: UnifiedStatus.todo,
-  providerStatus: 'active',
+  providerStatus: status,
   sourceHash: 'h',
+  externalType: 'bug',
   providerEntity: TicketProviderEntity.zentaoBug(module: module),
 );
 
@@ -69,5 +70,20 @@ void main() {
       ),
       ['Live stream:0', '  Share:2', 'Feed:1', 'Location:0'],
     );
+  });
+
+  test('a module counts only the bugs still open', () {
+    final tree = build(
+      ZenTaoModuleTreeInput(
+        paths: paths,
+        tickets: [
+          _bug('a', '3'),
+          _bug('b', '3', status: 'closed'),
+          _bug('c', '3', status: 'resolved'),
+        ],
+      ),
+    );
+    expect(tree.total, 1);
+    expect(tree.nodes.firstWhere((n) => n.id == '3').count, 1);
   });
 }

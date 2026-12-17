@@ -7,6 +7,7 @@ import '../../../../core/domain/usecases/describe_ticket_flow.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/detail/presentation/detail_providers.dart';
@@ -23,6 +24,7 @@ import 'zentao_detail_top_bar.dart';
 import 'zentao_details_card.dart';
 import 'zentao_hours_card.dart';
 import 'zentao_related_bugs_card.dart';
+import 'zentao_sticky_details_layout.dart';
 import 'zentao_subtasks_card.dart';
 
 /// Width of the Details column beside the other cards in two panes.
@@ -109,39 +111,50 @@ class ZenTaoDetail extends ConsumerWidget {
                 : null,
           ),
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ZenTaoDetailHeading(ticket: ticket),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(s.xl3, s.xl3, s.xl3, s.xl5),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) =>
-                          twoPane && constraints.maxWidth >= _kTwoPaneMin
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: s.xl3,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    spacing: s.xl3,
-                                    children: cards,
+            child: LayoutBuilder(
+              builder: (context, viewport) => SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ZenTaoDetailHeading(ticket: ticket),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(s.xl3, s.xl3, s.xl3, s.xl5),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) =>
+                            twoPane && constraints.maxWidth >= _kTwoPaneMin
+                            // Details stays in view while the ticket
+                            // scrolls past it.
+                            ? ZenTaoStickyDetailsLayout(
+                                sideWidth: _kDetailsWidth,
+                                gap: s.xl3,
+                                viewportHeight: viewport.maxHeight,
+                                stickTop: s.xl3,
+                                stickBottom: s.xl5,
+                                main: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  spacing: s.xl3,
+                                  children: cards,
+                                ),
+                                side: ClipRRect(
+                                  borderRadius: BorderRadius.circular(
+                                    context.radii.lg,
+                                  ),
+                                  child: SingleChildScrollView(
+                                    primary: false,
+                                    child: details,
                                   ),
                                 ),
-                                SizedBox(width: _kDetailsWidth, child: details),
-                              ],
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              spacing: s.xl3,
-                              children: [details, ...cards],
-                            ),
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                spacing: s.xl3,
+                                children: [details, ...cards],
+                              ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

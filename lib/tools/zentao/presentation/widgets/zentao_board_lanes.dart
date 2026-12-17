@@ -50,7 +50,7 @@ class ZenTaoBoardLanes extends ConsumerWidget {
             (l.stream.started && !l.stream.hasMore && l.stream.total == 0));
     final shut = [for (final l in lanes) folded(l)];
     return BoardHorizontalScroll(
-      padding: EdgeInsets.fromLTRB(s.xl, s.xxs, s.xl, s.xl),
+      padding: EdgeInsets.fromLTRB(s.xl, 0, s.xl, s.xl),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: s.md,

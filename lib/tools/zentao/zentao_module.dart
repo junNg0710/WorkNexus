@@ -116,8 +116,16 @@ class ZentaoModule extends ToolModule {
 
   /// Docs' libraries tree folds away, so a document can take the width.
   @override
-  bool paneCollapsible(ToolLocation location) =>
-      location.section.value == 'zentao.docs';
+  bool paneCollapsible(ToolLocation location) => const {
+    'zentao.docs',
+    'zentao.tasks',
+    'zentao.bugs',
+  }.contains(location.section.value);
+
+  /// Tasks and Bugs fold their pane from the toggle in the page header.
+  @override
+  bool paneFoldsAway(ToolLocation location) =>
+      const {'zentao.tasks', 'zentao.bugs'}.contains(location.section.value);
 
   @override
   Uri? webUrl(Account account, ToolLocation location) {

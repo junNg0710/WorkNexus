@@ -74,9 +74,10 @@ class ZenTaoBoardCard extends ConsumerWidget {
       selection.select((ids) => ids.contains(ticket.id)),
     );
     final picking = ref.watch(selection.select((ids) => ids.isNotEmpty));
-    final fill = selected
-        ? c.mix(c.card, wsColor, 0.16)
-        : c.tintedCard(wsColor, enabled: tint);
+    // A card stands on its column: the open one in the selection tint.
+    final fill = c.tileFill(wsColor, enabled: tint, selected: selected);
+    // The number line's chips carry room of their own above them.
+    final padding = s.cardPadding.copyWith(top: s.cardPadding.top - s.xxs);
     void toggle() => ref.read(selection.notifier).toggle(ticket.id);
     void open() {
       final keys = HardwareKeyboard.instance;
@@ -84,7 +85,7 @@ class ZenTaoBoardCard extends ConsumerWidget {
       ref.read(appNavProvider.notifier).openTicket(ticket.id);
     }
 
-    final style = context.typography.cardTitle;
+    final style = context.typography.boardCardTitle;
     return Opacity(
       opacity: pending ? 0.48 : 1,
       child: HoverRegion(
@@ -103,7 +104,11 @@ class ZenTaoBoardCard extends ConsumerWidget {
           hoverBorder: border == null
               ? null
               : Border.all(color: c.borderStrong),
-          padding: s.cardPadding,
+          // An outlined card answers with its outline alone, as in the
+          // design; that also keeps the ring cut round each face the card's
+          // own colour. With no outline the fill takes the hover tint.
+          tintOnHover: border == null,
+          padding: padding,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -144,9 +149,10 @@ class ZenTaoBoardCard extends ConsumerWidget {
                 ],
               ),
               if (hovered || ticked || picking)
+                // In the card's corner, a step in from its edges.
                 Positioned(
-                  top: -s.cardPadding.top / 2,
-                  right: -s.cardPadding.right / 2,
+                  top: s.sm - padding.top,
+                  right: s.sm - padding.right,
                   child: ZenTaoCardControls(
                     ticket: ticket,
                     ticked: ticked,

@@ -11,6 +11,7 @@ import '../providers/board_providers.dart';
 import 'facet_labels.dart';
 import 'filter_option_group.dart';
 import 'filter_people_block.dart';
+import 'filter_popover_look.dart';
 
 /// Data-derived facet groups for the active ZenTao / GitLab-MR board.
 ///
@@ -84,9 +85,12 @@ class FacetFilterGroups extends ConsumerWidget {
       for (final g in groups)
         if (_people.contains(g.kind)) g,
     ];
+    final look = FilterPopoverLook.maybeOf(context);
+    final flat = look?.flat ?? false;
     // Two or more people groups are one question (any of them matching), so
-    // they share a box where the first of them stood.
-    final together = people.length > 1;
+    // they share a box where the first of them stood; the 2.0 look keeps
+    // each group apart and says so after the first one's name.
+    final together = people.length > 1 && !flat;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -101,10 +105,16 @@ class FacetFilterGroups extends ConsumerWidget {
           else if (!together || !people.contains(g))
             FilterOptionsGroup(
               label: facetHeader(l, g.kind),
+              note: flat && people.length > 1 && identical(g, people.first)
+                  ? look?.peopleNote
+                  : null,
               // A person or module is found by name: a dropdown however few
-              // there are.
+              // there are. The 2.0 look shows a short list of people as
+              // chips too, and turns to the dropdown only past a team's worth.
               dropdownThreshold:
-                  _people.contains(g.kind) || g.kind == BoardFacetKind.module
+                  !flat &&
+                      (_people.contains(g.kind) ||
+                          g.kind == BoardFacetKind.module)
                   ? 0
                   : 8,
               options: optionsOf(g),

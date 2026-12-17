@@ -5,6 +5,7 @@ import '../../../../core/domain/value_objects/zentao_bug_column.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../../shared/board/domain/usecases/compare_tickets.dart';
 import '../../../../shared/board/domain/usecases/filter_tickets.dart';
+import 'is_due_this_week.dart';
 
 class ZenTaoBugBoardColumn {
   const ZenTaoBugBoardColumn({required this.column, required this.tickets});
@@ -30,9 +31,15 @@ class BuildZenTaoBugBoard extends UseCase<ZenTaoBugBoardModel, BoardQuery> {
   const BuildZenTaoBugBoard({
     this.filter = const FilterTickets(),
     this.includeClosed = true,
+    this.isDueThisWeek = const IsDueThisWeek(),
+    this.dueThisWeekOnly = false,
   });
 
   final FilterTickets filter;
+  final IsDueThisWeek isDueThisWeek;
+
+  /// Only the bugs due by the end of this week and still open.
+  final bool dueThisWeekOnly;
 
   /// Whether the board has a Closed column (the All tab) — without it (the
   /// Unclosed tab) closed bugs are left off the board.
@@ -45,6 +52,7 @@ class BuildZenTaoBugBoard extends UseCase<ZenTaoBugBoardModel, BoardQuery> {
     };
     for (final ticket in filter(q)) {
       if (!_isZenTaoBug(ticket)) continue;
+      if (dueThisWeekOnly && !isDueThisWeek(ticket, now: q.now)) continue;
       byColumn[zentaoBugColumnFor(ticket)]!.add(ticket);
     }
     return ZenTaoBugBoardModel(

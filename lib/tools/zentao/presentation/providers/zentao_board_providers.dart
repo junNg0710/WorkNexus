@@ -258,23 +258,31 @@ final zentaoExecutionsProvider =
 
 // Closed is always a column: folded at first, it loads once opened.
 final zentaoBugBoardProvider = Provider<ZenTaoBugBoardModel>(
-  (ref) => const BuildZenTaoBugBoard()(ref.watch(boardQueryProvider)),
+  (ref) => BuildZenTaoBugBoard(
+    dueThisWeekOnly: ref.watch(zentaoDueThisWeekProvider(true)),
+  )(ref.watch(boardQueryProvider)),
 );
 
-class ZenTaoTaskDueThisWeekNotifier extends Notifier<bool> {
+/// Whether a page (the bug page when the key is true, else the task page)
+/// is on its "Due this week" view. One per page: both stay mounted.
+class ZenTaoDueThisWeekNotifier extends Notifier<bool> {
+  ZenTaoDueThisWeekNotifier(this.bugs);
+
+  final bool bugs;
+
   @override
   bool build() => false;
 
   void set(bool value) => state = value;
 }
 
-final zentaoTaskDueThisWeekProvider =
-    NotifierProvider<ZenTaoTaskDueThisWeekNotifier, bool>(
-      ZenTaoTaskDueThisWeekNotifier.new,
+final zentaoDueThisWeekProvider =
+    NotifierProvider.family<ZenTaoDueThisWeekNotifier, bool, bool>(
+      ZenTaoDueThisWeekNotifier.new,
     );
 
 final zentaoTaskBoardProvider = Provider<ZenTaoTaskBoardModel>(
   (ref) => BuildZenTaoTaskBoard(
-    dueThisWeekOnly: ref.watch(zentaoTaskDueThisWeekProvider),
+    dueThisWeekOnly: ref.watch(zentaoDueThisWeekProvider(false)),
   )(ref.watch(boardQueryProvider)),
 );

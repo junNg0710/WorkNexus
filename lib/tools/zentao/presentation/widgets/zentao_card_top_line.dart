@@ -46,7 +46,7 @@ class ZenTaoCardTopLine extends ConsumerWidget {
         children: [
           Text(
             '#${ticket.externalKey}',
-            style: context.typography.caption.copyWith(
+            style: context.typography.bodySm.copyWith(
               color: c.textSecondary,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
@@ -61,6 +61,7 @@ class ZenTaoCardTopLine extends ConsumerWidget {
               child: TintedPill(
                 color: severityColor(c, level) ?? c.textTertiary,
                 label: 'S$level',
+                bordered: false,
               ),
             ),
           if (hasExplicitPriority(ticket))

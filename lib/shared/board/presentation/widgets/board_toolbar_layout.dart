@@ -23,6 +23,8 @@ class BoardToolbarLayout
     required this.refresh,
     required this.modes,
     required this.modesCompact,
+    this.searchMaxWidth = RenderBoardToolbar.searchMaxWidth,
+    this.searchBasis,
   });
 
   final double gap;
@@ -37,6 +39,13 @@ class BoardToolbarLayout
   final Widget refresh;
   final Widget modes;
   final Widget modesCompact;
+
+  /// The widest the [search] grows; what is left over stays empty between
+  /// it and the controls on the right.
+  final double searchMaxWidth;
+
+  /// See [RenderBoardToolbar.searchBasis].
+  final double? searchBasis;
 
   @override
   Iterable<BoardToolbarSlot> get slots => BoardToolbarSlot.values;
@@ -54,14 +63,19 @@ class BoardToolbarLayout
 
   @override
   RenderBoardToolbar createRenderObject(BuildContext context) =>
-      RenderBoardToolbar(gap);
+      RenderBoardToolbar(gap)
+        ..maxSearchWidth = searchMaxWidth
+        ..searchBasis = searchBasis;
 
   @override
   void updateRenderObject(
     BuildContext context,
     RenderBoardToolbar renderObject,
   ) {
-    renderObject.gap = gap;
+    renderObject
+      ..gap = gap
+      ..maxSearchWidth = searchMaxWidth
+      ..searchBasis = searchBasis;
   }
 
   @override

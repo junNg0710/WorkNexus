@@ -120,6 +120,11 @@ abstract class ToolModule {
   /// leaving the viewport the room, e.g. to read a document.
   bool paneCollapsible(ToolLocation location) => false;
 
+  /// Whether the page at [location] folds and unfolds its own pane (a
+  /// toggle in its header), so a folded pane leaves no strip beside the
+  /// rail. Only read where [paneCollapsible] is true.
+  bool paneFoldsAway(ToolLocation location) => false;
+
   /// External web deep link for [location] (e.g. ↗ to open in browser).
   Uri? webUrl(Account account, ToolLocation location) => null;
 

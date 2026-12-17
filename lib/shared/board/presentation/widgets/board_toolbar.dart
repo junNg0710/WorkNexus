@@ -44,6 +44,7 @@ class BoardToolbar extends StatelessWidget {
 
   /// What the board is scoped to, named in the search's placeholder.
   final String? searchScope;
+
   final Widget refresh;
 
   /// What the cards show, beside Sort on the Kanban view; none when null.

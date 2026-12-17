@@ -25,6 +25,7 @@ InputDecoration appInputDecoration(
   BoxConstraints? prefixIconConstraints,
   BoxConstraints? suffixIconConstraints,
   bool outlined = true,
+  Color? outlineColor,
 }) {
   final c = context.colors;
   final s = context.spacing;
@@ -66,7 +67,9 @@ InputDecoration appInputDecoration(
         contentPadding ??
         EdgeInsets.symmetric(horizontal: s.lg, vertical: s.lg),
     border: border(c.border),
-    enabledBorder: border(outlined ? c.border : Colors.transparent),
+    enabledBorder: border(
+      outlined ? (outlineColor ?? c.border) : Colors.transparent,
+    ),
     disabledBorder: border(c.border.withValues(alpha: 0.5)),
     focusedBorder: border(c.accent, context.borders.medium),
     errorBorder: border(c.error),

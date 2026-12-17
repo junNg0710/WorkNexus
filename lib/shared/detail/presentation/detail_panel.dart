@@ -84,15 +84,22 @@ class DetailPanel extends ConsumerWidget {
       // Brightest surface so the slide-over reads as an elevated panel that
       // pops against the dimmed board behind it (white in light mode).
       color: c.card,
+      // A clear edge, so the panel stands apart from the dimmed page: drawn
+      // over the content, whose own fill would otherwise hide it.
       child: DecoratedBox(
+        key: const ValueKey('detail-panel-edge'),
+        position: DecorationPosition.foreground,
         decoration: BoxDecoration(
-          border: Border(
-            // A clear edge, so the panel stands apart from the dimmed page.
-            left: BorderSide(color: c.borderStrong),
-            top: BorderSide(color: wsColor, width: context.borders.accent),
-          ),
+          border: Border(left: BorderSide(color: c.borderStrong)),
         ),
-        child: body,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: wsColor, width: context.borders.accent),
+            ),
+          ),
+          child: body,
+        ),
       ),
     );
   }

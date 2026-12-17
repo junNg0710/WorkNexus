@@ -49,6 +49,7 @@ class AppPalette {
     required this.bg,
     required this.panel,
     required this.panel2,
+    required this.inset,
     required this.card,
     required this.line,
     required this.line2,
@@ -80,6 +81,10 @@ class AppPalette {
   final Color bg; // window background
   final Color panel; // sidebar / column background
   final Color panel2; // insets, chips, inputs
+  final Color inset; // a board's columns, quotes set into a panel (2.0)
+
+  /// A 2.0 card's fill: white on light themes, the panel on dark ones.
+  Color get tile => brightness == Brightness.dark ? panel : card;
   final Color card; // ticket card surface
   final Color line; // hairline divider
   final Color line2; // stronger border
@@ -114,6 +119,7 @@ class AppPalette {
     bg: Color(0xFFE8E8E8), // board/window canvas — grey so white cards pop
     panel: Color(0xFFF8F8F8), // sidebar / column
     panel2: Color(0xFFEBEBEB), // insets, chips, inputs
+    inset: Color(0xFFEBEBEB),
     card: Color(0xFFFFFFFF), // ticket card
     line: Color(0xFFDCDCDC),
     line2: Color(0xFFC4C4C4),
@@ -148,6 +154,7 @@ class AppPalette {
     bg: Color(0xFF151515),
     panel: Color(0xFF1C1C1C),
     panel2: Color(0xFF242424),
+    inset: Color(0xFF272727),
     card: Color(0xFF252525), // lighter than bg so flat cards separate
     line: Color(0xFF323232),
     line2: Color(0xFF3D3D3D),
@@ -181,6 +188,7 @@ class AppPalette {
     bg: Color(0xFF0C0E13),
     panel: Color(0xFF12151D),
     panel2: Color(0xFF181C26),
+    inset: Color(0xFF1F2532),
     card: Color(0xFF1C222E), // lighter than panel2/bg so flat cards separate
     line: Color(0xFF2A303D),
     line2: Color(0xFF38404F),

@@ -301,7 +301,7 @@ void main() {
         expect(find.text('Bugs'), findsNothing);
         // The open execution, then the module tree.
         expect(find.text('Sprint 1'), findsOneWidget);
-        expect(find.text('MODULES'), findsOneWidget);
+        expect(find.text('Modules'), findsOneWidget);
         expect(find.text('All modules'), findsOneWidget);
       },
     );

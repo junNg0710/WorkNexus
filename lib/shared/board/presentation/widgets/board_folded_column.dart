@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
@@ -20,6 +21,7 @@ class BoardFoldedColumn extends StatelessWidget {
     required this.badge,
     required this.onOpen,
     this.highlighted = false,
+    this.flat = false,
   });
 
   final Widget dot;
@@ -27,6 +29,10 @@ class BoardFoldedColumn extends StatelessWidget {
   final Widget badge;
   final VoidCallback onOpen;
   final bool highlighted;
+
+  /// The 2.0 strip: the column's inset fill with no outline, its name read
+  /// top to bottom.
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -37,25 +43,36 @@ class BoardFoldedColumn extends StatelessWidget {
       child: HoverSurface(
         onTap: onOpen,
         width: context.sizes.boardColumnFolded,
-        color: highlighted ? c.selectionFill : c.surfaceSubtle,
+        color: highlighted
+            ? c.selectionFill
+            : (flat ? c.inset : c.surfaceSubtle),
         borderRadius: BorderRadius.circular(context.radii.lg),
-        border: Border.all(color: highlighted ? c.accent : c.border),
-        padding: EdgeInsets.symmetric(vertical: s.lg),
+        border: flat
+            ? Border.all(
+                color: highlighted ? c.accent : Colors.transparent,
+                width: context.borders.thick,
+              )
+            : Border.all(color: highlighted ? c.accent : c.border),
+        padding: EdgeInsets.symmetric(vertical: flat ? s.xl : s.lg),
         child: Column(
-          spacing: s.md,
+          spacing: flat ? s.lg : s.md,
           children: [
             dot,
             badge,
             Flexible(
               child: RotatedBox(
-                quarterTurns: 3,
+                quarterTurns: flat ? 1 : 3,
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.typography.bodySmStrong.copyWith(
-                    color: c.textSecondary,
-                  ),
+                  style: flat
+                      ? context.typography.columnTitle.copyWith(
+                          color: c.textPrimary,
+                        )
+                      : context.typography.bodySmStrong.copyWith(
+                          color: c.textSecondary,
+                        ),
                 ),
               ),
             ),

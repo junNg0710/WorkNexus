@@ -121,6 +121,7 @@ class _ToolPaneHostState extends ConsumerState<ToolPaneHost> {
           paneKey: key,
           icon: section.icon,
           label: section.label(AppL10n.of(context)),
+          strip: !module.paneFoldsAway(location),
           child: pane,
         ),
         _ => pane,

@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/hover_surface.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/board/presentation/providers/board_providers.dart';
-import '../../../../shared/shell_pane/scope_rows.dart';
 import '../../../../shared/shell_pane/sidebar_tree_rows.dart';
 import '../../domain/usecases/build_zentao_module_tree.dart';
 import '../providers/zentao_module_tree_provider.dart';
+import 'zentao_pane_rows.dart';
 
 /// The board's module tree in its side panel: "All modules", then the
 /// product's (bugs) or execution's (tasks) modules; a pick shows only that
@@ -32,14 +29,13 @@ class ZenTaoModuleTreeSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ScopeGroupHeader(title: l.zentaoModulesGroup),
+        ZenTaoPaneHeading(l.zentaoModulesGroup),
         switch (tree) {
           AsyncData(:final value) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ScopeRow(
-                name: l.zentaoAllModules,
-                icon: LucideIcons.layers300,
+              ZenTaoPaneRow(
+                label: l.zentaoAllModules,
                 count: value.total,
                 selected: picked.isEmpty,
                 onTap: () => filters.selectModule(null),
@@ -52,6 +48,7 @@ class ZenTaoModuleTreeSection extends ConsumerWidget {
                   onTap: () => filters.selectModule(node.id),
                 ),
               if (value.nodes.isEmpty) _Note(l.zentaoNoModules),
+              const _HideEmptyModulesToggle(),
             ],
           ),
           AsyncError() => _Note(l.zentaoModulesUnavailable),
@@ -74,27 +71,15 @@ class _ModuleRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final row = ScopeRow(
-      name: node.name,
-      icon: node.depth == 0
-          ? LucideIcons.folder300
-          : LucideIcons.cornerDownRight300,
-      count: node.count,
-      selected: selected,
-      onTap: onTap,
-    );
-    final indented = node.depth == 0
-        ? row
-        : Padding(
-            padding: EdgeInsets.only(left: context.spacing.lg * node.depth),
-            child: row,
-          );
+  Widget build(BuildContext context) => ZenTaoPaneRow(
+    label: node.name,
+    depth: node.depth,
+    count: node.count,
+    selected: selected,
     // Empty modules read quieter, as ZenTao's own tree greys them.
-    return node.count == 0 && !selected
-        ? Opacity(opacity: 0.6, child: indented)
-        : indented;
-  }
+    quiet: node.count == 0,
+    onTap: onTap,
+  );
 }
 
 class _Note extends StatelessWidget {
@@ -114,40 +99,18 @@ class _Note extends StatelessWidget {
   );
 }
 
-/// The side panel's foot: hide or show the modules with nothing in them.
-class ZenTaoHideEmptyModulesToggle extends ConsumerWidget {
-  const ZenTaoHideEmptyModulesToggle({super.key});
+/// The module list's last row: show or hide the modules with nothing in
+/// them.
+class _HideEmptyModulesToggle extends ConsumerWidget {
+  const _HideEmptyModulesToggle();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
-    final c = context.colors;
     final hidden = ref.watch(zentaoHideEmptyModulesProvider);
-    return DecoratedBox(
-      decoration: BoxDecoration(border: Border(top: context.hairlineSide)),
-      child: HoverSurface(
-        onTap: () => ref.read(zentaoHideEmptyModulesProvider.notifier).toggle(),
-        padding: EdgeInsets.symmetric(
-          horizontal: context.spacing.lg,
-          vertical: context.spacing.sm,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              hidden ? LucideIcons.eye300 : LucideIcons.eyeOff300,
-              size: context.spacing.xl,
-              color: c.textTertiary,
-            ),
-            SizedBox(width: context.spacing.sm),
-            Text(
-              hidden ? l.zentaoShowEmptyModules : l.zentaoHideEmptyModules,
-              style: context.typography.captionSm.copyWith(
-                color: c.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return ZenTaoPaneRow(
+      label: hidden ? l.zentaoShowEmptyModules : l.zentaoHideEmptyModules,
+      onTap: () => ref.read(zentaoHideEmptyModulesProvider.notifier).toggle(),
     );
   }
 }

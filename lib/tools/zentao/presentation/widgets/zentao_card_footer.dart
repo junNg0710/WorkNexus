@@ -32,7 +32,7 @@ class ZenTaoCardFooter extends ConsumerWidget {
     final c = context.colors;
     final l = AppL10n.of(context);
     final extras = ref.watch(zentaoCardExtrasProvider);
-    final style = context.typography.caption.copyWith(color: c.textSecondary);
+    final style = context.typography.bodySm.copyWith(color: c.textSecondary);
     final now = DateTime.now();
     final open = const DescribeTicketFlow()(ticket)?.open ?? true;
     final due = open ? const FindTicketDue()(ticket, now: now) : null;
@@ -161,7 +161,7 @@ class _Item extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: context.spacing.xs,
       children: [
-        Icon(icon, size: context.sizes.iconXs, color: style.color),
+        Icon(icon, size: context.sizes.iconSm, color: style.color),
         Text(text, style: style),
       ],
     );

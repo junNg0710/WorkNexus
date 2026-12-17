@@ -37,6 +37,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.background,
     required this.surface,
     required this.surfaceSubtle,
+    required this.inset,
+    required this.tile,
     required this.card,
     required this.titleBar,
     required this.textPrimary,
@@ -75,6 +77,8 @@ class AppColors extends ThemeExtension<AppColors> {
     background: p.bg,
     surface: p.panel,
     surfaceSubtle: p.panel2,
+    inset: p.inset,
+    tile: p.tile,
     card: p.card,
     titleBar: p.titlebar,
     textPrimary: p.tx,
@@ -113,6 +117,13 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color background; // window background
   final Color surface; // sidebar / column background
   final Color surfaceSubtle; // insets, chips, inputs
+
+  /// A ticket board's columns: a step off the page, under the cards.
+  final Color inset;
+
+  /// Cards that stand on [inset]: board tickets (the page's own fill in the
+  /// dark themes, white in light).
+  final Color tile;
   final Color card; // ticket card / elevated panel surface
   final Color titleBar; // custom window title bar
 
@@ -177,6 +188,16 @@ class AppColors extends ThemeExtension<AppColors> {
   /// `color-mix(in srgb, [c] pct%, [over])` with both opaque → sRGB lerp.
   Color mix(Color over, Color c, double pct) => Color.lerp(over, c, pct)!;
 
+  /// A 2.0 card's fill: [tile], lightly tinted toward the workspace colour
+  /// when [enabled], in the selection tint when [selected].
+  Color tileFill(
+    Color wsColor, {
+    required bool enabled,
+    bool selected = false,
+  }) => selected
+      ? Color.alphaBlend(selectionFill, tile)
+      : (enabled ? Color.lerp(tile, wsColor, 0.08)! : tile);
+
   /// Company-tint: [card] lightly tinted toward the workspace color.
   Color tintedCard(Color wsColor, {required bool enabled}) =>
       enabled ? Color.lerp(card, wsColor, 0.08)! : card;
@@ -186,6 +207,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? background,
     Color? surface,
     Color? surfaceSubtle,
+    Color? inset,
+    Color? tile,
     Color? card,
     Color? titleBar,
     Color? textPrimary,
@@ -222,6 +245,8 @@ class AppColors extends ThemeExtension<AppColors> {
       background: background ?? this.background,
       surface: surface ?? this.surface,
       surfaceSubtle: surfaceSubtle ?? this.surfaceSubtle,
+      inset: inset ?? this.inset,
+      tile: tile ?? this.tile,
       card: card ?? this.card,
       titleBar: titleBar ?? this.titleBar,
       textPrimary: textPrimary ?? this.textPrimary,
@@ -264,6 +289,8 @@ class AppColors extends ThemeExtension<AppColors> {
       background: c(background, other.background),
       surface: c(surface, other.surface),
       surfaceSubtle: c(surfaceSubtle, other.surfaceSubtle),
+      inset: c(inset, other.inset),
+      tile: c(tile, other.tile),
       card: c(card, other.card),
       titleBar: c(titleBar, other.titleBar),
       textPrimary: c(textPrimary, other.textPrimary),

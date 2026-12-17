@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/di/providers.dart';
 import '../../core/domain/entities/account.dart';
+import '../../core/domain/value_objects/provider_type.dart';
 import '../../core/navigation/navigation_providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radii.dart';
@@ -12,6 +13,7 @@ import '../../core/tools/tool_module.dart';
 import '../../core/tools/tool_registry_provider.dart';
 import '../../core/widgets/hover_surface.dart';
 import '../../l10n/app_localizations.dart';
+import 'account_crumb_menu.dart';
 import 'settings_nav_pane.dart';
 import 'workspace_breadcrumb_trigger.dart';
 import 'workspace_switcher_popover.dart';
@@ -143,17 +145,31 @@ class _WorkspaceBreadcrumbState extends ConsumerState<WorkspaceBreadcrumb> {
     final scopeId = loc?.scopeId;
     final hasScope = scopeId != null && scopeId.isNotEmpty;
 
+    // ZenTao's accounts are picked here: its places sit on the rail, not
+    // one button per account.
+    final siblings = [
+      for (final a in ref.watch(sortedActiveAccountsProvider))
+        if (a.providerType == account.providerType) a,
+    ];
     final widgets = <Widget>[
       _Separator(color: c.textTertiary),
-      _BreadcrumbLink(
-        label: toolLabel,
-        isLast: false,
-        onTap: () {
-          ref
-              .read(appNavProvider.notifier)
-              .selectAccount(account.id, module: module);
-        },
-      ),
+      if (account.providerType == ProviderType.zentao && siblings.length > 1)
+        AccountCrumbMenu(
+          account: account,
+          accounts: siblings,
+          module: module,
+          section: activeSectionId,
+        )
+      else
+        _BreadcrumbLink(
+          label: toolLabel,
+          isLast: false,
+          onTap: () {
+            ref
+                .read(appNavProvider.notifier)
+                .selectAccount(account.id, module: module);
+          },
+        ),
       _Separator(color: c.textTertiary),
       _BreadcrumbLink(
         label: sectionLabel,

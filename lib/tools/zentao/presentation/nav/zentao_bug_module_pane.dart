@@ -7,11 +7,11 @@ import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/shell_pane/scope_rows.dart';
 import '../providers/zentao_board_providers.dart';
 import '../util/select_bug_board_product.dart';
 import '../widgets/zentao_product_popover.dart';
 import 'zentao_module_tree_section.dart';
+import 'zentao_pane_rows.dart';
 import 'zentao_scope_picker_row.dart';
 
 /// The Bugs side panel: the pinned products (and the open one), a picker for
@@ -51,16 +51,16 @@ class ZentaoBugModulePane extends ConsumerWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: EdgeInsets.fromLTRB(s.sm, s.xs, s.sm, s.lg),
+            padding: EdgeInsets.symmetric(horizontal: s.md, vertical: s.xl),
             children: [
-              ScopeGroupHeader(title: l.zentaoProductsGroup),
+              ZenTaoPaneHeading(l.zentaoProductsGroup),
               for (final p in rows)
-                ScopeRow(
-                  name: p.name,
-                  icon: LucideIcons.package300,
+                ZenTaoPaneRow(
+                  label: p.name,
+                  icon: LucideIcons.box300,
                   selected: p.id == location.scopeId,
-                  isPinned: pinned.contains(keyOf(p.id)),
-                  onPinToggle: () => ref
+                  pinned: pinned.contains(keyOf(p.id)),
+                  onPin: () => ref
                       .read(appSettingsProvider.notifier)
                       .togglePinnedProject(keyOf(p.id)),
                   onTap: () => selectBugBoardProduct(ref, p),
@@ -70,12 +70,11 @@ class ZentaoBugModulePane extends ConsumerWidget {
                 popover: (close) =>
                     ZenTaoProductPopover(account: account, onClose: close),
               ),
-              SizedBox(height: s.sm),
+              SizedBox(height: s.xl),
               const ZenTaoModuleTreeSection(bugs: true),
             ],
           ),
         ),
-        const ZenTaoHideEmptyModulesToggle(),
       ],
     );
   }

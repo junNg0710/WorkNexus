@@ -8,11 +8,11 @@ import '../../../../core/settings/app_settings.dart';
 import '../../../../core/settings/pinned_execution.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/shell_pane/scope_rows.dart';
 import '../providers/zentao_board_providers.dart';
 import '../util/open_execution_board.dart';
 import '../widgets/zentao_execution_popover.dart';
 import 'zentao_module_tree_section.dart';
+import 'zentao_pane_rows.dart';
 import 'zentao_scope_picker_row.dart';
 
 /// The Tasks side panel, like the Bugs one: the pinned executions (and the
@@ -54,16 +54,16 @@ class ZentaoTaskModulePane extends ConsumerWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: EdgeInsets.fromLTRB(s.sm, s.xs, s.sm, s.lg),
+            padding: EdgeInsets.symmetric(horizontal: s.md, vertical: s.xl),
             children: [
-              ScopeGroupHeader(title: l.executions),
+              ZenTaoPaneHeading(l.executions),
               for (final e in rows)
-                ScopeRow(
-                  name: e.name,
+                ZenTaoPaneRow(
+                  label: e.name,
                   icon: LucideIcons.zap300,
                   selected: e.key == current?.key,
-                  isPinned: isPinned(e),
-                  onPinToggle: () => ref
+                  pinned: isPinned(e),
+                  onPin: () => ref
                       .read(appSettingsProvider.notifier)
                       .togglePinnedExecution(e),
                   onTap: () => openExecutionBoard(
@@ -82,12 +82,11 @@ class ZentaoTaskModulePane extends ConsumerWidget {
                 popover: (close) =>
                     ZenTaoExecutionPopover(account: account, onClose: close),
               ),
-              SizedBox(height: s.sm),
+              SizedBox(height: s.xl),
               const ZenTaoModuleTreeSection(bugs: false),
             ],
           ),
         ),
-        const ZenTaoHideEmptyModulesToggle(),
       ],
     );
   }

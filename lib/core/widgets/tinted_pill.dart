@@ -18,6 +18,7 @@ class TintedPill extends StatelessWidget {
     this.icon,
     this.pill = false,
     this.large = false,
+    this.bordered = true,
   });
 
   final Color color;
@@ -28,10 +29,15 @@ class TintedPill extends StatelessWidget {
   /// The roomier size for a prominent spot (the detail header).
   final bool large;
 
+  /// Off for the 2.0 chips: the tint alone, a little squarer.
+  final bool bordered;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final style = large ? context.typography.badgeXl : context.typography.badge;
+    final style = large
+        ? context.typography.badgeXl
+        : (bordered ? context.typography.badge : context.typography.chip);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: large ? context.spacing.md : context.spacing.sm,
@@ -40,9 +46,11 @@ class TintedPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.mixT(color, 0.15),
         borderRadius: BorderRadius.circular(
-          pill ? context.radii.pill : context.radii.md,
+          pill
+              ? context.radii.pill
+              : (bordered ? context.radii.md : context.radii.sm),
         ),
-        border: context.borders.showOutline
+        border: bordered && context.borders.showOutline
             ? Border.all(color: c.mixT(color, 0.40))
             : null,
       ),

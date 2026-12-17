@@ -31,6 +31,7 @@ class AppSearchField extends StatelessWidget {
     this.fillColor,
     this.height,
     this.outlined = true,
+    this.outlineColor,
     this.clearable = true,
   });
 
@@ -46,6 +47,10 @@ class AppSearchField extends StatelessWidget {
 
   /// Draws the hairline at rest; without it only focus outlines the box.
   final bool outlined;
+
+  /// The rest outline's colour, where it differs from the hairline (the 2.0
+  /// toolbar's stronger line).
+  final Color? outlineColor;
 
   /// Has the clear button, and Esc clear the text; off where closing the
   /// search (with a button beside the box, and Esc) is the way to do that.
@@ -108,6 +113,7 @@ class AppSearchField extends StatelessWidget {
                   prefixIcon: LucideIcons.search300,
                   fillColor: fillColor,
                   outlined: outlined,
+                  outlineColor: outlineColor,
                   prefixIconConstraints: BoxConstraints.tightFor(
                     width: boxHeight,
                     height: boxHeight,
