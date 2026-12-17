@@ -55,6 +55,15 @@ final panicSwitchAccountProvider = Provider<Account?>(
       : ref.watch(_panicZentaoAccountProvider),
 );
 
+/// Focus mode is on here: offered to this account and switched on in this
+/// computer's settings. False while the settings load, so nothing tied to the
+/// feature shows before it is known to be on.
+final panicSwitchOnProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(panicSwitchAccountProvider) != null &&
+      (ref.watch(panicSwitchConfigProvider).asData?.value.enabled ?? false),
+);
+
 /// The team's group to save as the switch's group: known, while the settings
 /// name none yet. Null once one is saved.
 final panicGroupToSeedProvider = Provider<String?>((ref) {

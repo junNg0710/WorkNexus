@@ -3,25 +3,9 @@ import 'package:work_nexus/core/error/failure.dart';
 import 'package:work_nexus/core/error/result.dart';
 import 'package:work_nexus/features/app_update/domain/entities/available_update.dart';
 import 'package:work_nexus/features/app_update/domain/repositories/update_repository.dart';
-import 'package:work_nexus/features/app_update/domain/usecases/build_issue_report_url.dart';
 import 'package:work_nexus/features/app_update/domain/usecases/check_for_update.dart';
 
 void main() {
-  test(
-    'the issue link targets this builds repository with version filled in',
-    () {
-      final url = const BuildIssueReportUrl()(
-        appVersion: '1.4.1',
-        system: 'Windows 11',
-      );
-
-      expect(url.host, 'github.com');
-      expect(url.path, '/thanhnguyen293/WorkNexus/issues/new');
-      expect(url.queryParameters['body'], contains('WorkNexus 1.4.1'));
-      expect(url.queryParameters['body'], contains('System: Windows 11'));
-    },
-  );
-
   group('CheckForUpdate', () {
     test('lists the notes of every release since the running one', () async {
       const useCase = CheckForUpdate(

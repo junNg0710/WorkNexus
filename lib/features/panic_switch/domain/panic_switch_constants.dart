@@ -22,4 +22,8 @@ abstract final class PanicSwitchConstants {
   static const freshWindow = Duration(seconds: 30);
 
   static const defaultDebounceSeconds = 60;
+
+  /// The bundled sticker set the switch's sticker belongs to: shown only to
+  /// people the feature is offered to.
+  static const stickerPack = 'WorkNexus';
 }

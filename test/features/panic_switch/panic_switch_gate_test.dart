@@ -122,6 +122,35 @@ void main() {
     verifyNever(() => chats.watchConversations(any()));
   });
 
+  test('counts as on for a member who left it switched on', () async {
+    final c = container();
+    c.listen(panicSwitchOnProvider, (_, _) {});
+    conversations.add(const [_team]);
+    await pumpEventQueue();
+
+    expect(c.read(panicSwitchOnProvider), isTrue);
+  });
+
+  test('counts as off for a member who switched it off', () async {
+    final c = container(config: const PanicSwitchConfig(enabled: false));
+    c.listen(panicSwitchOnProvider, (_, _) {});
+    conversations.add(const [_team]);
+    await pumpEventQueue();
+
+    expect(c.read(panicSwitchOnProvider), isFalse);
+  });
+
+  test('counts as off outside the team group, switched on or not', () async {
+    final c = container();
+    c.listen(panicSwitchOnProvider, (_, _) {});
+    conversations.add(const [
+      PanicConversation(gid: 'g', kind: PanicChatKind.group, name: 'Other'),
+    ]);
+    await pumpEventQueue();
+
+    expect(c.read(panicSwitchOnProvider), isFalse);
+  });
+
   test('seeds the team group until one is saved', () async {
     final fresh = container();
     conversations.add(const [_team]);

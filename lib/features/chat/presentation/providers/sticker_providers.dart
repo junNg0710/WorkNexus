@@ -4,10 +4,12 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/di/service_locator.dart';
+import '../../../../core/di/hidden_sticker_packs.dart';
 import '../../../../core/error/result.dart';
 import '../../domain/entities/chat_sticker.dart';
 import '../../domain/repositories/sticker_pack_source.dart';
 import '../../domain/repositories/sticker_repository.dart';
+import '../../domain/usecases/hide_sticker_packs.dart';
 import '../../domain/usecases/import_sticker_pack.dart';
 import '../../domain/usecases/save_image_as_sticker.dart';
 import '../../domain/usecases/send_sticker.dart';
@@ -18,11 +20,17 @@ final stickerRepositoryProvider = Provider<StickerRepository>(
   (ref) => getIt<StickerRepository>(),
 );
 
-/// Every sticker: bundled sets, then the user's own.
+/// Every sticker the user may pick: bundled sets, then the user's own. A
+/// bundled set in [hiddenStickerPacksProvider] is left out.
 final chatStickersProvider =
-    FutureProvider.autoDispose<Result<List<ChatSticker>>>(
-      (ref) => ref.watch(stickerRepositoryProvider).stickers(),
-    );
+    FutureProvider.autoDispose<Result<List<ChatSticker>>>((ref) async {
+      final hidden = ref.watch(hiddenStickerPacksProvider);
+      final result = await ref.watch(stickerRepositoryProvider).stickers();
+      return switch (result) {
+        Ok(:final value) => Ok(const HideStickerPacks()(value, hidden)),
+        Err() => result,
+      };
+    });
 
 /// The set the sticker panel opens on: the one last picked from. Kept for
 /// the app's lifetime and on disk.

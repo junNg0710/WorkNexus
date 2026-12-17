@@ -1,10 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/platform/open_external.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -12,7 +9,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_snack.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../domain/usecases/build_issue_report_url.dart';
 import '../providers/auto_update_controller.dart';
 import '../providers/update_controller.dart';
 import '../providers/update_provider.dart';
@@ -80,29 +76,6 @@ class _UpdateSettingsCardState extends ConsumerState<UpdateSettingsCard> {
               ),
               SizedBox(height: context.spacing.lg),
               const _AutoUpdateRow(),
-              SizedBox(height: context.spacing.lg),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.reportIssueHint,
-                      style: context.typography.paragraph.copyWith(
-                        color: c.textSecondary,
-                      ),
-                    ),
-                  ),
-                  AppButton.outlinedNeutral(
-                    onPressed: () => openExternally(
-                      const BuildIssueReportUrl()(
-                        appVersion: version ?? '',
-                        system: Platform.operatingSystemVersion,
-                      ).toString(),
-                    ),
-                    icon: LucideIcons.bug300,
-                    child: Text(l.reportIssue),
-                  ),
-                ],
-              ),
             ],
           ),
         ),

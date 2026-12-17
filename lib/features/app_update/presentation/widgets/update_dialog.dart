@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/platform/open_external.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
@@ -17,9 +16,10 @@ import 'update_release_notes.dart';
 import 'update_version_change.dart';
 
 /// Shows [update] after a manual check: the download the controller already
-/// started, then a restart into it. Without an in-app build for this platform,
-/// or when the install fails, it points at the release page instead. Closing
-/// it does not stop the download; the rail offers the restart once it is done.
+/// started, then a restart into it. A failed download or install can be tried
+/// again; without an in-app build for this platform it only says so, as the
+/// app links to no release page. Closing it does not stop the download; the
+/// rail offers the restart once it is done.
 class UpdateDialog extends ConsumerWidget {
   const UpdateDialog({required this.update, super.key});
 
@@ -48,13 +48,14 @@ class UpdateDialog extends ConsumerWidget {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l.updateLater),
         ),
-        if (manual)
+        if (failed)
           AppButton.filled(
             size: AppButtonSize.small,
-            onPressed: () => openExternally(update.releaseUrl),
-            child: Text(l.updateOpenReleasePage),
+            onPressed: () =>
+                ref.read(updateControllerProvider.notifier).check(),
+            child: Text(l.retry),
           )
-        else
+        else if (!manual)
           AppButton.filled(
             size: AppButtonSize.small,
             isLoading: busy,
