@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/di/providers.dart';
 import '../../../../core/domain/entities/account.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/theme/chat_colors.dart';
@@ -12,7 +11,6 @@ import '../../../../l10n/app_localizations.dart';
 import '../list/zentao_list_view.dart';
 import '../util/keep_task_board_scope.dart';
 import '../util/zentao_quick_scope.dart';
-import '../widgets/zentao_board_lanes.dart';
 import '../widgets/zentao_board_toolbar.dart';
 import '../widgets/zentao_task_board_view.dart';
 import '../widgets/zentao_task_section_header.dart';
@@ -57,15 +55,6 @@ class ZentaoTasksSection extends ConsumerWidget {
     // Until an execution is picked (or none could be): tasks are listed per
     // execution only.
     final picked = taskBoardHasExecution(ref, account, location);
-    // The board keeps its rare columns' first looks only once it shows its
-    // own execution's tasks as the database holds them.
-    final ZenTaoBoardLook look = (
-      scope: location.scopeId,
-      ready:
-          picked &&
-          TickerMode.valuesOf(context).enabled &&
-          ref.watch(ticketsProvider.select((t) => t.hasValue)),
-    );
 
     final scope = watchZenTaoQuickScope(ref, bugs: false);
 
@@ -93,7 +82,7 @@ class ZentaoTasksSection extends ConsumerWidget {
                   title: l.zentaoPickExecution,
                 ),
                 (true, true) => ZenTaoListView(bugs: false, room: box.maxWidth),
-                (true, false) => ZenTaoTaskBoardView(look: look),
+                (true, false) => const ZenTaoTaskBoardView(),
               },
             ),
           ],

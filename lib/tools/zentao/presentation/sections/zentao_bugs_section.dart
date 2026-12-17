@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/di/providers.dart';
 import '../../../../core/domain/entities/account.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/theme/chat_colors.dart';
@@ -12,7 +11,6 @@ import '../list/zentao_list_view.dart';
 import '../providers/zentao_board_providers.dart';
 import '../util/keep_bug_board_product.dart';
 import '../util/zentao_quick_scope.dart';
-import '../widgets/zentao_board_lanes.dart';
 import '../widgets/zentao_board_toolbar.dart';
 import '../widgets/zentao_bug_board_view.dart';
 import '../widgets/zentao_bug_section_header.dart';
@@ -74,17 +72,6 @@ class ZentaoBugsSection extends ConsumerWidget {
     keepBugBoardProduct(context, ref, account, location);
 
     final list = viewMode.value == 'list';
-    final product = ref.watch(selectedZenTaoProductProvider);
-    // The board keeps its rare columns' first looks only once it shows its
-    // own product's bugs as the database holds them.
-    final ZenTaoBoardLook look = (
-      scope: location.scopeId,
-      ready:
-          TickerMode.valuesOf(context).enabled &&
-          product?.accountId == account.id &&
-          product?.productId == location.scopeId &&
-          ref.watch(ticketsProvider.select((t) => t.hasValue)),
-    );
 
     // One page fill under the header, the toolbar and the board; the page's
     // width decides which of the list's columns show.
@@ -108,7 +95,7 @@ class ZentaoBugsSection extends ConsumerWidget {
             Expanded(
               child: list
                   ? ZenTaoListView(bugs: true, room: box.maxWidth)
-                  : ZenTaoBugBoardView(look: look),
+                  : const ZenTaoBugBoardView(),
             ),
           ],
         ),

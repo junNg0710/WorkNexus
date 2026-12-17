@@ -5,12 +5,10 @@ import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/value_objects/zentao_task_column.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/board/presentation/providers/board_providers.dart';
 import '../../../../shared/board/presentation/widgets/board_column_frame.dart';
 import '../../../../shared/board/presentation/widgets/board_folded_column.dart';
 import '../../../../shared/board/presentation/widgets/paged_column_footer.dart';
 import '../../domain/usecases/build_zentao_task_board.dart';
-import '../../domain/value_objects/zentao_quiet_columns.dart';
 import '../providers/zentao_board_providers.dart';
 import '../providers/zentao_task_streams.dart';
 import 'zentao_board_card.dart';
@@ -18,13 +16,10 @@ import 'zentao_board_lanes.dart';
 import 'zentao_bulk_bar.dart';
 import 'zentao_task_column_parts.dart';
 
-/// The ZenTao task Kanban board. Closed and Canceled start folded while they
-/// hold tickets (see [ZenTaoBoardLanes]).
+/// The ZenTao task Kanban board. Every column starts open (see
+/// [ZenTaoBoardLanes]).
 class ZenTaoTaskBoardView extends ConsumerWidget {
-  const ZenTaoTaskBoardView({super.key, required this.look});
-
-  /// The board it is and whether its columns' first looks can be kept.
-  final ZenTaoBoardLook look;
+  const ZenTaoTaskBoardView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,32 +30,15 @@ class ZenTaoTaskBoardView extends ConsumerWidget {
       tickets: [for (final col in board.columns) ...col.tickets],
       bugs: false,
       child: ZenTaoBoardLanes(
-        lanes: [
-          for (final col in board.columns)
-            (
-              id: 'task:${col.column.name}',
-              count: col.count,
-              view: ref.watch(zentaoTaskColumnStreamProvider(col.column)),
-              foldedAtFirst: zenTaoQuietColumns.contains(col.column),
-            ),
-        ],
-        look: look,
-        shown: ref.watch(
-          scopedTicketsProvider.select((t) => {for (final x in t) x.id}),
-        ),
+        lanes: [for (final col in board.columns) 'task:${col.column.name}'],
         lane:
-            (
-              context,
-              lane, {
-              required width,
-              required folded,
-              required onFold,
-            }) => _TaskColumn(
-              column: columns[lane.id]!,
-              width: width,
-              folded: folded,
-              onFold: onFold,
-            ),
+            (context, id, {required width, required folded, required onFold}) =>
+                _TaskColumn(
+                  column: columns[id]!,
+                  width: width,
+                  folded: folded,
+                  onFold: onFold,
+                ),
       ),
     );
   }

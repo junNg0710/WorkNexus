@@ -59,8 +59,9 @@ class ZenTaoListView extends ConsumerWidget {
         if (x.shown) x.column,
     ];
     final folds = ref.watch(zentaoListFoldProvider(bugs));
-    // A quiet status starts folded while it holds rows, as on the board;
-    // one with none yet starts open, which loads its view (Bugs' Closed).
+    // A quiet status starts folded while it holds rows (board columns all
+    // start open); one with none yet starts open, which loads its view
+    // (Bugs' Closed).
     bool folded(ZenTaoListBand<Enum> band) =>
         group != ZenTaoListGroup.none &&
         (folds[_bandKey(band)] ??
