@@ -11,7 +11,7 @@ import 'package:work_nexus/features/chat/presentation/widgets/chat_ai_compose_bu
 import 'package:work_nexus/features/chat/presentation/widgets/chat_composer_controller.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 
-const _key = (chat: (accountId: 'a', chatGid: 'c'), inThread: false);
+const _key = (accountId: 'a', chatGid: 'c');
 
 /// Counts the asks instead of calling the AI.
 class _CountingSuggestions extends ChatReplySuggestionsController {
@@ -63,7 +63,7 @@ void main() {
           home: Scaffold(
             body: Center(
               child: ChatAiComposeButton(
-                draftKey: _key,
+                thread: _key,
                 text: text,
                 focus: FocusNode(),
               ),
@@ -96,12 +96,14 @@ void main() {
 
   testWidgets('the summary opens beside the chat', (tester) async {
     await pump(tester);
+    // As the open chat does, which shows the panel.
+    container.listen(chatSidePanelProvider(_key), (_, _) {});
     await openMenu(tester);
     await tester.tap(find.text('Summarize with AI'));
     await tester.pumpAndSettle();
 
     expect(
-      container.read(chatSidePanelProvider(_key.chat)),
+      container.read(chatSidePanelProvider(_key)),
       ChatSidePanel.assistant,
     );
   });

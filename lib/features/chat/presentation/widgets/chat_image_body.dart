@@ -4,14 +4,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/error/result.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/chat_message.dart';
+import '../../domain/usecases/is_sticker_attachment.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
+import '../providers/chat_shared_attachments_providers.dart';
 import 'attachment_download.dart';
 import 'attachment_download_badge.dart';
 import 'chat_image_viewer.dart';
+import 'chat_media_frame.dart';
 
 /// Box an inline image is fitted into (its aspect ratio is kept).
 const double _kImageMaxSide = 360;
@@ -20,7 +22,8 @@ const double _kImageMaxSide = 360;
 const double _kImagePlaceholderHeight = 180;
 const double _kImagePlaceholderWidth = 280;
 
-/// An image without a bubble, rounded. Its box is sized from the width and
+/// An image without a bubble, rounded, with a line round it unless it is a
+/// sticker. Its box is sized from the width and
 /// height the message carries before any byte arrives, so the list does not
 /// jump. Inline it shows the server's thumbnail when there is one; until the
 /// original is downloaded a badge shows its size, and a tap downloads it and
@@ -82,16 +85,20 @@ class ChatImageBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final radius = BorderRadius.circular(context.radii.lg);
+    final radius = ChatMediaFrame.radiusOf(context);
     final size = _size;
+    final isSticker =
+        ref.watch(stickerAttachmentTestProvider).value ??
+        const IsStickerAttachment();
+    final lined = !isSticker(image);
     // An own image not uploaded yet has no file on the server: it shows the
     // picked bytes while it is sent (no progress over them).
     final local = image.fileId == 0 && message.sendState != SendState.sent
         ? ref.watch(chatPendingUploadBytesProvider(message.gid))
         : null;
     if (local != null) {
-      return ClipRRect(
-        borderRadius: radius,
+      return ChatMediaFrame(
+        lined: lined,
         child: SizedBox.fromSize(
           size: size,
           child: Image.memory(
@@ -139,8 +146,8 @@ class ChatImageBody extends ConsumerWidget {
         content: image,
         open: () async => _openViewer(context, ref),
       ),
-      child: ClipRRect(
-        borderRadius: radius,
+      child: ChatMediaFrame(
+        lined: lined,
         child: SizedBox.fromSize(
           size: size,
           child: Stack(

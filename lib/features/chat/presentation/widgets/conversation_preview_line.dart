@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../domain/entities/chat_conversation.dart';
 import '../providers/chat_providers.dart';
 import 'chat_labels.dart';
@@ -57,17 +58,17 @@ class _Typing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
+    final ink = context.chatColors.ink;
     return Row(
       children: [
-        TypingDots(color: c.accent, size: context.spacing.xs),
+        TypingDots(color: ink, size: context.spacing.xs),
         SizedBox(width: context.spacing.sm),
         Flexible(
           child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.typography.bodySm.copyWith(color: c.accent),
+            style: context.typography.secondary.copyWith(color: ink),
           ),
         ),
       ],
@@ -85,21 +86,11 @@ class _LastMessage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final last = chat.lastMessage;
-    final unread = chat.unreadCount > 0;
+    final unread = chat.unreadCount > 0 && !chat.muted;
     return Text.rich(
       TextSpan(
         children: [
-          if (lastSender case final sender?)
-            TextSpan(
-              text: '$sender: ',
-              // Set apart by color only, a step above the preview: bolder or
-              // full-ink text here outweighs the chat title above it.
-              style: context.typography.bodySm.copyWith(
-                color: unread
-                    ? c.textPrimary
-                    : Color.lerp(c.textSecondary, c.textPrimary, 0.4),
-              ),
-            ),
+          if (lastSender case final sender?) TextSpan(text: '$sender: '),
           TextSpan(
             text: last == null
                 ? ''
@@ -113,7 +104,7 @@ class _LastMessage extends ConsumerWidget {
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: context.typography.bodySm.copyWith(
+      style: context.typography.secondary.copyWith(
         color: unread ? c.textPrimary : c.textSecondary,
       ),
     );

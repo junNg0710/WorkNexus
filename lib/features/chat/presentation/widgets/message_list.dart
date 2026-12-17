@@ -8,7 +8,9 @@ import '../../../../core/widgets/inline_status.dart';
 import '../../domain/entities/chat_conversation.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/chat_user.dart';
+import '../../domain/usecases/find_run_starts.dart';
 import '../providers/chat_providers.dart';
+import '../providers/chat_unread_providers.dart';
 import 'chat_style.dart';
 import 'chat_typing_bubble.dart';
 import 'list_extent_estimate.dart';
@@ -18,6 +20,8 @@ import 'message_list_header.dart';
 import 'message_list_item.dart';
 import 'message_list_paging.dart';
 import 'message_list_view.dart';
+import 'message_room.dart';
+import 'messages_behind_input.dart';
 import 'scroll_to_latest_button.dart';
 
 /// The messages of one chat, newest at the bottom. Earlier messages load as
@@ -225,12 +229,20 @@ class _MessageListState extends ConsumerState<MessageList>
     final style = ChatStyle.watch(ref, context);
     final items = _items = [
       if (!inWindow) const ChatTypingItem(),
-      ...chatListItems(messages, style.separatorGap),
+      ...chatListItems(
+        messages,
+        style.separatorGap,
+        firstUnread: ref.watch(chatFirstUnreadProvider(t)),
+      ),
     ];
     final list = MessageListView(
       thread: t,
       scroll: _scroll,
       items: items,
+      runStarts: const FindRunStarts()(
+        items.reversed.map((item) => item is ChatMessage ? item : null),
+        fromFirst: style.runFromFirst,
+      ),
       style: style,
       users: users,
       summaries: summaries,
@@ -251,15 +263,19 @@ class _MessageListState extends ConsumerState<MessageList>
       onMouseUp: _onMouseUp,
     );
     final s = context.spacing;
+    final covered = CoveredListBottom.of(context);
     return Stack(
       children: [
-        list,
+        MessageRoomScope(child: list),
         // In the list it would scroll with it: over it, centred in the pane.
         if (messages.isEmpty && !loadFailed)
-          Positioned.fill(child: MessageListEmpty(loading: loadingOlder)),
+          Positioned.fill(
+            bottom: covered,
+            child: MessageListEmpty(loading: loadingOlder),
+          ),
         Positioned(
-          right: s.xl5,
-          bottom: s.xl3,
+          right: s.xl4,
+          bottom: s.xl + covered,
           child: ScrollToLatestButton(
             // A jump window is never the latest, wherever it is scrolled.
             visible: _away || inWindow,

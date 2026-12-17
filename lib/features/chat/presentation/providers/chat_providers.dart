@@ -11,7 +11,6 @@ import '../../../../core/error/result.dart';
 import '../../../../core/platform/app_icon_badge.dart';
 import '../../../../core/platform/desktop_notifier.dart';
 import '../../../../core/settings/app_settings.dart';
-import '../../domain/entities/chat_cache_usage.dart';
 import '../../domain/entities/chat_conversation.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/chat_user.dart';
@@ -21,7 +20,8 @@ import '../../domain/repositories/chat_repository.dart';
 import '../../domain/repositories/link_preview_repository.dart';
 import '../../domain/usecases/build_reply_thread.dart';
 import '../../domain/usecases/count_badge_unread.dart';
-import '../../domain/usecases/count_tab_unread.dart';
+import '../../domain/usecases/count_online_members.dart';
+import '../../domain/usecases/count_unread_chats.dart';
 import '../../domain/usecases/load_link_preview.dart';
 import '../../domain/value_objects/chat_connection_status.dart';
 import '../../domain/value_objects/chat_list_tab.dart';
@@ -168,17 +168,14 @@ final chatListTabProvider = StateProvider<ChatListTab>(
   (ref) => ChatListTab.all,
 );
 
-/// Unread messages under a tab of the chat list, for the account it shows.
-final chatTabUnreadProvider = Provider.autoDispose.family<int, ChatListTab>((
-  ref,
-  tab,
-) {
+/// How many of the listed chats have something unread, for the account the
+/// list shows.
+final chatUnreadChatsProvider = Provider.autoDispose<int>((ref) {
   final accountId = ref.watch(selectedChatAccountIdProvider);
   if (accountId == null) return 0;
-  final chats =
-      ref.watch(chatConversationsProvider(accountId)).asData?.value ??
-      const <ChatConversation>[];
-  return const CountTabUnread()(chats, tab);
+  return const CountUnreadChats()(
+    ref.watch(chatConversationsProvider(accountId)).asData?.value ?? const [],
+  );
 });
 
 /// The chat list filter text.
@@ -314,8 +311,19 @@ final chatHighlightedMessageProvider =
 
 /// Panels that can open beside a chat instead of a reply thread. [emoji] is
 /// the emoji and sticker picker, expanded out of its popup; [assistant] the
-/// AI summary of the chat.
-enum ChatSidePanel { info, pinned, files, members, emoji, assistant }
+/// AI summary of the chat, [work] its bugs, tasks and merge requests.
+enum ChatSidePanel {
+  work,
+  assistant,
+  pinned,
+  files,
+  info,
+  emoji;
+
+  /// Whether it is one of the side panel's own tabs, rather than something
+  /// that takes the panel's place.
+  bool get isTab => this != emoji;
+}
 
 /// A chat's image and file messages stored locally, newest first.
 final chatAttachmentsProvider = StreamProvider.autoDispose
@@ -343,8 +351,16 @@ final chatRoleNamesProvider = FutureProvider.autoDispose
       };
     });
 
-final chatSidePanelProvider =
-    StateProvider.family<ChatSidePanel?, ChatThreadKey>((ref, key) => null);
+/// The side panel's tab last picked in any chat: the one it rests on, Info
+/// until one is picked.
+final chatPanelTabProvider = StateProvider<ChatSidePanel>(
+  (ref) => ChatSidePanel.info,
+);
+
+/// The panel the user opened beside a chat; null leaves the resting one. Gone
+/// with the chat, so hiding the panel in another chat holds here too.
+final chatSidePanelProvider = StateProvider.autoDispose
+    .family<ChatSidePanel?, ChatThreadKey>((ref, key) => null);
 
 /// Whether the emoji and sticker picker opens beside the chat (expanded)
 /// rather than as a popup over the composer; kept until collapsed.
@@ -438,26 +454,21 @@ final chatDownloadingProvider = StateProvider<Set<ChatAttachmentKey>>(
   (ref) => const {},
 );
 
-/// Disk space used by chat attachments (re-read when the dialog opens).
-final chatCacheUsageProvider =
-    FutureProvider.autoDispose<Result<ChatCacheUsage>>(
-      (ref) => ref.watch(chatRepositoryProvider).cacheUsage(),
-    );
-
-/// User ids of a group's members.
+/// User ids of a group's members. Kept once known, like their count (see
+/// [chatMemberCountProvider]): what shows them has them at once.
 final chatMembersProvider = FutureProvider.autoDispose
-    .family<Result<List<int>>, ChatThreadKey>(
-      (ref, key) =>
-          ref.watch(chatRepositoryProvider).members(key.accountId, key.chatGid),
-    );
+    .family<Result<List<int>>, ChatThreadKey>((ref, key) async {
+      final result = await ref
+          .watch(chatRepositoryProvider)
+          .members(key.accountId, key.chatGid);
+      if (result is Ok && ref.mounted) ref.keepAlive();
+      return result;
+    });
 
-/// Which composer: the chat's own, or the one in its open reply thread.
-typedef ChatComposerKey = ({ChatThreadKey chat, bool inThread});
-
-/// The message a composer is replying to (null = not replying), shown above
+/// The message a chat's composer is replying to (null = not replying), shown above
 /// its input until the reply is sent or cancelled.
 final chatReplyDraftProvider =
-    StateProvider.family<ChatMessage?, ChatComposerKey>((ref, key) => null);
+    StateProvider.family<ChatMessage?, ChatThreadKey>((ref, key) => null);
 
 /// Upload progress (0–1) of a pending file message, by message gid.
 final chatUploadProgressProvider = StreamProvider.autoDispose
@@ -523,6 +534,17 @@ final chatMemberCountProvider = FutureProvider.autoDispose
           .memberCount(key.accountId, key.chatGid);
       if (result is Ok) ref.keepAlive();
       return result;
+    });
+
+/// How many members of a group are online; null until its members are known.
+final chatOnlineCountProvider = Provider.autoDispose
+    .family<int?, ChatThreadKey>((ref, key) {
+      final members = ref.watch(chatMembersProvider(key)).value;
+      if (members is! Ok<List<int>>) return null;
+      return const CountOnlineMembers()(
+        members.value,
+        ref.watch(chatUsersProvider(key.accountId)).value ?? const {},
+      );
     });
 
 /// Preview card data for a web link in a message (null = nothing to show).

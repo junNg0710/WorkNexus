@@ -20,9 +20,17 @@ import 'chat_profile_section.dart';
 /// The groups the signed-in user shares with [person]; a tap opens one.
 /// Hidden when they share none.
 class ChatProfileGroups extends ConsumerWidget {
-  const ChatProfileGroups({super.key, required this.person});
+  const ChatProfileGroups({
+    super.key,
+    required this.person,
+    this.carded = false,
+  });
 
   final ChatPersonKey person;
+
+  /// In the chat's side panel, not the profile popup (which closes as a
+  /// group opens).
+  final bool carded;
 
   /// Rows shown before "+N more".
   static const _shown = 5;
@@ -37,6 +45,7 @@ class ChatProfileGroups extends ConsumerWidget {
     };
     if (groups != null && groups.isEmpty) return const SizedBox.shrink();
     return ChatProfileSection(
+      carded: carded,
       title: l.chatProfileSharedGroups,
       count: groups?.length,
       children: switch (fetch.value) {
@@ -45,7 +54,11 @@ class ChatProfileGroups extends ConsumerWidget {
             shown: _shown,
             rows: [
               for (final g in groups)
-                _GroupRow(accountId: person.accountId, group: g),
+                _GroupRow(
+                  accountId: person.accountId,
+                  group: g,
+                  closes: !carded,
+                ),
             ],
           ),
         ],
@@ -60,16 +73,23 @@ class ChatProfileGroups extends ConsumerWidget {
 }
 
 class _GroupRow extends ConsumerWidget {
-  const _GroupRow({required this.accountId, required this.group});
+  const _GroupRow({
+    required this.accountId,
+    required this.group,
+    required this.closes,
+  });
 
   final String accountId;
   final ChatConversation group;
+
+  /// Closes the popup it is in.
+  final bool closes;
 
   void _open(BuildContext context, WidgetRef ref) {
     ref.read(appNavProvider.notifier).selectChat();
     ref.read(pickedChatAccountProvider.notifier).state = accountId;
     ref.read(selectedChatGidProvider(accountId).notifier).state = group.gid;
-    Navigator.of(context).pop();
+    if (closes) Navigator.of(context).pop();
   }
 
   @override
@@ -90,6 +110,7 @@ class _GroupRow extends ConsumerWidget {
             label: avatar.label,
             background: avatar.background,
             icon: avatar.icon,
+            shape: avatar.shape,
             diameter: s.xl5 + s.xs,
           ),
           SizedBox(width: s.lg),

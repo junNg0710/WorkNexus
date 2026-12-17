@@ -4,13 +4,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/chat_providers.dart';
 import '../providers/chat_video_playback.dart';
+import 'chat_media_frame.dart';
 import 'chat_video_tile_parts.dart';
 
 /// Width of the floating mini player (a portrait video's is narrower).
@@ -112,10 +112,9 @@ class _MiniPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = context.spacing;
-    final radius = BorderRadius.circular(context.radii.lg);
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: radius,
+        borderRadius: ChatMediaFrame.radiusOf(context),
         boxShadow: [
           BoxShadow(
             color: c.scrim.withValues(alpha: 0.35),
@@ -124,8 +123,7 @@ class _MiniPlayer extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: radius,
+      child: ChatMediaFrame(
         child: Stack(
           fit: StackFit.expand,
           children: [

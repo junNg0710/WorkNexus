@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/result.dart';
 import '../../../../core/navigation/navigation_providers.dart';
+import '../../domain/entities/chat_message.dart';
 import '../providers/chat_info_panel_providers.dart';
 import '../providers/chat_providers.dart';
+import '../providers/chat_search_providers.dart';
+import 'chat_layout.dart';
 import 'chat_snack.dart';
 
 /// Opens the reply thread that [messageId] belongs to beside chat [chat].
@@ -43,98 +46,95 @@ void openChatAt(
   }
 }
 
-/// Whether the info panel rests beside the chat: there is room for it
+/// Whether the side panel rests beside the chat: there is room for it
 /// ([infoRoom]) and the user has not hidden it. Rebuilds on a change.
-bool watchChatInfoDocked(WidgetRef ref, {required bool infoRoom}) =>
+bool _watchDocked(WidgetRef ref, {required bool infoRoom}) =>
     infoRoom && (ref.watch(chatInfoPanelVisibleProvider).value ?? true);
 
-/// [watchChatInfoDocked] for callbacks.
-bool readChatInfoDocked(WidgetRef ref, {required bool infoRoom}) =>
+/// [_watchDocked] for callbacks.
+bool _readDocked(WidgetRef ref, {required bool infoRoom}) =>
     infoRoom && (ref.read(chatInfoPanelVisibleProvider).value ?? true);
 
-/// The panel shown beside chat [chat]: the one the user opened, else the
-/// info panel when it rests there (see [watchChatInfoDocked]).
+/// The panel shown beside chat [chat]: the one the user opened there, else
+/// the tab last picked in any chat while the panel rests beside it.
 ChatSidePanel? effectiveSidePanel(
   WidgetRef ref,
   ChatThreadKey chat, {
   required bool infoRoom,
 }) =>
     ref.watch(chatSidePanelProvider(chat)) ??
-    (watchChatInfoDocked(ref, infoRoom: infoRoom) ? ChatSidePanel.info : null);
+    (_watchDocked(ref, infoRoom: infoRoom)
+        ? ref.watch(chatPanelTabProvider)
+        : null);
 
-/// Whether the info panel is on screen for chat [chat] (a reply thread
-/// takes its place while open).
-bool watchChatInfoShown(
+/// Whether a panel (a tab, a reply thread or the results of a search) is on
+/// screen for chat [chat].
+bool watchChatPanelShown(
   WidgetRef ref,
   ChatThreadKey chat, {
   required bool infoRoom,
-}) =>
-    ref.watch(openReplyThreadProvider(chat)) == null &&
-    effectiveSidePanel(ref, chat, infoRoom: infoRoom) == ChatSidePanel.info;
-
-/// Opens [panel] beside chat [chat] (closing a reply thread), or closes it
-/// when it is already open. While the info panel rests beside the chat,
-/// "closing" anything returns to it.
-void toggleChatSidePanel(
-  WidgetRef ref,
-  ChatThreadKey chat,
-  ChatSidePanel panel, {
-  required bool infoRoom,
 }) {
-  final docked = readChatInfoDocked(ref, infoRoom: infoRoom);
-  final notifier = ref.read(chatSidePanelProvider(chat).notifier);
-  final shown = notifier.state ?? (docked ? ChatSidePanel.info : null);
-  notifier.state = shown == panel || (docked && panel == ChatSidePanel.info)
-      ? null
-      : panel;
-  ref.read(openReplyThreadProvider(chat).notifier).state = null;
+  if (ref.watch(openReplyThreadProvider(chat)) != null) return true;
+  final search = ref.watch(chatThreadSearchProvider(chat));
+  return search.isOpen
+      ? search.showsList
+      : effectiveSidePanel(ref, chat, infoRoom: infoRoom) != null;
 }
 
-/// The header's info button. With room it shows or hides the info panel
-/// beside the chat and remembers that; without room the panel slides over
-/// the messages for the moment, leaving the remembered choice as it was.
-Future<Result<void>> toggleChatInfo(
+/// Shows the side panel of chat [chat] or hides it. With room the choice is
+/// remembered; without, the panel slides over the messages for the moment,
+/// leaving the remembered choice as it was. While the chat is searched the
+/// results are the panel, and only they come and go.
+Future<Result<void>> toggleChatPanel(
   WidgetRef ref,
   ChatThreadKey chat, {
   required bool infoRoom,
 }) async {
-  if (!infoRoom) {
-    toggleChatSidePanel(ref, chat, ChatSidePanel.info, infoRoom: false);
-    return const Ok(null);
-  }
   final panel = ref.read(chatSidePanelProvider(chat).notifier);
   final thread = ref.read(openReplyThreadProvider(chat).notifier);
-  final docked = readChatInfoDocked(ref, infoRoom: true);
-  final shown =
-      thread.state == null &&
-      (panel.state ?? (docked ? ChatSidePanel.info : null)) ==
-          ChatSidePanel.info;
-  if (!shown) {
-    // Whatever stood in its place gives way.
-    panel.state = null;
+  final search = ref.read(chatThreadSearchProvider(chat));
+  if (search.isOpen) {
+    ref
+        .read(chatThreadSearchProvider(chat).notifier)
+        .showList(shown: thread.state == null && search.isListAway);
     thread.state = null;
-  } else if (panel.state == ChatSidePanel.info) {
-    panel.state = null;
+    return const Ok(null);
   }
+  final shown =
+      thread.state != null ||
+      panel.state != null ||
+      _readDocked(ref, infoRoom: infoRoom);
+  thread.state = null;
+  panel.state = shown || infoRoom ? null : ref.read(chatPanelTabProvider);
+  if (!infoRoom) return const Ok(null);
   return ref.read(chatInfoPanelVisibleProvider.notifier).setVisible(!shown);
 }
 
-/// Opens [panel] beside chat [chat] (closing a reply thread), leaving it
-/// open when it already is.
+/// Opens [panel] beside chat [chat] (closing a reply thread and a search),
+/// leaving it open when it already is. A tab is also the one other chats open on.
 void openChatSidePanel(WidgetRef ref, ChatThreadKey chat, ChatSidePanel panel) {
+  if (panel.isTab) ref.read(chatPanelTabProvider.notifier).state = panel;
   ref.read(chatSidePanelProvider(chat).notifier).state = panel;
   ref.read(openReplyThreadProvider(chat).notifier).state = null;
+  ref.read(chatThreadSearchProvider(chat).notifier).close();
 }
 
-/// From pinned messages or files back to the chat info.
-void backToChatInfo(
+/// Opens [panel] beside chat [chat], or closes it when the user opened it
+/// there (a resting panel goes back to its tab).
+void toggleChatSidePanel(
   WidgetRef ref,
-  ChatThreadKey chat, {
-  required bool infoRoom,
-}) => ref.read(chatSidePanelProvider(chat).notifier).state =
-    readChatInfoDocked(ref, infoRoom: infoRoom) ? null : ChatSidePanel.info;
+  ChatThreadKey chat,
+  ChatSidePanel panel,
+) {
+  // Under the results of a search it is not seen: not open to the user.
+  final open =
+      ref.read(chatSidePanelProvider(chat)) == panel &&
+      !ref.read(chatThreadSearchProvider(chat)).isOpen;
+  if (open) return closeChatSidePanel(ref, chat);
+  openChatSidePanel(ref, chat, panel);
+}
 
-/// Closes the panel beside chat [chat] (a resting info panel stays).
+/// Closes the panel beside chat [chat] (a resting one stays).
 void closeChatSidePanel(WidgetRef ref, ChatThreadKey chat) =>
     ref.read(chatSidePanelProvider(chat).notifier).state = null;
 
@@ -157,5 +157,35 @@ Future<void> openDirectChatWith(
       ref.read(selectedChatGidProvider(accountId).notifier).state = value;
     case Err(:final failure):
       showChatFailure(context, failure);
+  }
+}
+
+/// Goes to [messageId] in the chat from a panel beside it. Slid over the
+/// messages, the panel would hide the one gone to: it makes way.
+void jumpFromPanel(
+  BuildContext context,
+  WidgetRef ref,
+  ChatThreadKey chat,
+  int messageId,
+) {
+  _uncoverChat(context, ref, chat);
+  jumpToChatMessage(ref, chat, messageId);
+}
+
+/// Starts a reply to [message] in the chat's own box from a panel beside it.
+void replyFromPanel(BuildContext context, WidgetRef ref, ChatMessage message) {
+  final chat = (accountId: message.accountId, chatGid: message.chatGid);
+  _uncoverChat(context, ref, chat);
+  ref.read(chatReplyDraftProvider(chat).notifier).state = message;
+}
+
+/// Closes what is beside the chat where it lies over the messages.
+void _uncoverChat(BuildContext context, WidgetRef ref, ChatThreadKey chat) {
+  if (ChatLayoutScope.of(context).infoRoom) return;
+  ref.read(openReplyThreadProvider(chat).notifier).state = null;
+  closeChatSidePanel(ref, chat);
+  // A search goes on without its list.
+  if (ref.read(chatThreadSearchProvider(chat)).isOpen) {
+    ref.read(chatThreadSearchProvider(chat).notifier).showList(shown: false);
   }
 }

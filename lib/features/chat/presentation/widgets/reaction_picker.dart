@@ -179,24 +179,41 @@ Future<void> reactToMessage(
   ChatMessage message, {
   required Offset anchor,
 }) async {
-  final serverId = message.serverId;
-  final chat = (accountId: message.accountId, chatGid: message.chatGid);
-  List<MessageReaction> reactionsNow() => serverId == null
-      ? const []
-      : ref.read(chatReactionsProvider(chat)).value?[serverId] ?? const [];
   final emoji = await showReactionPicker(
     context,
     anchor: anchor,
     selected: {
-      for (final r in reactionsNow())
+      for (final r in _reactionsNow(ref, message))
         if (r.mine != null) r.emoji,
     },
   );
   if (emoji == null || !context.mounted) return;
+  await _toggle(context, ref, message, emoji);
+}
+
+/// Gives [message] a 👍, or takes the user's own back.
+Future<void> likeMessage(
+  BuildContext context,
+  WidgetRef ref,
+  ChatMessage message,
+) => _toggle(context, ref, message, kQuickReactions.first);
+
+List<MessageReaction> _reactionsNow(WidgetRef ref, ChatMessage message) {
+  final chat = (accountId: message.accountId, chatGid: message.chatGid);
+  return ref.read(chatReactionsProvider(chat)).value?[message.serverId] ??
+      const [];
+}
+
+Future<void> _toggle(
+  BuildContext context,
+  WidgetRef ref,
+  ChatMessage message,
+  String emoji,
+) async {
   final result = await ref
       .read(reactionControllerProvider)
-      .toggle(message, emoji, reactions: reactionsNow());
-  if (result case Err(:final failure)) {
-    if (context.mounted) showChatFailure(context, failure);
+      .toggle(message, emoji, reactions: _reactionsNow(ref, message));
+  if (result case Err(:final failure) when context.mounted) {
+    showChatFailure(context, failure);
   }
 }

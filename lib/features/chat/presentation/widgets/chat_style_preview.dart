@@ -163,20 +163,6 @@ class _Separator extends StatelessWidget {
         child: label,
       ),
       ChatSeparatorStyle.plain => label,
-      ChatSeparatorStyle.hairline => Row(
-        children: [
-          Expanded(
-            child: Divider(color: p.separatorText.withValues(alpha: 0.3)),
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: s.sm),
-            child: label,
-          ),
-          Expanded(
-            child: Divider(color: p.separatorText.withValues(alpha: 0.3)),
-          ),
-        ],
-      ),
     };
   }
 }

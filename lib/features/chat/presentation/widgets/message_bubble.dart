@@ -6,7 +6,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/chat_user.dart';
 import '../../domain/usecases/build_reply_thread.dart';
-import '../../domain/value_objects/chat_media_kind.dart';
+import '../../domain/usecases/list_previewed_links.dart';
 import '../providers/chat_providers.dart';
 import 'bubble_tail.dart';
 import 'chat_bubble_theme.dart';
@@ -15,23 +15,18 @@ import 'chat_panels.dart';
 import 'chat_style.dart';
 import 'message_actions.dart';
 import 'message_avatar_slot.dart';
-import 'message_body.dart';
-import 'message_bubble_box.dart';
-import 'message_bubble_content.dart';
 import 'message_footer.dart';
 import 'message_hover_actions.dart';
+import 'message_later_time.dart';
+import 'message_previews.dart';
 import 'message_row.dart';
+import 'message_send_state.dart';
 import 'message_sender_name.dart';
+import 'message_surface.dart';
 import 'message_under_bubble.dart';
+import 'outside_reply_quote.dart';
 import 'reaction_picker.dart';
 import 'reply_quote.dart';
-
-/// Widest an image or video is shown inline.
-const double _kMaxMediaWidth = 360;
-
-/// How much wider than the style's bubble cap a code / Markdown message may
-/// grow, so code lines and tables wrap less.
-const double _kWideBubbleFactor = 1.5;
 
 /// One message, drawn the way the user's chat style draws it: bubble colours
 /// and shape, tail, avatar size/shape/position, where the name, time and
@@ -48,7 +43,6 @@ class MessageBubble extends ConsumerWidget {
     this.lastOfRun = true,
     this.showSender = true,
     this.thread,
-    this.showQuote = true,
   });
 
   final ChatThreadKey chat;
@@ -62,15 +56,18 @@ class MessageBubble extends ConsumerWidget {
 
   /// Set when this message is the root of a reply thread.
   final ThreadSummary? thread;
-  final bool showQuote;
   final void Function(int messageId) onOpenThread;
   final void Function(ChatMessage message) onReply;
 
-  bool get _inThread => message.replyToId != null || thread != null;
-  bool get _hasQuote =>
-      showQuote && message.replyToId != null && !message.deleted;
+  /// Any message can start a thread; a retracted one only shows its own.
+  bool get _offersThread =>
+      message.serverId != null &&
+      (!message.deleted || message.replyToId != null || thread != null);
 
-  bool get _isMedia => chatShowsAsMedia(message);
+  /// Reply and open thread get buttons of their own.
+  int get _ownButtons =>
+      (message.serverId != null && !message.deleted ? 1 : 0) +
+      (_offersThread ? 1 : 0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,24 +79,32 @@ class MessageBubble extends ConsumerWidget {
         ? AppL10n.of(context).chatYou
         : chatUserName(context, users, message.senderId);
     final headed = style.name == ChatNamePlacement.header;
-    // A header names every run, own and in one-to-one chats too.
-    final showName = firstOfRun && (headed || (!mine && showSender));
+    final timed = style.time == ChatTimePlacement.header;
+    // A header of name and time stands over every run, own and in one-to-one
+    // chats too, if only for the time.
+    final showName = firstOfRun && (timed || headed || (!mine && showSender));
     final alignEnd = style.alignEnd(mine: mine);
     final overRow = showName && style.name == ChatNamePlacement.aboveRow;
     final nameText = MessageSenderName(
       accountId: chat.accountId,
       userId: message.senderId,
-      name: name,
+      // Own messages on their own side need no name, only the time; nor does
+      // the other person in a style that names people in groups alone.
+      name: timed && (mine ? !style.ownAvatar : !headed && !showSender)
+          ? null
+          : name,
       color: style.nameColor(message.senderId),
       labelSize: style.labelSize,
-      time: headed ? message.sentAt : null,
-      timeColor: ink.meta,
+      time: timed ? message.sentAt : null,
+      timeColor: style.palette.nameMeta ?? ink.meta,
       timeSize: style.metaSize,
+      shadow: style.palette.nameShadow,
     );
+    final sent = message.sendState == SendState.sent;
     final showFooter = switch (style.time) {
-      _ when message.sendState != SendState.sent => true,
+      _ when !sent => !style.stateUnder,
       ChatTimePlacement.belowContent => lastOfRun,
-      ChatTimePlacement.insideEnd || ChatTimePlacement.insideAligned => true,
+      ChatTimePlacement.insideEnd => true,
       ChatTimePlacement.separators || ChatTimePlacement.header => false,
     };
     final repliesInMeta = style.threadInMeta && message.serverId != null;
@@ -112,7 +117,7 @@ class MessageBubble extends ConsumerWidget {
             onOpenReplies: () => onOpenThread(message.serverId!),
           )
         : null;
-    final quote = _hasQuote
+    final quote = message.replyToId != null && !message.deleted
         ? ReplyQuote(
             chat: chat,
             replyToId: message.replyToId!,
@@ -123,15 +128,12 @@ class MessageBubble extends ConsumerWidget {
                 : null,
           )
         : null;
-    final media = _isMedia && quote == null;
+    final media = quote == null && messageStandsBare(style, message);
+    final links = const ListPreviewedLinks()(message);
 
     final hasSlot =
         (!mine || style.ownAvatar) && (showSender || style.avatarInDirectChats);
-    final avatarVisible = switch (style.avatar) {
-      ChatAvatarPlacement.firstOfRun => firstOfRun,
-      ChatAvatarPlacement.lastOfRun => lastOfRun,
-      ChatAvatarPlacement.everyMessage => true,
-    };
+    final avatarVisible = style.avatarAt(first: firstOfRun, last: lastOfRun);
     // Media has no bubble to hold the name, so it goes above it in every
     // style.
     final nameAbove =
@@ -150,80 +152,37 @@ class MessageBubble extends ConsumerWidget {
         style.tail != null &&
         !media &&
         switch (style.tail!) {
-          BubbleTailKind.curlBottom => lastOfRun,
+          // At the bottom: beside the avatar, unless a card comes between.
+          BubbleTailKind.curlBottom => lastOfRun && links.isEmpty,
           // At the top: beside the avatar — on every message (WeChat) or
           // the run's first (TBChat).
           BubbleTailKind.triangleTop =>
             style.avatar == ChatAvatarPlacement.everyMessage || firstOfRun,
         };
 
-    // Styles with tails keep the tail's width free on every message, tailed
-    // or not, so bubbles, media, quotes and what's under share one edge.
-    final gutter = style.tail == null
-        ? EdgeInsets.zero
-        : EdgeInsets.only(
-            left: alignEnd ? 0 : BubbleTail.width,
-            right: alignEnd ? BubbleTail.width : 0,
-          );
+    final gutter = messageGutter(style, alignEnd: alignEnd);
+    final surface = MessageSurface(
+      accountId: chat.accountId,
+      message: message,
+      style: style,
+      bare: media,
+      alignEnd: alignEnd,
+      firstOfRun: firstOfRun,
+      lastOfRun: lastOfRun,
+      gutter: gutter,
+      hung: links.isNotEmpty,
+      tailed: tailed,
+      tailTip: avatarLevel ? style.avatarSize / 2 : null,
+      name: showName && style.name == ChatNamePlacement.insideBubble
+          ? nameText
+          : null,
+      quote: style.quote == ChatQuotePlacement.inside ? quote : null,
+      footer: footer,
+    );
 
-    final Widget bubble;
-    if (media) {
-      bubble = Padding(
-        padding: gutter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _kMaxMediaWidth),
-          child: Column(
-            crossAxisAlignment: alignEnd
-                ? CrossAxisAlignment.end
-                : CrossAxisAlignment.start,
-            children: [
-              MessageBody(accountId: chat.accountId, message: message),
-              if (footer != null)
-                Padding(
-                  padding: EdgeInsets.only(top: s.xs),
-                  child: footer,
-                ),
-            ],
-          ),
-        ),
-      );
-    } else {
-      final box = MessageBubbleBox(
-        fill: style.bubbleFill(mine: mine),
-        hoverFill: ink.hoverFill,
-        borderColor: style.bubbleBorder(mine: mine),
-        borderRadius: style.corners(
-          mine: mine,
-          firstOfRun: firstOfRun,
-          lastOfRun: lastOfRun,
-          withTail: tailed,
-        ),
-        padding: style.padding,
-        mine: mine,
-        tail: tailed ? style.tail : null,
-        tailTip: avatarLevel ? style.avatarSize / 2 : null,
-        child: MessageBubbleContent(
-          accountId: chat.accountId,
-          message: message,
-          timeAtEnd: style.timeAtEnd(alignEnd: alignEnd),
-          name: showName && style.name == ChatNamePlacement.insideBubble
-              ? nameText
-              : null,
-          quote: style.quote == ChatQuotePlacement.inside ? quote : null,
-          footer: footer,
-        ),
-      );
-      bubble = ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: chatShowsWide(message)
-              ? style.maxWidth * _kWideBubbleFactor
-              : style.maxWidth,
-        ),
-        // A tailed box makes its own room for the tail.
-        child: tailed ? box : Padding(padding: gutter, child: box),
-      );
-    }
-
+    // Over a run is its first message's time; this one tells its own.
+    final later = style.runFromFirst && !firstOfRun && sent;
+    final canReact = messageCanBeReactedTo(ref, message);
     final column = Column(
       crossAxisAlignment: alignEnd
           ? CrossAxisAlignment.end
@@ -231,39 +190,61 @@ class MessageBubble extends ConsumerWidget {
       children: [
         if (nameAbove)
           Padding(
-            padding: EdgeInsets.only(left: s.xs, right: s.xs, bottom: s.xs),
+            padding: EdgeInsets.symmetric(
+              horizontal: headed ? 0 : s.xs,
+            ).copyWith(bottom: s.xs),
             child: nameText,
           ),
         if (style.quote == ChatQuotePlacement.above && quote != null)
-          ChatBubbleTheme(
-            ink: style.outsideQuoteInk(),
-            child: Padding(
-              padding: gutter.copyWith(bottom: s.xs),
-              child: quote,
-            ),
+          OutsideReplyQuote(
+            style: style,
+            padding: gutter.copyWith(bottom: s.xs),
+            quote: quote,
           ),
         MessageHoverActions(
           alignEnd: alignEnd,
-          // Reply, and "open thread" for a message in one, as own buttons.
-          buttons: _inThread ? 2 : 1,
-          onReact: messageCanBeReactedTo(ref, message)
+          buttons: _ownButtons,
+          onReact: canReact
               ? (at) => reactToMessage(context, ref, message, anchor: at)
               : null,
+          onLike: canReact ? () => likeMessage(context, ref, message) : null,
           actions: messageActions(
             context,
             ref,
             message,
             onReply,
-            onOpenThread: _inThread ? onOpenThread : null,
+            onOpenThread: _offersThread ? onOpenThread : null,
           ),
-          child: ChatBubbleTheme(ink: ink, child: bubble),
+          below: [
+            if (links.isNotEmpty)
+              MessagePreviews(
+                thread: chat,
+                message: message,
+                links: links,
+                style: style,
+                alignEnd: alignEnd,
+                gutter: gutter,
+              ),
+            if (style.quote == ChatQuotePlacement.below && quote != null)
+              OutsideReplyQuote(
+                style: style,
+                padding: gutter.copyWith(top: s.xs),
+                quote: quote,
+              ),
+          ],
+          child: ChatBubbleTheme(
+            ink: ink,
+            child: style.runFromFirst && !hasSlot
+                ? MessageTimeTip(at: message.sentAt, on: later, child: surface)
+                : surface,
+          ),
         ),
-        if (style.quote == ChatQuotePlacement.below && quote != null)
-          ChatBubbleTheme(
-            ink: style.outsideQuoteInk(),
-            child: Padding(
-              padding: gutter.copyWith(top: s.xs),
-              child: quote,
+        if (style.stateUnder && !sent)
+          Padding(
+            padding: gutter.copyWith(top: s.xs),
+            child: MessageSendState(
+              accountId: chat.accountId,
+              message: message,
             ),
           ),
         Padding(
@@ -287,8 +268,16 @@ class MessageBubble extends ConsumerWidget {
       users: users,
       style: style,
       visible: avatarVisible,
+      instead: later
+          ? MessageLaterTime(
+              at: message.sentAt,
+              lineHeight: style.oneLineHeight(context),
+              color: style.palette.nameMeta ?? ink.meta,
+              shadow: style.palette.nameShadow,
+            )
+          : null,
     );
-    return MessageRow(
+    final row = MessageRow(
       avatar: hasSlot ? slot : null,
       alignEnd: alignEnd,
       style: style,
@@ -296,5 +285,6 @@ class MessageBubble extends ConsumerWidget {
       name: overRow ? nameText : null,
       child: column,
     );
+    return style.runFromFirst && hasSlot ? MessagePointed(child: row) : row;
   }
 }

@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/error/result.dart';
 import '../../../../core/settings/app_settings.dart';
-import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/widgets/app_context_menu.dart';
 import '../../../../core/widgets/opencode_not_linked_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -13,7 +12,7 @@ import '../providers/chat_ai_providers.dart';
 import '../providers/chat_auto_reply_providers.dart';
 import '../providers/chat_providers.dart';
 import 'chat_composer_controller.dart';
-import 'chat_composer_toolbar.dart';
+import 'chat_composer_tool_button.dart';
 import 'chat_panels.dart';
 import 'chat_snack.dart';
 
@@ -25,12 +24,12 @@ import 'chat_snack.dart';
 class ChatAiComposeButton extends ConsumerWidget {
   const ChatAiComposeButton({
     super.key,
-    required this.draftKey,
+    required this.thread,
     required this.text,
     required this.focus,
   });
 
-  final ChatComposerKey draftKey;
+  final ChatThreadKey thread;
   final ChatComposerController text;
   final FocusNode focus;
 
@@ -40,30 +39,19 @@ class ChatAiComposeButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     // Watched so the names are loaded by the time a run starts.
-    ref.watch(chatAiPeopleProvider(draftKey.chat.accountId));
-    final rewriting = ref.watch(chatDraftRewriteProvider(draftKey));
+    ref.watch(chatAiPeopleProvider(thread.accountId));
+    final rewriting = ref.watch(chatDraftRewriteProvider(thread));
     // The Builder stays while a rewrite runs, only its child changes: its
     // context is the one the rewrite reports back through, so it must stay
     // mounted until the answer comes.
     return Builder(
-      builder: (anchor) => rewriting
-          ? Tooltip(
-              message: l.chatAiRewriting,
-              child: SizedBox.square(
-                dimension: context.sizes.controlLg,
-                child: Center(
-                  child: SizedBox.square(
-                    dimension: context.sizes.iconMd,
-                    child: const CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              ),
-            )
-          : ChatComposerToolButton(
-              icon: LucideIcons.sparkles300,
-              tooltip: l.chatAiTools,
-              onPressed: () => _openMenu(anchor, ref),
-            ),
+      builder: (anchor) => ChatComposerToolButton(
+        icon: LucideIcons.sparkles300,
+        label: l.chatAi,
+        tooltip: rewriting ? l.chatAiRewriting : l.chatAiTools,
+        isLoading: rewriting,
+        onPressed: () => _openMenu(anchor, ref),
+      ),
     );
   }
 
@@ -82,8 +70,7 @@ class ChatAiComposeButton extends ConsumerWidget {
         ),
         () => _suggest(anchor, ref),
       ),
-      // Only for the chat itself: automatic ideas never answer a thread.
-      if (!draftKey.inThread && autoReplies.hasValue)
+      if (autoReplies.hasValue)
         (
           AppMenuEntry(
             icon: LucideIcons.messageSquareDashed300,
@@ -103,23 +90,19 @@ class ChatAiComposeButton extends ConsumerWidget {
             ),
             () => _rewrite(anchor, ref, tone),
           ),
-      // The summary is of the chat itself, not of a reply thread.
-      if (!draftKey.inThread)
-        (
-          AppMenuEntry(
-            icon: LucideIcons.scrollText300,
-            label: l.chatAiOpenAssistant,
-            dividerBefore: true,
-          ),
-          () async =>
-              openChatSidePanel(ref, draftKey.chat, ChatSidePanel.assistant),
+      (
+        AppMenuEntry(
+          icon: LucideIcons.scrollText300,
+          label: l.chatAiOpenAssistant,
+          dividerBefore: true,
         ),
+        () async => openChatSidePanel(ref, thread, ChatSidePanel.assistant),
+      ),
       (
         AppMenuEntry(
           icon: LucideIcons.sticker300,
           label: l.chatStickerSuggestionsSetting,
           checked: stickersOn,
-          dividerBefore: draftKey.inThread,
         ),
         () async => settings.setChatStickerSuggestions(!stickersOn),
       ),
@@ -136,10 +119,8 @@ class ChatAiComposeButton extends ConsumerWidget {
   }
 
   Future<void> _suggest(BuildContext context, WidgetRef ref) async {
-    final people = ref.read(chatAiPeopleProvider(draftKey.chat.accountId));
-    final suggestions = ref.read(
-      chatReplySuggestionsProvider(draftKey).notifier,
-    );
+    final people = ref.read(chatAiPeopleProvider(thread.accountId));
+    final suggestions = ref.read(chatReplySuggestionsProvider(thread).notifier);
     if (!await ensureOpenCodeLinked(context, ref)) return;
     await suggestions.suggest(people);
   }
@@ -174,8 +155,8 @@ class ChatAiComposeButton extends ConsumerWidget {
       showChatSnack(context, l.chatAiRewriteNeedsDraft);
       return;
     }
-    final people = ref.read(chatAiPeopleProvider(draftKey.chat.accountId));
-    final rewriter = ref.read(chatDraftRewriteProvider(draftKey).notifier);
+    final people = ref.read(chatAiPeopleProvider(thread.accountId));
+    final rewriter = ref.read(chatDraftRewriteProvider(thread).notifier);
     if (!await ensureOpenCodeLinked(context, ref)) return;
     final result = await rewriter.rewrite(draft, tone: tone, people: people);
     if (!context.mounted) return;

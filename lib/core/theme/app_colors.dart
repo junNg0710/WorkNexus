@@ -27,6 +27,10 @@ const (Color, Color, Color) kChartDark = (
   Color(0xFF199E70),
 );
 
+/// A task's own blue, by brightness: not the accent, which the user picks.
+const Color kTaskLight = Color(0xFF0F6CBD);
+const Color kTaskDark = Color(0xFF5BB0F5);
+
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -57,6 +61,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onScrim,
     required this.onColorInk,
     required this.workspaceFallback,
+    required this.task,
     required this.chart1,
     required this.chart2,
     required this.chart3,
@@ -98,6 +103,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onScrim: p.onScrim,
     onColorInk: p.onColorInk,
     workspaceFallback: p.workspaceFallback,
+    task: p.brightness == Brightness.dark ? kTaskDark : kTaskLight,
     chart1: (p.brightness == Brightness.dark ? kChartDark : kChartLight).$1,
     chart2: (p.brightness == Brightness.dark ? kChartDark : kChartLight).$2,
     chart3: (p.brightness == Brightness.dark ? kChartDark : kChartLight).$3,
@@ -144,6 +150,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color onColorInk; // near-black text/icon on a saturated colored fill
   final Color
   workspaceFallback; // neutral fallback when a workspace has no color
+
+  // ---- Ticket kinds ----
+  /// A task, beside a bug ([error]) and a merge request ([info]).
+  final Color task;
 
   // ---- Charts ----
   /// Categorical series, in this fixed order (never cycled): a fourth kind
@@ -200,6 +210,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? onScrim,
     Color? onColorInk,
     Color? workspaceFallback,
+    Color? task,
     Color? chart1,
     Color? chart2,
     Color? chart3,
@@ -235,6 +246,7 @@ class AppColors extends ThemeExtension<AppColors> {
       onScrim: onScrim ?? this.onScrim,
       onColorInk: onColorInk ?? this.onColorInk,
       workspaceFallback: workspaceFallback ?? this.workspaceFallback,
+      task: task ?? this.task,
       chart1: chart1 ?? this.chart1,
       chart2: chart2 ?? this.chart2,
       chart3: chart3 ?? this.chart3,
@@ -276,6 +288,7 @@ class AppColors extends ThemeExtension<AppColors> {
       onScrim: c(onScrim, other.onScrim),
       onColorInk: c(onColorInk, other.onColorInk),
       workspaceFallback: c(workspaceFallback, other.workspaceFallback),
+      task: c(task, other.task),
       chart1: c(chart1, other.chart1),
       chart2: c(chart2, other.chart2),
       chart3: c(chart3, other.chart3),

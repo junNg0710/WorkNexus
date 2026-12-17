@@ -45,8 +45,6 @@ void main() {
             focus: focus,
             autofocus: false,
             markdown: markdown,
-            onSend: () {},
-            onLike: () {},
           ),
         ),
       ),

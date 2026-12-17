@@ -36,7 +36,32 @@ class AppSizes extends ThemeExtension<AppSizes> {
   double get pageMaxWidth => 1000; // content of a full page (workspace pages)
   double get readingWidth => 780; // a long-form document column (~80 chars)
   double get mediaPreview => 360; // an inline video frame in a ticket timeline
-  double get attachmentThumb => 64; // a file staged in the chat input
+
+  // ---- Chat ----
+  double get chatHeader => 60; // the bar over the list, the chat, the panel
+  double get chatStrip => 40; // pins / open work / search under the header
+  double get chatBehindInput => 24; // how far messages go on behind the input
+  double get chatPanel => 360; // the panel beside the chat
+  double get chatMembersRow => 46; // a group's faces in the Info tab
+  double get chatLinkThumb => 44; // a link's picture in the panel
+  double get chatChip => 26; // reactions and "N replies" under a message
+  double get ticketCard => 420; // a ticket shown under its message
+  double get ticketList => 480; // several of them, a row each
+  double get previewGap => 3; // between a message and what hangs on it
+  double get previewConnector => 1.5; // the line across that gap
+  double get previewHeader => 31; // the strip over a preview, at least
+  double get ticketPreviewRest => 70; // a ticket's steps and person, about
+  double get linkPreview => 72; // what a web page says, and its picture
+  double get linkPreviewPlay => 52; // the play button on a linked video
+  double get ticketProgress => 220; // a row's steps, at most
+  double get ticketProgressBar => 3; // and how thick they are
+  double get ticketRowAction => 74; // a row's button, at least
+  double get ticketAvatar => 22; // who has the ticket, on its card
+  double get fileCard => 350; // a file sent in a message
+  double get fileTileMin => 220; // a file inside a bubble, at least
+  double get chatAttachmentThumb => 84; // a file waiting in the composer
+  double get chatToolIcon => 18; // the composer's tools
+  double get chatSend => 34; // its send button
 
   // ---- Shell layout (unified workspace shell) ----
   double get railWidth => 76;
@@ -49,6 +74,10 @@ class AppSizes extends ThemeExtension<AppSizes> {
   /// The title bar on macOS; the traffic lights are centred in it by
   /// macos/Runner/MainFlutterWindow.swift, which has the same height.
   double get macTitleBarHeight => 52;
+
+  /// What macOS's traffic lights take of the window's top-left corner,
+  /// placed 19pt in by macos/Runner/MainFlutterWindow.swift.
+  double get macTrafficLights => 80;
   double get detailPanelWidth => 460;
   double get railButton => 32;
   Size get switcherPopover => const Size(360, 440);

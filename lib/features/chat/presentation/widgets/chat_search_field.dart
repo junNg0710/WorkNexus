@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/widgets/app_search_field.dart';
 import '../providers/chat_providers.dart';
 
@@ -43,6 +44,8 @@ class _ChatSearchFieldState extends ConsumerState<ChatSearchField> {
     onChanged: _search,
     onMove: widget.onMove,
     onSubmitted: (_) => widget.onSubmitted(),
+    fillColor: context.chatColors.inset,
+    outlined: false,
   );
 
   void _search(String text) {

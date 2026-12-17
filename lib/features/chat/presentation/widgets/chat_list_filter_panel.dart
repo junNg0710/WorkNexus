@@ -14,9 +14,8 @@ import '../providers/chat_category_providers.dart';
 import 'chat_avatar.dart';
 import 'chat_category_manager_dialog.dart';
 
-/// The chat list's "Categorize" menu: by status (all chats or only unread
-/// ones, pick one) and by category tags (pick any; none means all), then a
-/// way to manage the tags. Stays open while picking.
+/// The chat list's "Categorize" menu: the category tags to show (pick any;
+/// none means all), then a way to manage them. Stays open while picking.
 class ChatListFilterPanel extends ConsumerWidget {
   const ChatListFilterPanel({super.key, required this.onClose});
 
@@ -27,11 +26,8 @@ class ChatListFilterPanel extends ConsumerWidget {
     final l = AppL10n.of(context);
     final c = context.colors;
     final s = context.spacing;
-    final unreadOnly = ref.watch(chatListUnreadOnlyProvider);
     final categories = ref.watch(chatCategoriesProvider);
     final picked = ref.watch(chatListFilterProvider).categories;
-    void setUnread(bool v) =>
-        ref.read(chatListUnreadOnlyProvider.notifier).state = v;
     void toggle(String name) {
       final next = {...picked};
       if (!next.remove(name)) next.add(name);
@@ -45,18 +41,6 @@ class ChatListFilterPanel extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Heading(l.chatFilterByStatus),
-            _Row(
-              leading: _Radio(selected: !unreadOnly),
-              label: l.chatFilterAll,
-              onTap: () => setUnread(false),
-            ),
-            _Row(
-              leading: _Radio(selected: unreadOnly),
-              label: l.chatFilterUnread,
-              onTap: () => setUnread(true),
-            ),
-            const _Divider(),
             _Heading(l.chatFilterByCategory),
             if (categories.isEmpty)
               Padding(
@@ -169,19 +153,6 @@ class _Row extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Radio extends StatelessWidget {
-  const _Radio({required this.selected});
-
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) => Icon(
-    selected ? LucideIcons.circleDot500 : LucideIcons.circle300,
-    size: context.sizes.iconLg,
-    color: selected ? context.colors.accent : context.colors.textTertiary,
-  );
 }
 
 class _Check extends StatelessWidget {

@@ -16,16 +16,20 @@ import 'zentao_action_looks.dart';
 
 /// Confirms, closes or reopens a ZenTao bug, asking what ZenTao's own form
 /// does: who it goes to next (default: me), the build it shows up in again,
-/// and a note. Resolve has its own dialog.
+/// and a note. Resolve has its own dialog. Pops whether it was done.
 class ZenTaoBugActionDialog extends ConsumerStatefulWidget {
   const ZenTaoBugActionDialog({
     super.key,
     required this.ticket,
     required this.action,
+    this.extra,
   }) : assert(action != ZenTaoBugAction.resolve, 'Resolve has its own dialog');
 
   final Ticket ticket;
   final ZenTaoBugAction action;
+
+  /// Shown under the form (see `ToolTicketAction.run`).
+  final Widget? extra;
 
   @override
   ConsumerState<ZenTaoBugActionDialog> createState() =>
@@ -76,7 +80,7 @@ class _ZenTaoBugActionDialogState extends ConsumerState<ZenTaoBugActionDialog> {
       zenTaoActionOutcome(l, res, label, ticket.externalKey),
       isError: !res.isOk,
     );
-    navigator.pop();
+    navigator.pop(res.isOk);
   }
 
   @override
@@ -90,6 +94,7 @@ class _ZenTaoBugActionDialogState extends ConsumerState<ZenTaoBugActionDialog> {
       icon: look.icon,
       busy: _busy,
       onSubmit: () => _submit(look.label),
+      extra: widget.extra,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

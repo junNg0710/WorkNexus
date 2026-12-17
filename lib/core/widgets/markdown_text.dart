@@ -6,10 +6,12 @@ import '../theme/app_colors.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../util/markdown_marks.dart';
 import '../util/markdown_normalize.dart';
 import 'code_block.dart';
 import 'hover_surface.dart';
 import 'inline_image.dart';
+import 'text_marks.dart';
 
 export 'inline_image.dart'
     show ImageBytesLoader, ImageExternalOpener, ImageUrlResolver;
@@ -37,10 +39,15 @@ class MarkdownText extends StatelessWidget {
     this.onLinkTap,
     this.isPlainLink,
     this.underlineLinksOnHover = false,
+    this.marks,
+    this.codeRadius,
   });
 
   final String data;
   final double fontSize;
+
+  /// Corners of a block of code; null for those of the app's setting.
+  final double? codeRadius;
   final Color? color;
   final double height;
   final ImageBytesLoader? imageLoader;
@@ -68,6 +75,9 @@ class MarkdownText extends StatelessWidget {
   /// do in a description.
   final bool underlineLinksOnHover;
 
+  /// Words to mark wherever they are in it.
+  final TextMarks? marks;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -80,6 +90,7 @@ class MarkdownText extends StatelessWidget {
     if (text.isEmpty) {
       return Text('—', style: base.copyWith(color: c.textTertiary));
     }
+    final marks = this.marks;
     final onLink = onLinkTap ?? openLinkExternally;
     // Headings scale from the body size (the package default is the Material
     // headline ramp, which dwarfs 13–14px body text). Ratios follow GitLab's
@@ -101,9 +112,18 @@ class MarkdownText extends StatelessWidget {
         hrLineColor: c.border,
       ),
       child: GptMarkdown(
-        text,
+        marks == null ? text : wrapMarkdownWords(text, marks.words),
         style: base,
         onLinkTap: (url, _) => onLink(url),
+        inlinePatterns: marks == null
+            ? null
+            : [
+                InlinePattern(
+                  pattern: markdownWordPattern,
+                  builder: (_, match, style) =>
+                      TextSpan(text: match[1], style: style.merge(marks.style)),
+                ),
+              ],
         // Keyed by URL so that when a body refresh (e.g. the detail sync landing
         // in drift) changes an image's URL, the old element's state — and the
         // failed/stale future memoized inside it — is discarded and the new URL
@@ -126,8 +146,9 @@ class MarkdownText extends StatelessWidget {
           return details.asWidgetSpan(
             HoverRegion(
               cursor: SystemMouseCursors.click,
-              builder: (context, hovered, _) => Text(
+              builder: (context, hovered, _) => _MarkedText(
                 details.label,
+                marks: marks,
                 style: details.style.copyWith(
                   color: linkCol,
                   fontWeight: plain ? FontWeight.w600 : null,
@@ -142,22 +163,42 @@ class MarkdownText extends StatelessWidget {
         },
         codeBuilder: (context, name, code, closed) => Padding(
           padding: EdgeInsets.symmetric(vertical: context.spacing.sm),
-          child: CodeBlock(code, fontSize: fontSize - 1),
+          child: CodeBlock(
+            code,
+            fontSize: fontSize - 1,
+            radius: codeRadius,
+            marks: marks,
+          ),
         ),
         inlineCodeBuilder: (context, code, style, codeStyle) =>
-            baselineWidgetSpan(_InlineCode(code, style)),
+            baselineWidgetSpan(_InlineCode(code, style, marks)),
       ),
     );
   }
 }
 
+class _MarkedText extends StatelessWidget {
+  const _MarkedText(this.text, {required this.marks, required this.style});
+
+  final String text;
+  final TextMarks? marks;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => switch (marks) {
+    null => Text(text, style: style),
+    final marks => Text.rich(TextSpan(style: style, children: marks.cut(text))),
+  };
+}
+
 /// Inline `code`: monospace on a faint tint of the text colour, so it reads on
 /// any surface (a light panel, a dark one, an accent chat bubble).
 class _InlineCode extends StatelessWidget {
-  const _InlineCode(this.code, this.style);
+  const _InlineCode(this.code, this.style, this.marks);
 
   final String code;
   final TextStyle style;
+  final TextMarks? marks;
 
   @override
   Widget build(BuildContext context) {
@@ -169,8 +210,9 @@ class _InlineCode extends StatelessWidget {
         color: c.mixT(ink, 0.08),
         borderRadius: BorderRadius.circular(context.radii.xs),
       ),
-      child: Text(
+      child: _MarkedText(
         code,
+        marks: marks,
         style: style.copyWith(
           fontFamily: context.typography.mono.fontFamily,
           // Mono glyphs run wide; a step down keeps them level with the prose.

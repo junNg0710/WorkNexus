@@ -6,7 +6,7 @@ import 'package:work_nexus/core/error/result.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/features/chat/domain/entities/chat_cache_usage.dart';
-import 'package:work_nexus/features/chat/presentation/providers/chat_providers.dart';
+import 'package:work_nexus/features/chat/presentation/providers/chat_storage_providers.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 
 void main() {

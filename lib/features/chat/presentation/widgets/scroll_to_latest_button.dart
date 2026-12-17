@@ -3,7 +3,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/widgets/unread_badge.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -36,19 +38,20 @@ class ScrollToLatestButton extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Material(
-            color: c.surface,
+            color: c.card,
             elevation: s.xs,
             shadowColor: c.scrim,
-            shape: CircleBorder(side: BorderSide(color: c.border)),
+            shape: CircleBorder(side: BorderSide(color: c.borderStrong)),
             child: InkWell(
               mouseCursor: WidgetStateMouseCursor.clickable,
               customBorder: const CircleBorder(),
               onTap: onPressed,
               child: SizedBox.square(
-                dimension: s.xl6,
+                dimension: context.sizes.controlLg,
                 child: Icon(
                   LucideIcons.chevronsDown300,
-                  color: unseen > 0 ? c.accent : c.textSecondary,
+                  size: context.sizes.iconLg,
+                  color: unseen > 0 ? context.chatColors.ink : c.textPrimary,
                 ),
               ),
             ),

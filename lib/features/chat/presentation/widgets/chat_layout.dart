@@ -9,8 +9,8 @@ const double kChatListCompactWidth = 240;
 /// then the chat list collapses.
 const double kChatMessagesMinWidth = 520;
 
-/// Width taken by a panel beside the chat (reply threads are a bit wider).
-const double kChatPanelRoom = 380;
+/// Width taken by a panel beside the chat (`AppSizes.chatPanel`).
+const double kChatPanelRoom = 360;
 
 /// How the chat view fits its width: whether the info panel stays open
 /// beside a chat (it only gives way when there is no room), and whether the

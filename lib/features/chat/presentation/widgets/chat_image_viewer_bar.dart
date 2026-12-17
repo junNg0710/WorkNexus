@@ -8,11 +8,12 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../../domain/value_objects/sticker_file_name.dart';
 import 'chat_labels.dart';
+import 'chat_media_source.dart';
 import 'chat_media_viewer_bar.dart';
 import 'chat_viewer_stickers_button.dart';
 
-/// The image viewer's top bar: name, position, size and dimensions, then
-/// one-click groups — zoom, fit and rotate; copy, save, save as sticker and
+/// The image viewer's top bar: who sent it and when, its name, size and
+/// position, then one-click groups — zoom, fit and rotate; copy, save, save as sticker and
 /// open-with — and close.
 class ChatImageViewerBar extends StatelessWidget {
   const ChatImageViewerBar({
@@ -29,12 +30,16 @@ class ChatImageViewerBar extends StatelessWidget {
     required this.onSaveSticker,
     required this.onOpenExternally,
     required this.onClose,
+    this.source,
   });
 
   final ImageContent image;
 
-  /// "3 / 12" within the chat's images.
-  final String position;
+  /// Who sent it and when; its name is the title while that is not known.
+  final ChatMediaSource? source;
+
+  /// "3 of 12" within the chat's images; null when it is the only one.
+  final String? position;
   final TransformationController transform;
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
@@ -56,13 +61,17 @@ class ChatImageViewerBar extends StatelessWidget {
     final l = AppL10n.of(context);
     final w = image.width;
     final h = image.height;
+    final name = StickerFileName.shown(image.name);
+    final source = this.source;
     return ChatMediaViewerBar(
-      title: StickerFileName.shown(image.name),
+      title: source?.title ?? name,
       details: [
-        position,
+        if (source != null) name,
         if (image.size > 0) formatFileSize(image.size),
         if (w != null && h != null) '$w×$h',
+        ?position,
       ],
+      onViewInChat: source?.viewInChat,
       onClose: onClose,
       actions: [
         ChatViewerButton(

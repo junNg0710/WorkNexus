@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_user.dart';
 import '../../domain/usecases/build_reply_thread.dart';
-import 'chat_avatar.dart';
 import 'chat_labels.dart';
 
-/// Under a thread's root message: who replied (overlapping avatars), how many
-/// replies and when the last one came. Opens the thread.
+/// Under a thread's root message: how many replies it has; pointing at it
+/// says who replied and when last. Opens the thread.
 class ThreadChip extends StatelessWidget {
   const ThreadChip({
     super.key,
@@ -24,74 +25,46 @@ class ThreadChip extends StatelessWidget {
   final Map<int, ChatUser> users;
   final VoidCallback onTap;
 
-  static const _maxFaces = 3;
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = context.spacing;
-    final l = AppL10n.of(context);
-    final faces = summary.replierIds.take(_maxFaces).toList();
-    final face = s.xl5;
-    final step = face * 0.62;
-    return Material(
-      color: c.surface,
-      shape: StadiumBorder(side: BorderSide(color: c.border)),
-      child: InkWell(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(s.xs, s.xs, s.xl, s.xs),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: face + step * (faces.length - 1),
-                height: face,
-                child: Stack(
-                  children: [
-                    for (final (i, id) in faces.indexed)
-                      Positioned(
-                        left: step * i,
-                        child: DecoratedBox(
-                          // Ring in the chip colour separates the faces.
-                          decoration: ShapeDecoration(
-                            shape: CircleBorder(
-                              side: BorderSide(color: c.surface, width: 2),
-                            ),
-                          ),
-                          child: ChatAvatar(
-                            name: chatUserName(context, users, id),
-                            imageUrl: chatAvatarUrl(users, id),
-                            size: ChatAvatarSize.small,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+    final ink = context.chatColors.ink;
+    final names = [
+      for (final id in summary.replierIds) chatUserName(context, users, id),
+    ].join(', ');
+    return Tooltip(
+      message: '$names · ${chatListTime(context, summary.lastReplyAt)}',
+      child: Material(
+        color: c.card,
+        shape: StadiumBorder(side: BorderSide(color: c.border)),
+        child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: SizedBox(
+            height: context.sizes.chatChip,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: s.lg),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: s.sm,
+                children: [
+                  Icon(
+                    LucideIcons.messagesSquare300,
+                    size: context.sizes.iconSm,
+                    color: ink,
+                  ),
+                  Text(
+                    AppL10n.of(context).chatReplies(summary.count),
+                    style: context.typography.secondary.copyWith(
+                      color: ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
-              SizedBox(width: s.md),
-              Text(
-                l.chatReplies(summary.count),
-                style: context.typography.captionStrong.copyWith(
-                  color: c.accent,
-                ),
-              ),
-              SizedBox(width: s.md),
-              Text(
-                chatListTime(context, summary.lastReplyAt),
-                style: context.typography.caption.copyWith(
-                  color: c.textTertiary,
-                ),
-              ),
-              SizedBox(width: s.xs),
-              Icon(
-                LucideIcons.chevronRight300,
-                size: s.xl3,
-                color: c.textTertiary,
-              ),
-            ],
+            ),
           ),
         ),
       ),

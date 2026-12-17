@@ -3,16 +3,20 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/widgets/privacy_mask.dart';
-import '../../../../core/widgets/unread_badge.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_conversation.dart';
 import '../../domain/value_objects/chat_presence.dart';
 import '../../domain/value_objects/chat_privacy_part.dart';
 import 'chat_avatar.dart';
 import 'chat_labels.dart';
 import 'chat_privacy_mask.dart';
+import 'chat_unread_count.dart';
 import 'conversation_preview_line.dart';
 
 /// One row of the chat list: avatar, title, last message, time and unread.
@@ -30,10 +34,14 @@ class ConversationTile extends StatelessWidget {
     this.lastSender,
     this.typing,
     this.compact = false,
+    this.mentioned = false,
   });
 
   /// Tighter side margins, for the narrowed chat list.
   final bool compact;
+
+  /// The unread messages name the user.
+  final bool mentioned;
 
   final ChatConversation chat;
   final String title;
@@ -62,6 +70,9 @@ class ConversationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final unread = chat.unreadCount > 0;
+    final loud = unread && !chat.muted;
+    final s = context.spacing;
+    final side = context.sizes.controlMd + s.md;
     final avatarWidget = ChatAvatar(
       name: title,
       imageUrl: avatar.imageUrl,
@@ -70,17 +81,17 @@ class ConversationTile extends StatelessWidget {
       icon: avatar.icon,
       presence: presence,
       verified: verified,
+      shape: avatar.shape,
+      diameter: side,
     );
-    // Square and edge to edge: the selection fills the whole row; the inner
-    // margin keeps the content where the list's own used to put it.
     return _TileInk(
       selected: selected,
       highlighted: highlighted,
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: compact ? context.spacing.lg : context.spacing.xl3,
-          vertical: context.spacing.md,
+          horizontal: compact ? s.sm : s.md,
+          vertical: s.md,
         ),
         child: Row(
           children: [
@@ -94,6 +105,8 @@ class ConversationTile extends StatelessWidget {
                     : LucideIcons.users300,
                 presence: presence,
                 verified: verified,
+                shape: avatar.shape,
+                diameter: side,
               ),
               child: avatarWidget,
             ),
@@ -108,9 +121,9 @@ class ConversationTile extends StatelessWidget {
                         child: ChatPrivacyText(
                           title,
                           part: ChatPrivacyPart.identity,
-                          style: context.typography.body.copyWith(
+                          style: context.typography.subtitle.copyWith(
                             color: c.textPrimary,
-                            fontWeight: unread
+                            fontWeight: loud
                                 ? FontWeight.w600
                                 : FontWeight.w500,
                           ),
@@ -119,8 +132,7 @@ class ConversationTile extends StatelessWidget {
                       Text(
                         chatListTime(context, chat.lastActiveAt),
                         style: context.typography.captionSm.copyWith(
-                          color: unread ? c.accent : c.textTertiary,
-                          fontWeight: unread ? FontWeight.w500 : null,
+                          color: c.textSecondary,
                         ),
                       ),
                     ],
@@ -134,7 +146,7 @@ class ConversationTile extends StatelessWidget {
                           mask: Text(
                             kPrivacyMaskText,
                             maxLines: 1,
-                            style: context.typography.bodySm.copyWith(
+                            style: context.typography.secondary.copyWith(
                               color: c.textSecondary,
                             ),
                           ),
@@ -149,21 +161,23 @@ class ConversationTile extends StatelessWidget {
                         SizedBox(width: context.spacing.sm),
                         Icon(
                           LucideIcons.bellOff300,
-                          size: context.spacing.xl2,
+                          size: context.sizes.iconSm,
                           color: c.textTertiary,
                         ),
                       ],
-                      if (chat.starred) ...[
-                        SizedBox(width: context.spacing.sm),
-                        Icon(
-                          LucideIcons.pin500,
-                          size: context.spacing.xl2,
-                          color: c.textTertiary,
+                      if (unread && mentioned) ...[
+                        SizedBox(width: s.sm),
+                        ChatUnreadCount(
+                          label: '@',
+                          semanticLabel: AppL10n.of(context).chatMentionedYou,
                         ),
                       ],
                       if (unread) ...[
-                        SizedBox(width: context.spacing.sm),
-                        UnreadBadge(count: chat.unreadCount),
+                        SizedBox(width: s.sm),
+                        ChatUnreadCount(
+                          count: chat.unreadCount,
+                          muted: chat.muted,
+                        ),
                       ],
                     ],
                   ),
@@ -195,21 +209,28 @@ class _TileInk extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: AppMotion.of(context, AppMotion.fast),
-    curve: AppMotion.enter,
-    color: selected
-        ? context.colors.selectionFill
-        : highlighted
-        ? context.colors.hoverFill
-        : Colors.transparent,
-    child: Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        onTap: onTap,
-        child: child,
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(context.radii.card);
+    return AnimatedContainer(
+      duration: AppMotion.of(context, AppMotion.fast),
+      curve: AppMotion.enter,
+      decoration: BoxDecoration(
+        color: selected
+            ? context.chatColors.selected
+            : highlighted
+            ? context.colors.hoverFill
+            : Colors.transparent,
+        borderRadius: radius,
       ),
-    ),
-  );
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          onTap: onTap,
+          borderRadius: radius,
+          child: child,
+        ),
+      ),
+    );
+  }
 }

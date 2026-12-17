@@ -9,11 +9,13 @@ import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/navigation/ticket_editor_route.dart';
 import '../../../../core/platform/open_external.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/semantic.dart';
 import '../../../../core/widgets/app_icon_button.dart';
 import '../../../../core/widgets/badges.dart';
+import '../../../../core/widgets/ticket_kind_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'detail_back_button.dart';
 import 'detail_header_more_button.dart';
@@ -66,6 +68,8 @@ class DetailHeaderTopBar extends ConsumerWidget {
                 padding: EdgeInsets.symmetric(horizontal: context.spacing.sm),
                 child: Text('/', style: quiet),
               ),
+              TicketKindIcon(ticket.externalType, size: context.sizes.iconSm),
+              SizedBox(width: context.spacing.sm),
               Text(
                 ticketRef(
                   ticket.providerType,

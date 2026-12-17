@@ -7,8 +7,10 @@ import '../domain/entities/account.dart';
 import '../domain/entities/ticket.dart';
 import '../domain/value_objects/provider_type.dart';
 import '../navigation/app_nav_state.dart';
+import 'ticket_action.dart';
 
 export '../navigation/nav_ids.dart' show SectionId, ViewModeId;
+export 'ticket_action.dart';
 
 enum ScopeKind { project, product, repository, library, conversation, none }
 
@@ -138,6 +140,10 @@ abstract class ToolModule {
 
   /// Builds action buttons for [ticket] in the detail panel, or null if none.
   Widget? buildActions(BuildContext context, Ticket ticket) => null;
+
+  /// What can be done to [ticket] right where it is shown (its card in a
+  /// chat), in the order to offer it; none by default.
+  List<ToolTicketAction> ticketActions(AppL10n l, Ticket ticket) => const [];
 
   /// Builds extra header actions or badges (e.g. ZenTao ParentTaskLink), or null if none.
   Widget? buildDetailHeaderExtras(BuildContext context, Ticket ticket) => null;

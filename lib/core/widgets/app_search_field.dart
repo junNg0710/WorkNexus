@@ -30,6 +30,8 @@ class AppSearchField extends StatelessWidget {
     this.autofocus = false,
     this.fillColor,
     this.height,
+    this.outlined = true,
+    this.clearable = true,
   });
 
   final TextEditingController controller;
@@ -41,6 +43,13 @@ class AppSearchField extends StatelessWidget {
   final bool autofocus;
   final Color? fillColor;
   final double? height;
+
+  /// Draws the hairline at rest; without it only focus outlines the box.
+  final bool outlined;
+
+  /// Has the clear button, and Esc clear the text; off where closing the
+  /// search (with a button beside the box, and Esc) is the way to do that.
+  final bool clearable;
 
   void _clear() {
     controller.clear();
@@ -72,7 +81,8 @@ class AppSearchField extends StatelessWidget {
             move(step);
             return KeyEventResult.handled;
           }
-          if (event is! KeyDownEvent ||
+          if (!clearable ||
+              event is! KeyDownEvent ||
               event.logicalKey != LogicalKeyboardKey.escape ||
               controller.text.isEmpty) {
             return KeyEventResult.ignored;
@@ -97,6 +107,7 @@ class AppSearchField extends StatelessWidget {
                   hint: hint,
                   prefixIcon: LucideIcons.search300,
                   fillColor: fillColor,
+                  outlined: outlined,
                   prefixIconConstraints: BoxConstraints.tightFor(
                     width: boxHeight,
                     height: boxHeight,
@@ -108,7 +119,7 @@ class AppSearchField extends StatelessWidget {
                   contentPadding: EdgeInsetsDirectional.only(
                     end: context.spacing.md,
                   ),
-                  suffix: value.text.isEmpty
+                  suffix: value.text.isEmpty || !clearable
                       ? null
                       : AppIconButton(
                           icon: LucideIcons.x300,

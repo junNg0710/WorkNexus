@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/app_icon_button.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_summary.dart';
-import 'chat_snack.dart';
 
 /// An AI summary of a chat, section by section; empty sections are left out.
 class ChatSummaryView extends StatelessWidget {
@@ -22,80 +18,73 @@ class ChatSummaryView extends StatelessWidget {
     final c = context.colors;
     final s = context.spacing;
     final l = AppL10n.of(context);
-    final model = summary.model;
     return SelectionArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (summary.overview.isNotEmpty)
-            _Section(
-              title: l.chatAiOverview,
-              icon: LucideIcons.messageSquareText300,
-              children: [
-                Text(
-                  summary.overview,
-                  style: context.typography.paragraph.copyWith(
-                    color: c.textPrimary,
-                  ),
-                ),
-              ],
+            Padding(
+              padding: EdgeInsets.only(bottom: s.xl3),
+              child: Text(
+                summary.overview,
+                style: context.typography.prose.copyWith(color: c.textPrimary),
+              ),
             ),
           if (summary.keyPoints.isNotEmpty)
             _Section(
               title: l.chatAiKeyPoints,
-              icon: LucideIcons.sparkle300,
-              children: [for (final p in summary.keyPoints) _Bullet(p)],
+              children: [for (final p in summary.keyPoints) _Point(p)],
             ),
           if (summary.decisions.isNotEmpty)
             _Section(
               title: l.chatAiDecisions,
-              icon: LucideIcons.gavel300,
-              children: [for (final d in summary.decisions) _Bullet(d)],
+              children: [for (final d in summary.decisions) _Point(d)],
             ),
           if (summary.actionItems.isNotEmpty)
             _Section(
               title: l.chatAiActionItems,
-              icon: LucideIcons.listChecks300,
               children: [
-                for (final item in summary.actionItems) _ActionItem(item),
+                for (final item in summary.actionItems)
+                  _Point(
+                    item.task,
+                    by: [
+                      if (item.owner.isNotEmpty) item.owner,
+                      if (item.due.isNotEmpty) l.chatAiDue(item.due),
+                    ].join(', '),
+                  ),
               ],
             ),
           if (summary.openQuestions.isNotEmpty)
             _Section(
               title: l.chatAiOpenQuestions,
-              icon: LucideIcons.circleHelp300,
-              children: [for (final q in summary.openQuestions) _Bullet(q)],
+              children: [for (final q in summary.openQuestions) _Point(q)],
             ),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  model == null
-                      ? l.chatAiSummaryFooterNoModel(summary.messageCount)
-                      : l.chatAiSummaryFooter(summary.messageCount, model),
-                  style: context.typography.caption.copyWith(
-                    color: c.textTertiary,
-                  ),
-                ),
-              ),
-              AppIconButton(
-                icon: LucideIcons.copy300,
-                tooltip: l.chatAiCopySummary,
-                onPressed: () {
-                  Clipboard.setData(
-                    ClipboardData(text: chatSummaryAsText(l, summary)),
-                  );
-                  showChatSnack(context, l.chatAiSummaryCopied);
-                },
-              ),
-            ],
-          ),
-          SizedBox(height: s.xs),
-          Text(
-            l.chatAiNote,
-            style: context.typography.captionSm.copyWith(color: c.textTertiary),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Under a summary: how many messages it covers, the model, and not to take
+/// its word for it.
+class ChatSummaryNote extends StatelessWidget {
+  const ChatSummaryNote({super.key, required this.summary});
+
+  final ChatSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final model = summary.model;
+    return Text(
+      [
+        model == null
+            ? l.chatAiSummaryFooterNoModel(summary.messageCount)
+            : l.chatAiSummaryFooter(summary.messageCount, model),
+        l.chatAiNote,
+      ].join('\n'),
+      style: context.typography.paragraphSm.copyWith(
+        color: context.colors.textTertiary,
       ),
     );
   }
@@ -130,38 +119,27 @@ String chatSummaryAsText(AppL10n l, ChatSummary summary) {
 
 /// A titled block of the summary.
 class _Section extends StatelessWidget {
-  const _Section({
-    required this.title,
-    required this.icon,
-    required this.children,
-  });
+  const _Section({required this.title, required this.children});
 
   final String title;
-  final IconData icon;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final s = context.spacing;
     return Padding(
       padding: EdgeInsets.only(bottom: s.xl3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: s.md,
         children: [
-          Row(
-            children: [
-              Icon(icon, size: context.sizes.iconSm, color: c.accent),
-              SizedBox(width: s.sm),
-              Text(
-                title,
-                style: context.typography.bodyStrong.copyWith(
-                  color: c.textPrimary,
-                ),
-              ),
-            ],
+          Text(
+            title,
+            style: context.typography.body.copyWith(
+              color: context.colors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          SizedBox(height: s.sm),
           ...children,
         ],
       ),
@@ -169,75 +147,32 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// One point of a list section.
-class _Bullet extends StatelessWidget {
-  const _Bullet(this.text);
+/// One point of a section, with who is to do it and by when ([by]) when the
+/// chat said.
+class _Point extends StatelessWidget {
+  const _Point(this.text, {this.by = ''});
 
   final String text;
+  final String by;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    final style = context.typography.paragraph.copyWith(color: c.textPrimary);
-    return Padding(
-      padding: EdgeInsets.only(bottom: context.spacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Text.rich(
+      TextSpan(
+        text: text,
         children: [
-          Text('•  ', style: style.copyWith(color: c.textTertiary)),
-          Expanded(child: Text(text, style: style)),
+          if (by.isNotEmpty)
+            TextSpan(
+              text: '\n$by',
+              style: context.typography.bodySmStrong.copyWith(
+                color: context.chatColors.ink,
+              ),
+            ),
         ],
       ),
-    );
-  }
-}
-
-/// A task, with who is to do it and by when when the chat said.
-class _ActionItem extends StatelessWidget {
-  const _ActionItem(this.item);
-
-  final ChatActionItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final l = AppL10n.of(context);
-    final style = context.typography.paragraph.copyWith(color: c.textPrimary);
-    return Padding(
-      padding: EdgeInsets.only(bottom: context.spacing.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.only(top: context.spacing.xxs),
-            child: Icon(
-              LucideIcons.square300,
-              size: context.sizes.iconSm,
-              color: c.textTertiary,
-            ),
-          ),
-          SizedBox(width: context.spacing.sm),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  if (item.owner.isNotEmpty)
-                    TextSpan(
-                      text: '${item.owner}  ',
-                      style: style.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  TextSpan(text: item.task),
-                  if (item.due.isNotEmpty)
-                    TextSpan(
-                      text: '  · ${l.chatAiDue(item.due)}',
-                      style: style.copyWith(color: c.warning),
-                    ),
-                ],
-              ),
-              style: style,
-            ),
-          ),
-        ],
+      style: context.typography.body.copyWith(
+        color: context.colors.textSecondary,
+        height: 1.5,
       ),
     );
   }

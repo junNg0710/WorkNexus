@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/error/result.dart';
 import '../../../../core/navigation/open_storage.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../domain/entities/chat_cache_usage.dart';
 import '../providers/chat_providers.dart';
+import '../providers/chat_storage_providers.dart';
 import 'chat_labels.dart';
 import 'chat_side_panel_frame.dart';
 import 'chat_storage_bar.dart';
@@ -23,33 +22,28 @@ class ChatInfoStorageCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final usage = switch (ref.watch(chatCacheUsageProvider).value) {
-      Ok(:final value) => value,
-      _ => null,
-    };
-    // Nothing to measure yet (or it failed): no card rather than zeros.
-    if (usage == null) return const SizedBox.shrink();
-    final chat =
-        usage.chats
-            .where(
-              (u) =>
-                  u.accountId == thread.accountId &&
-                  u.chatGid == thread.chatGid,
-            )
-            .firstOrNull ??
-        ChatCacheChatUsage(
-          accountId: thread.accountId,
-          chatGid: thread.chatGid,
-          bytes: 0,
-        );
+    final read = ref.watch(chatCacheUsageProvider);
+    final usage =
+        read.value?.valueOrNull ?? ref.watch(chatLastCacheUsageProvider);
+    // It could not be measured: no card rather than zeros. Being measured, it
+    // takes its room with the figures still blank, so nothing under it moves.
+    if (usage == null && !read.isLoading) return const SizedBox.shrink();
+    final chat = usage?.chats
+        .where(
+          (u) => u.accountId == thread.accountId && u.chatGid == thread.chatGid,
+        )
+        .firstOrNull;
+    // A space, not nothing: a line as tall as the figures to come.
+    const blank = ' ';
+    String size(int bytes) => usage == null ? blank : formatFileSize(bytes);
     final c = context.colors;
     final s = context.spacing;
     final l = AppL10n.of(context);
     final kinds = chatStorageKinds(
       context,
-      imageBytes: chat.imageBytes,
-      videoBytes: chat.videoBytes,
-      fileBytes: chat.fileBytes,
+      imageBytes: chat?.imageBytes ?? 0,
+      videoBytes: chat?.videoBytes ?? 0,
+      fileBytes: chat?.fileBytes ?? 0,
     );
     return ChatPanelCard(
       child: Column(
@@ -74,17 +68,19 @@ class ChatInfoStorageCard extends ConsumerWidget {
           ),
           SizedBox(height: s.md),
           Text(
-            l.chatStorageUsed(
-              formatFileSize(chat.bytes),
-              formatFileSize(usage.limitBytes),
-            ),
+            usage == null
+                ? blank
+                : l.chatStorageUsed(
+                    formatFileSize(chat?.bytes ?? 0),
+                    formatFileSize(usage.limitBytes),
+                  ),
             style: context.typography.secondary.copyWith(
               color: c.textSecondary,
             ),
           ),
           SizedBox(height: s.sm),
           ChatStorageBar(
-            total: usage.limitBytes,
+            total: usage?.limitBytes ?? 0,
             parts: [for (final k in kinds) (bytes: k.bytes, color: k.color)],
           ),
           SizedBox(height: s.lg),
@@ -111,7 +107,7 @@ class ChatInfoStorageCard extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    formatFileSize(k.bytes),
+                    size(k.bytes),
                     style: context.typography.secondary.copyWith(
                       color: c.textSecondary,
                     ),

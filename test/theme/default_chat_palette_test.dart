@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:work_nexus/core/theme/app_colors.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
+import 'package:work_nexus/core/theme/chat_colors.dart';
 import 'package:work_nexus/core/theme/chat_style_palette.dart';
 
 double _contrast(Color a, Color b) {
@@ -14,12 +15,15 @@ double _contrast(Color a, Color b) {
 void main() {
   for (final variant in AppThemeVariant.values) {
     test('default chat colours read at 4.5:1 (${variant.name})', () {
-      final c = buildAppTheme(
+      final theme = buildAppTheme(
         variant: variant,
         surface: SurfaceStyle.outline,
         density: AppDensity.comfortable,
-      ).extension<AppColors>()!;
-      final p = ChatStylePalette.fromTheme(c);
+      );
+      final p = ChatStylePalette.fromTheme(
+        theme.extension<AppColors>()!,
+        theme.extension<ChatColors>()!,
+      );
       // Fills may be translucent: compare against what is on screen.
       final incoming = Color.alphaBlend(p.incomingBubble, p.background);
       final own = Color.alphaBlend(p.outgoingBubble, p.background);

@@ -595,6 +595,17 @@
     }
   },
   "commentPostFailed": "Couldn't post comment",
+  "commentSendingFiles": "Sending files…",
+  "commentFilesLeftOut": "Comment posted, but ZenTao left out {files}. The file may be too large, or this ZenTao takes none in comments.",
+  "@commentFilesLeftOut": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "commentMaybePosted": "Couldn't tell whether the comment was posted. Check ZenTao before sending it again.",
+  "commentFilesNotTaken": "ZenTao didn't take the comment. The files may be too large, or this ZenTao takes none in comments.",
   "providerActionFailed": "Provider action failed",
   "githubMerge": "Merge",
   "githubReopen": "Reopen",
@@ -1072,7 +1083,6 @@
   "chatNext": "Next",
   "chatCopied": "Copied",
   "chatSaved": "Saved",
-  "chatBackToInfo": "Back to chat info",
   "chatOnline": "Online",
   "chatAway": "Away",
   "chatBusy": "Busy",
@@ -1086,9 +1096,6 @@
   "chatGroupDismissed": "Group dismissed",
   "chatSetCategory": "Category…",
   "chatCategorize": "Categorize",
-  "chatFilterByStatus": "By status",
-  "chatFilterAll": "All",
-  "chatFilterUnread": "Unread",
   "chatFilterByCategory": "By category tag",
   "chatNoCategories": "No tags yet. Right-click a chat and pick “Category…” to tag it.",
   "chatManageCategories": "Manage category tags",
@@ -1346,15 +1353,11 @@
   "chatMentionAll": "Notify everyone",
   "chatSend": "Send",
   "chatSendHint": "Enter to send · Shift+Enter for a new line",
-  "chatMedia": "Photos & videos",
   "chatFiles": "Files",
-  "chatSeeAll": "See all",
-  "chatFilesAndMedia": "Files & media",
   "chatNoMedia": "No photos or videos yet",
   "chatMediaShowStickers": "Show stickers",
   "chatMediaShowStickersHint": "Among the photos, in every chat",
   "chatNoFiles": "No files yet",
-  "chatFilesLoadedHint": "From the messages loaded on this computer; scroll up in the chat to load older ones.",
   "chatPlay": "Play",
   "chatPause": "Pause",
   "chatMute": "Mute",
@@ -1535,7 +1538,6 @@
   "chatThread": "Thread",
   "chatOpenThread": "Open thread",
   "chatJumpNotFound": "Original message not found",
-  "chatCloseThread": "Close thread",
   "chatReplyHint": "Reply in thread",
   "chatReplyMissing": "Original message not loaded",
   "chatReplyingTo": "Replying to",
@@ -1543,20 +1545,7 @@
   "chatNotificationsOn": "Mute new message notifications",
   "chatNotificationsOff": "Turn on new message notifications",
   "chatInfo": "Chat info",
-  "chatShowInfo": "Show chat info",
-  "chatHideInfo": "Hide chat info",
   "chatClosePanel": "Close",
-  "chatPinnedBarTitle": "Message",
-  "chatMorePins": "+{count} pinned",
-  "@chatMorePins": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "chatPinnedLabel": "Pinned message",
-  "chatViewOriginal": "View original message",
   "chatDateAtTime": "{date} at {time}",
   "@chatDateAtTime": {
     "placeholders": {
@@ -1568,8 +1557,6 @@
       }
     }
   },
-  "chatPinnedMessages": "Pinned messages",
-  "chatNoPinned": "No pinned messages",
   "chatMembersTitle": "Members",
   "chatOwner": "Owner",
   "chatCreatedOn": "Created",
@@ -1577,7 +1564,6 @@
   "chatMobile": "Mobile",
   "chatPhone": "Phone",
   "chatRole": "Role",
-  "chatAttach": "Attach files",
   "chatUploading": "Uploading…",
   "chatTranslate": "Translate",
   "chatShowOriginal": "Hide translation",
@@ -1613,14 +1599,6 @@
   "chatOpenFile": "Open file",
   "chatDownloading": "Downloading…",
   "chatVideoFailed": "Couldn't play this video",
-  "chatSendFilesTitle": "{count, plural, =1{Send 1 file?} other{Send {count} files?}}",
-  "@chatSendFilesTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "chatToday": "Today",
   "chatYesterday": "Yesterday",
   "chatSendImage": "Send images",
@@ -1630,14 +1608,6 @@
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "chatMessageTo": "Type @ to mention, message {name}",
-  "@chatMessageTo": {
-    "placeholders": {
-      "name": {
-        "type": "String"
       }
     }
   },
@@ -1670,7 +1640,7 @@
   "chatRedo": "Redo",
   "chatComposerExpand": "Expand the input",
   "chatComposerCollapse": "Shrink the input",
-  "chatMarkdownHint": "Format with the toolbar below — {shortcut} turns Markdown off",
+  "chatMarkdownHint": "Format with the toolbar above — {shortcut} turns Markdown off",
   "@chatMarkdownHint": {
     "placeholders": {
       "shortcut": {
@@ -2647,7 +2617,6 @@
   "idCopied": "ID copied",
   "copyMarkdownLink": "Copy Markdown link",
   "markdownLinkCopied": "Markdown link copied",
-  "chatSearchMessages": "Search in conversation…",
   "chatSearchMatches": "{current} of {total}",
   "@chatSearchMatches": {
     "placeholders": {
@@ -2659,6 +2628,55 @@
       }
     }
   },
+  "chatSearchCount": "{count, plural, =1{1 result} other{{count} results}}",
+  "@chatSearchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchCountMore": "{count}+ results",
+  "@chatSearchCountMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchCountSoFar": "{count, plural, =1{1 result so far} other{{count} results so far}}",
+  "@chatSearchCountSoFar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchEnd": "No more results",
+  "chatSearchResults": "Results",
+  "chatSearchBack": "Back to the results",
+  "chatSearchStart": "Search this chat",
+  "chatSearchStartHint": "Every message with your words is listed here. Accents are optional: “ban” also finds “bản”.",
+  "chatSearchNothing": "No results for “{query}”",
+  "@chatSearchNothing": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSearchNothingYet": "Older messages are still on their way and are searched as they arrive.",
+  "chatSearchNothingHint": "Try fewer words or another spelling.",
+  "chatSearchNothingInPeriod": "Only this time range was searched: {period}.",
+  "@chatSearchNothingInPeriod": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSearchAnyTime": "Search any time",
+  "chatHistoryDownloadStopShort": "Stop",
   "chatSearchPeriod": "Time range",
   "chatSearchPeriodAll": "Any time",
   "chatSearchPeriodWeek": "Past 7 days",
@@ -3098,23 +3116,13 @@
   },
   "translatedViaDefault": "Translated · via OpenCode's default model",
   "chatTranslatedByDefault": "Translated by OpenCode's default model",
-  "chatAiAssistant": "AI assistant",
   "chatAiOpenAssistant": "Summarize with AI",
-  "chatAiCatchUp": "{count} new messages since you last looked",
-  "@chatAiCatchUp": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "chatAiCatchUpAction": "Summarize",
   "chatAiDismiss": "Dismiss",
   "chatAiScopeUnread": "Unread",
   "chatAiSummaryIntro": "Get the gist of the conversation: key points, decisions, who does what and what is still open.",
   "chatAiSummarize": "Summarize",
   "chatAiSummarizing": "Summarizing…",
-  "chatAiOverview": "Overview",
   "chatAiKeyPoints": "Key points",
   "chatAiDecisions": "Decisions",
   "chatAiActionItems": "Action items",
@@ -3161,7 +3169,6 @@
   "chatAiTools": "AI tools",
   "chatAiSuggestReplies": "Suggest replies",
   "chatAiSuggesting": "Thinking of replies…",
-  "chatAiSuggestionHint": "Pick one to edit it before sending",
   "chatAiRewriteClearer": "Make it clearer",
   "chatAiRewriteFormal": "More formal",
   "chatAiRewriteFriendly": "Friendlier",
@@ -3366,5 +3373,315 @@
         "type": "String"
       }
     }
-  }
+  },
+  "chatNotSent": "Not sent",
+  "chatResend": "Retry",
+  "chatLike": "Like",
+  "chatNewMessagesDivider": "New messages",
+  "chatThreadBack": "Back to the panel",
+  "chatTabUnread": "Unread",
+  "chatSectionPinned": "Pinned",
+  "chatSectionRecent": "Recent",
+  "chatListFilterEmpty": "No chat matches. Clear the search or pick another tab.",
+  "chatOnlineCount": "{count} online",
+  "@chatOnlineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatNotificationsFrom": "Notifications from {source}",
+  "@chatNotificationsFrom": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "chatShowPanel": "Show the side panel",
+  "chatHidePanel": "Hide the side panel",
+  "chatPinsCount": "{count, plural, =1{1 pin} other{{count} pins}}",
+  "@chatPinsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPinDetails": "Details",
+  "chatSummarizeNew": "Summarize {count} new",
+  "@chatSummarizeNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchInChat": "Search in conversation",
+  "chatComposerTo": "Message {name}",
+  "@chatComposerTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatComposerNote": "Write a note to yourself",
+  "chatAttachMenu": "Attach files, video or code",
+  "chatVideo": "Video",
+  "chatAi": "AI",
+  "chatAiSuggestedReplies": "Replies suggested by AI",
+  "chatHideSuggestions": "Hide suggestions",
+  "chatPanelWork": "Work",
+  "chatPanelSummary": "Summary",
+  "chatPanelPins": "Pins",
+  "chatPanelInfo": "Info",
+  "chatWorkEmpty": "No tickets or MRs mentioned here yet. Paste a link in the chat and it shows up.",
+  "chatWorkBugs": "Bugs",
+  "chatWorkTasks": "Tasks",
+  "chatWorkMergeRequests": "MRs",
+  "chatWorkNoneHere": "{kind, select, task{No tasks mentioned here} bug{No bugs mentioned here} other{No merge requests mentioned here}}",
+  "@chatWorkNoneHere": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWorkNoneLoaded": "{kind, select, task{No tasks in the messages loaded so far} bug{No bugs in the messages loaded so far} other{No merge requests in the messages loaded so far}}",
+  "@chatWorkNoneLoaded": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chatViewInChat": "View in chat",
+  "chatPinsIntro": "{count, plural, =1{1 pinned message} other{{count} pinned messages, newest pin first}}",
+  "@chatPinsIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPinsEmpty": "No pinned messages. Point at a message, open More and choose Pin.",
+  "chatNoMediaLoaded": "No photos or videos in the messages loaded so far",
+  "chatNoFilesLoaded": "No files in the messages loaded so far",
+  "chatPeriodThisWeek": "This week",
+  "chatPeriodLastWeek": "Last week",
+  "chatPeriodEarlier": "Earlier",
+  "chatNothingOlder": "Start of the chat. Nothing older to load.",
+  "chatSeeAllMembers": "See all {count} members, {online} online",
+  "@chatSeeAllMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "online": {
+        "type": "int"
+      }
+    }
+  },
+  "chatMembersBack": "Back to Info",
+  "chatQuickMute": "Mute",
+  "chatQuickUnmute": "Unmute",
+  "chatQuickSearch": "Search",
+  "chatQuickPin": "Pin",
+  "chatQuickUnpin": "Unpin",
+  "chatStepNotConfirmed": "Not confirmed",
+  "chatStepConfirmed": "Confirmed",
+  "chatStepResolved": "Resolved",
+  "chatStepClosed": "Closed",
+  "chatStepNotStarted": "Not started",
+  "chatStepDoing": "In progress",
+  "chatStepPaused": "Paused",
+  "chatStepDone": "Done",
+  "chatStepCanceled": "Canceled",
+  "chatStepInReview": "In review",
+  "chatStepApproved": "Approved",
+  "chatStepMerged": "Merged",
+  "chatTicketAssignedYou": "Assigned to you",
+  "chatTicketAssigned": "Assigned to {name}",
+  "@chatTicketAssigned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketsShowMore": "Show {count} more",
+  "@chatTicketsShowMore": {
+    "description": "Under the first few tickets a message links: shows the others.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTicketsShowLess": "Show less",
+  "chatTicketsCount": "{count, plural, =1{1 ticket} other{{count} tickets}}",
+  "@chatTicketsCount": {
+    "description": "Over the tickets a message links, when there are several.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTicketPriority": "Priority {level}",
+  "@chatTicketPriority": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "chatItemState": "{state}, {how, select, me{assigned to you} opened{opened by {name}} other{assigned to {name}}}",
+  "@chatItemState": {
+    "description": "Under the title of a story or an issue a message links: its state and whose it is.",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "how": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketUnassigned": "Unassigned",
+  "chatTicketSeverity": "Severity {level}",
+  "@chatTicketSeverity": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTicketParent": "{count, plural, =0{Parent task} =1{Parent task, 1 subtask} other{Parent task, {count} subtasks}}",
+  "@chatTicketParent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTicketNoDue": "No due date",
+  "chatTicketDueToday": "Due today",
+  "chatTicketDueTomorrow": "Due tomorrow",
+  "chatTicketDue": "Due {when}",
+  "@chatTicketDue": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketLate": "{count, plural, =1{1 day late} other{{count} days late}}",
+  "@chatTicketLate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTicketOpenedBy": "Opened by {name}",
+  "@chatTicketOpenedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketFollowsSubtasks": "{who}, status follows its subtasks",
+  "@chatTicketFollowsSubtasks": {"placeholders": {"who": {"type": "String"}}},
+  "chatTicketHoursLeft": "{who}, {hours} h left",
+  "@chatTicketHoursLeft": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketMore": "More actions for {ref}",
+  "@chatTicketMore": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketPostUpdate": "Post a message in this chat to let everyone know",
+  "chatTicketPosted": "{action}: {ref} {title}",
+  "@chatTicketPosted": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "ref": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMentionedYou": "You were mentioned",
+  "chatPinnedFrom": "Pinned message from {name}. View original message",
+  "@chatPinnedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSearchOlder": "Older result (Enter)",
+  "chatSearchNewer": "Newer result (Shift+Enter)",
+  "chatSearchClose": "Close search (Esc)",
+  "chatCopyDetail": "Copy {label}",
+  "@chatCopyDetail": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatLoadOlderShort": "Load older",
+  "chatSeekingOlder": "Looking through older messages…",
+  "chatSeekingOlderTo": "Looking through older messages, back to {date}",
+  "@chatSeekingOlderTo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMediaPosition": "{index} of {count}",
+  "@chatMediaPosition": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPanelShared": "Shared",
+  "chatSharedMedia": "Media",
+  "chatSharedLinks": "Links",
+  "chatNoLinks": "No links yet",
+  "chatNoLinksLoaded": "No links in the messages loaded so far",
+  "chatLinkCopied": "Link copied",
+  "chatReplyInChat": "Reply in chat",
+  "chatThreadNoReplies": "No replies yet",
+  "chatThreadNoRepliesHint": "Replies to this message are gathered here.",
+  "chatSeeAll": "See all"
 }

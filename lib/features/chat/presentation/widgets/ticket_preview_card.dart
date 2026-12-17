@@ -1,0 +1,101 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_sizes.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/hover_surface.dart';
+import '../../../../core/widgets/ticket_kind_icon.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../providers/chat_providers.dart';
+import 'linked_ticket_view.dart';
+import 'preview_frame.dart';
+import 'preview_ink.dart';
+import 'ticket_card_footer.dart';
+import 'ticket_flow_labels.dart';
+import 'ticket_step_bar.dart';
+
+/// The one bug, task or merge request a message links, under it: what it is
+/// over its title, which open it, then where it is on its way, who has it and
+/// what to do next.
+///
+/// The ticket is the live one: a change made here, beside the chat or on the
+/// board shows in all of them.
+class TicketPreviewCard extends ConsumerWidget {
+  const TicketPreviewCard({super.key, required this.url, required this.thread});
+
+  final String url;
+
+  /// The chat it is shown in, which can be told about a change.
+  final ChatThreadKey thread;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:ticket, :flow, :stage, :note, :loading) = watchLinkedTicket(
+      ref,
+      AppL10n.of(context),
+      url,
+    );
+    final s = context.spacing;
+    final t = context.typography;
+    final ink = PreviewInk.of(context);
+    final kind = ticketKind(url);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        HoverSurface(
+          onTap: () => openLinkedTicket(ref, url, ticket),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PreviewHeader(
+                icon: ticketKindGlyph(kind),
+                tint: ticketKindColor(context.colors, kind),
+                name: ticketReference(url),
+                meta: ticketMeta(context, ticket, url),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(s.xl, s.md, s.xl, s.lg),
+                child: Text(
+                  ticket?.title ?? note,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: ticket == null
+                      ? t.bodySm.copyWith(color: ink.meta)
+                      : t.cardTitle.copyWith(
+                          color: ink.text,
+                          fontWeight: FontWeight.w600,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (ticket != null)
+          Padding(
+            padding: EdgeInsets.fromLTRB(s.xl, 0, s.xl, s.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              spacing: s.lg,
+              children: [
+                if (flow != null && stage != null)
+                  TicketStepBar(flow: flow, stage: stage),
+                TicketCardFooter(
+                  ticket: ticket,
+                  reference: ticketReference(url),
+                  thread: thread,
+                ),
+              ],
+            ),
+          )
+        else if (loading)
+          // The steps and the person are about to come.
+          SizedBox(height: context.sizes.ticketPreviewRest),
+      ],
+    );
+  }
+}

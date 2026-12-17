@@ -21,6 +21,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
     required this.text,
     required this.textNeutral,
     required this.error,
+    required this.textError,
   });
 
   /// Builds the variant styles from the semantic color roles + surface style.
@@ -64,6 +65,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
         background: c.error,
         stateLayer: c.onAccent,
       ),
+      textError: _style(foreground: c.error, stateLayer: c.error),
     );
   }
 
@@ -74,6 +76,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
   final ButtonStyle text;
   final ButtonStyle textNeutral;
   final ButtonStyle error;
+  final ButtonStyle textError;
 
   @override
   AppButtonTheme copyWith({
@@ -84,6 +87,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
     ButtonStyle? text,
     ButtonStyle? textNeutral,
     ButtonStyle? error,
+    ButtonStyle? textError,
   }) {
     return AppButtonTheme(
       filled: filled ?? this.filled,
@@ -93,6 +97,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
       text: text ?? this.text,
       textNeutral: textNeutral ?? this.textNeutral,
       error: error ?? this.error,
+      textError: textError ?? this.textError,
     );
   }
 
@@ -108,6 +113,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
       text: l(text, other.text),
       textNeutral: l(textNeutral, other.textNeutral),
       error: l(error, other.error),
+      textError: l(textError, other.textError),
     );
   }
 }
@@ -241,7 +247,8 @@ enum AppButtonVariant {
   outlinedNeutral,
   text,
   textNeutral,
-  error;
+  error,
+  textError;
 
   ButtonStyle style(BuildContext context) {
     final b = context.buttons;
@@ -253,6 +260,7 @@ enum AppButtonVariant {
       AppButtonVariant.text => b.text,
       AppButtonVariant.textNeutral => b.textNeutral,
       AppButtonVariant.error => b.error,
+      AppButtonVariant.textError => b.textError,
     };
   }
 }

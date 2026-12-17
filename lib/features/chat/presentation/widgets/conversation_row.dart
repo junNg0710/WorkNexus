@@ -5,6 +5,7 @@ import '../../../../core/widgets/privacy_mask.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_conversation.dart';
 import '../../domain/entities/chat_user.dart';
+import '../../domain/usecases/mentions_user.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
 import '../providers/chat_typing_providers.dart';
@@ -63,6 +64,7 @@ class ConversationRow extends ConsumerWidget {
         selected: selected,
         highlighted: highlighted,
         compact: compact,
+        mentioned: _mentioned(ref),
         onTap: () =>
             ref.read(selectedChatGidProvider(accountId).notifier).state =
                 chat.gid,
@@ -73,6 +75,17 @@ class ConversationRow extends ConsumerWidget {
       highlighted: highlighted,
       child: PrivacyRevealRegion(child: row),
     );
+  }
+
+  /// Whether the last message, still unread, names the user. Earlier unread
+  /// ones are not looked at: a listed chat knows only its last message.
+  bool _mentioned(WidgetRef ref) {
+    final last = chat.lastMessage;
+    final self = ref.watch(chatSelfUserIdProvider(accountId)).value;
+    return chat.unreadCount > 0 &&
+        last != null &&
+        self != null &&
+        const MentionsUser()(last, self);
   }
 }
 
@@ -127,6 +140,8 @@ String? _lastSender(
   final last = chat.lastMessage;
   if (chat.type == ChatType.one2one || last == null) return null;
   if (last.content is NotificationContent || last.isNotice) return null;
+  // A bot only ever speaks for itself.
+  if (chat.type != ChatType.group && !last.isMine) return null;
   return last.isMine
       ? AppL10n.of(context).chatYou
       : chatUserName(context, users, last.senderId);

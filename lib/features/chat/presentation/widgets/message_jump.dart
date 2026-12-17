@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import '../../../../core/debug/app_talker.dart';
 import '../../domain/entities/chat_message.dart';
 import 'message_list_anchor.dart';
+import 'messages_behind_input.dart';
 
 /// Brings a message row of the lazily built, reversed message list to the
 /// centre and keeps it there for a moment.
@@ -127,9 +128,9 @@ class MessageJump extends ChangeNotifier {
     release();
     final generation = _generation;
     final position = scroll.position;
-    final to = viewport
-        .getOffsetToReveal(box, 0.5)
-        .offset
+    // In the middle of what shows, as the sliver keeps it.
+    final covered = CoveredListBottom.read(position.context.storageContext);
+    final to = (viewport.getOffsetToReveal(box, 0.5).offset - covered / 2)
         .clamp(position.minScrollExtent, position.maxScrollExtent);
     await scroll.animateTo(to, duration: _glideFor, curve: Curves.easeOut);
     if (generation != _generation) return false;

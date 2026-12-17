@@ -12,6 +12,7 @@ import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
 import 'attachment_download.dart';
 import 'attachment_download_badge.dart';
+import 'chat_play_disc.dart';
 import 'chat_upload_overlay.dart';
 import 'chat_video_controls.dart' show formatVideoTime;
 import 'chat_video_tile_parts.dart';
@@ -72,32 +73,15 @@ class ChatVideoCentreControl extends ConsumerWidget {
       );
     }
     final p = player;
-    if (p == null) return const IgnorePointer(child: _PlayGlyph());
+    if (p == null) return const IgnorePointer(child: ChatPlayDisc());
     return IgnorePointer(
       child: ValueListenableBuilder(
         valueListenable: p,
         builder: (context, v, _) =>
-            v.isPlaying ? const SizedBox.shrink() : const _PlayGlyph(),
+            v.isPlaying ? const SizedBox.shrink() : const ChatPlayDisc(),
       ),
     );
   }
-}
-
-class _PlayGlyph extends StatelessWidget {
-  const _PlayGlyph();
-
-  @override
-  Widget build(BuildContext context) => ChatVideoDisc(
-    // Optically centred: a triangle's weight sits left of its box.
-    child: Padding(
-      padding: EdgeInsets.only(left: context.spacing.xxs),
-      child: Icon(
-        LucideIcons.play300,
-        size: context.sizes.iconLg,
-        color: context.colors.onScrim,
-      ),
-    ),
-  );
 }
 
 /// The length — position / length while it plays — with the download arrow

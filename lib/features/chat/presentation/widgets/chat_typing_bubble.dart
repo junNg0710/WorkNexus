@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/chat_user.dart';
 import '../providers/chat_providers.dart';
 import '../providers/chat_typing_providers.dart';
+import 'chat_column.dart';
 import 'chat_style.dart';
 import 'chat_typing_avatars.dart';
 import 'chat_typing_label.dart';
@@ -130,6 +132,7 @@ class _ChatTypingBubbleState extends ConsumerState<ChatTypingBubble>
               users: widget.users,
               typing: _shown,
               avatars: widget.showSenders || widget.style.avatarInDirectChats,
+              label: widget.style.cardsOutside ? label : null,
             ),
           ),
         ),
@@ -146,12 +149,16 @@ class _TypingRow extends StatelessWidget {
     required this.users,
     required this.typing,
     required this.avatars,
+    this.label,
   });
 
   final ChatStyle style;
   final Map<int, ChatUser> users;
   final List<int> typing;
   final bool avatars;
+
+  /// Who is typing, said in the bubble instead of shown by their pictures.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -173,26 +180,59 @@ class _TypingRow extends StatelessWidget {
       tail: style.tail,
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: s.xs, horizontal: s.xxs),
-        child: TypingDots(color: ink.meta, size: s.sm),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: s.md,
+          children: [
+            TypingDots(color: ink.meta, size: s.sm),
+            if (label case final label?)
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typography.secondary.copyWith(color: ink.meta),
+                ),
+              ),
+          ],
+        ),
       ),
     );
-    return Padding(
-      padding: EdgeInsets.fromLTRB(s.xl5, style.groupGap, s.xl5, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (avatars) ...[
-            ChatTypingAvatar(style: style, users: users, userId: typing.first),
-            SizedBox(width: s.md),
+    if (label != null) {
+      return ChatColumn(
+        child: Padding(
+          // Under the bubbles, past the avatars' column.
+          padding: EdgeInsets.only(
+            top: style.groupGap,
+            left: style.avatarSize + s.lg,
+          ),
+          child: Align(alignment: AlignmentDirectional.centerStart, child: box),
+        ),
+      );
+    }
+    return ChatColumn(
+      child: Padding(
+        padding: EdgeInsets.only(top: style.groupGap),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (avatars) ...[
+              ChatTypingAvatar(
+                style: style,
+                users: users,
+                userId: typing.first,
+              ),
+              SizedBox(width: s.md),
+            ],
+            // Always the run's only bubble, so a tailed style draws its tail
+            // and the box makes its own room for it.
+            box,
+            if (typing.length > 1) ...[
+              SizedBox(width: s.md),
+              ChatTypingOthers(users: users, ids: typing.sublist(1)),
+            ],
           ],
-          // Always the run's only bubble, so a tailed style draws its tail
-          // and the box makes its own room for it.
-          box,
-          if (typing.length > 1) ...[
-            SizedBox(width: s.md),
-            ChatTypingOthers(users: users, ids: typing.sublist(1)),
-          ],
-        ],
+        ),
       ),
     );
   }

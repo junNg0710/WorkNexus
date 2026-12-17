@@ -9,8 +9,8 @@ import 'chat_bubble_theme.dart';
 
 const double _kCardMaxWidth = 420;
 
-/// The box of a compact link card inside a message (merge request, ZenTao
-/// ticket), shaped like a quote: a tinted block with a bar on its left edge
+/// The box of a compact card inside a message (the ticket a bot's notice is
+/// about), shaped like a quote: a tinted block with a bar on its left edge
 /// — in the item's state colour ([bar]), else the bubble's quote colour.
 class ChatLinkCardFrame extends StatelessWidget {
   const ChatLinkCardFrame({
@@ -18,29 +18,22 @@ class ChatLinkCardFrame extends StatelessWidget {
     required this.onTap,
     required this.child,
     this.bar,
-    this.fillWidth = false,
   });
 
   final VoidCallback onTap;
   final Widget child;
   final Color? bar;
 
-  /// Takes the width it is given (a message bubble's) instead of its own
-  /// natural width up to a cap.
-  final bool fillWidth;
-
   @override
   Widget build(BuildContext context) {
     final ink = ChatBubbleTheme.of(context);
     final s = context.spacing;
-    final radius = BorderRadius.circular(context.radii.sm);
+    final radius = BorderRadius.circular(ink.blockRadius ?? context.radii.sm);
     return Padding(
       padding: EdgeInsets.only(top: s.md),
       child: HoverSurface(
         onTap: onTap,
-        constraints: fillWidth
-            ? null
-            : const BoxConstraints(maxWidth: _kCardMaxWidth),
+        constraints: const BoxConstraints(maxWidth: _kCardMaxWidth),
         padding: EdgeInsets.fromLTRB(s.lg, s.md, s.lg, s.md),
         color: ink.quoteFill,
         hoverColor: ink.hoverFill,

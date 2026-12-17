@@ -12,7 +12,8 @@ import '../theme/app_typography.dart';
 /// this rather than its own `OutlineInputBorder` set.
 ///
 /// [fillColor] swaps the inset for fields that sit on an inset already (e.g.
-/// the chat list, where the field takes the window background).
+/// the chat list, where the field takes the window background). [outlined]
+/// off leaves the hairline out until the field is focused.
 InputDecoration appInputDecoration(
   BuildContext context, {
   String? hint,
@@ -23,6 +24,7 @@ InputDecoration appInputDecoration(
   EdgeInsetsGeometry? contentPadding,
   BoxConstraints? prefixIconConstraints,
   BoxConstraints? suffixIconConstraints,
+  bool outlined = true,
 }) {
   final c = context.colors;
   final s = context.spacing;
@@ -64,7 +66,7 @@ InputDecoration appInputDecoration(
         contentPadding ??
         EdgeInsets.symmetric(horizontal: s.lg, vertical: s.lg),
     border: border(c.border),
-    enabledBorder: border(c.border),
+    enabledBorder: border(outlined ? c.border : Colors.transparent),
     disabledBorder: border(c.border.withValues(alpha: 0.5)),
     focusedBorder: border(c.accent, context.borders.medium),
     errorBorder: border(c.error),

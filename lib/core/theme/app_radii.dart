@@ -42,6 +42,9 @@ class AppRadii extends ThemeExtension<AppRadii> {
   double get md => component; // 8 at default
   double get card => component * 1.25; // 10 — ticket card
   double get lg => component * 1.5; // 12 — dialogs, columns, popovers
+  double get bubbleJoin =>
+      component * 0.625; // 5 — where chat bubbles of a run touch
+  double get bubble => component * 1.75; // 14 — chat bubbles, the composer
   double get xl => component * 2.5; // 20 — search fields / large pills
   double get pill => 999; // fully rounded — pills, avatars
 

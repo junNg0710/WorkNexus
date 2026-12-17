@@ -17,6 +17,7 @@ import 'presentation/detail/parent_task_link.dart';
 import 'presentation/detail/subtask_list.dart';
 import 'presentation/detail/task_detail_sections.dart';
 import 'presentation/detail/task_effort_bar.dart';
+import 'presentation/detail/zentao_card_actions.dart';
 import 'presentation/detail/zentao_ticket_actions.dart';
 import 'presentation/nav/zentao_nav_pane.dart';
 import 'presentation/providers/zentao_metrics_providers.dart';
@@ -156,6 +157,10 @@ class ZentaoModule extends ToolModule {
   Widget? buildActions(BuildContext context, Ticket ticket) {
     return ZenTaoActions(ticket: ticket);
   }
+
+  @override
+  List<ToolTicketAction> ticketActions(AppL10n l, Ticket ticket) =>
+      zenTaoCardActions(l, ticket);
 
   @override
   List<Ticket> scopeTickets(

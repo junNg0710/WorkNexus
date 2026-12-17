@@ -20,7 +20,7 @@ enum ChatAppearance {
   /// centered time stamps.
   wechat,
 
-  /// TBChat: deep-green own bubbles over a doodle wallpaper, name and time
-  /// inside a tailed bubble, no avatar beside the messages.
+  /// TBChat: green own bubbles with a tail near the top, the sender's avatar
+  /// and name at the start of a run with the time beside the name.
   tbchat,
 }

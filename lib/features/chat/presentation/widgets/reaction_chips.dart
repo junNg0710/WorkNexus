@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/result.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/chat_user.dart';
@@ -95,34 +97,36 @@ class _ReactionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = context.spacing;
+    final chat = context.chatColors;
     final mine = reaction.mine != null;
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: mine ? c.selectionFill : c.surface,
+        color: mine ? chat.reaction : c.card,
         shape: StadiumBorder(
-          side: BorderSide(color: mine ? c.selectionBorder : c.border),
+          side: BorderSide(color: mine ? c.accent : c.border),
         ),
         child: InkWell(
           mouseCursor: WidgetStateMouseCursor.clickable,
           customBorder: const StadiumBorder(),
           onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: s.md, vertical: s.xs),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(reaction.emoji, style: context.typography.body),
-                if (reaction.count > 1) ...[
-                  SizedBox(width: s.xs),
+          child: SizedBox(
+            height: context.sizes.chatChip,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: s.md),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: s.xs,
+                children: [
+                  Text(reaction.emoji, style: context.typography.body),
                   Text(
                     '${reaction.count}',
-                    style: context.typography.captionStrong.copyWith(
-                      color: mine ? c.accent : c.textSecondary,
+                    style: context.typography.secondaryStrong.copyWith(
+                      color: mine ? chat.ink : c.textPrimary,
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
         ),

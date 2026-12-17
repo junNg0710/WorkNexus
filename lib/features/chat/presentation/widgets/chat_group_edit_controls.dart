@@ -6,6 +6,7 @@ import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/widgets/app_icon_button.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -41,15 +42,15 @@ class ChatGroupAvatarEditor extends ConsumerWidget {
         !ref.watch(chatCanPinProvider(thread))) {
       return child;
     }
-    final c = context.colors;
+    final tones = context.chatColors;
     final sizes = context.sizes;
     return Stack(
       clipBehavior: Clip.none,
       children: [
         child,
         Positioned(
-          right: 0,
-          bottom: 0,
+          right: -context.spacing.md,
+          bottom: -context.spacing.md,
           child: Tooltip(
             message: AppL10n.of(context).chatChangeGroupAvatar,
             child: HoverSurface(
@@ -62,18 +63,18 @@ class ChatGroupAvatarEditor extends ConsumerWidget {
               width: sizes.controlMd,
               height: sizes.controlMd,
               shape: BoxShape.circle,
-              color: c.card,
+              color: tones.fill,
               // A ring of the panel's colour cuts the badge out of the avatar.
               border: Border.all(
-                color: c.background,
+                color: context.colors.surface,
                 width: context.borders.thick,
               ),
               semanticLabel: AppL10n.of(context).chatChangeGroupAvatar,
               alignment: Alignment.center,
               child: Icon(
                 LucideIcons.camera300,
-                size: sizes.iconMd,
-                color: c.textPrimary,
+                size: sizes.iconSm,
+                color: tones.onFill,
               ),
             ),
           ),

@@ -17,6 +17,4 @@ typedef ChatComposerDraft = ({
 /// text would otherwise be lost. Kept for the app session, not autoDispose,
 /// like the reply draft and staged files beside it.
 final chatComposerDraftProvider =
-    StateProvider.family<ChatComposerDraft?, ChatComposerKey>(
-      (ref, key) => null,
-    );
+    StateProvider.family<ChatComposerDraft?, ChatThreadKey>((ref, key) => null);

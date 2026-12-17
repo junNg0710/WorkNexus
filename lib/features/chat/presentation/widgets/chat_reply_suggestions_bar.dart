@@ -12,38 +12,36 @@ import '../providers/chat_providers.dart';
 import 'chat_composer_controller.dart';
 import 'chat_suggestion_tray.dart';
 
-/// Replies the AI suggested, in a tray above the composer's tools. Picking one puts it
+/// Replies the AI suggested, in a tray over the composer. Picking one puts it
 /// in the input to edit before sending — never sends it.
 class ChatReplySuggestionsBar extends ConsumerWidget {
   const ChatReplySuggestionsBar({
     super.key,
-    required this.draftKey,
+    required this.thread,
     required this.text,
     required this.focus,
   });
 
-  final ChatComposerKey draftKey;
+  final ChatThreadKey thread;
   final ChatComposerController text;
   final FocusNode focus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(chatReplySuggestionsProvider(draftKey));
+    final state = ref.watch(chatReplySuggestionsProvider(thread));
     if (state == null) return const SizedBox.shrink();
     final s = context.spacing;
     final l = AppL10n.of(context);
-    final suggestions = ref.read(
-      chatReplySuggestionsProvider(draftKey).notifier,
-    );
+    final suggestions = ref.read(chatReplySuggestionsProvider(thread).notifier);
     return ChatSuggestionTray(
       icon: LucideIcons.sparkles300,
       label: switch (state) {
-        AsyncData() => l.chatAiSuggestionHint,
+        AsyncData() => l.chatAiSuggestedReplies,
         AsyncError(:final error) => l.chatAiFailed('$error'),
         _ => l.chatAiSuggesting,
       },
       isError: state is AsyncError,
-      closeTooltip: l.close,
+      closeTooltip: l.chatHideSuggestions,
       onClose: suggestions.clear,
       child: switch (state) {
         // Wrapped, not one clipped row: each reply has to be read whole.
@@ -83,10 +81,10 @@ class _SuggestionChip extends StatelessWidget {
     final s = context.spacing;
     final radius = BorderRadius.circular(context.radii.xl);
     return Material(
-      color: c.surfaceSubtle,
+      type: MaterialType.transparency,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: BorderSide(color: c.border),
+        side: BorderSide(color: c.borderStrong),
       ),
       child: InkWell(
         borderRadius: radius,
@@ -96,7 +94,7 @@ class _SuggestionChip extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: s.xl, vertical: s.sm),
           child: Text(
             reply,
-            style: context.typography.bodySm.copyWith(color: c.textPrimary),
+            style: context.typography.secondary.copyWith(color: c.textPrimary),
           ),
         ),
       ),

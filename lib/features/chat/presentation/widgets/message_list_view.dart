@@ -14,7 +14,9 @@ import 'list_row_widget_cache.dart';
 import 'message_jump.dart';
 import 'message_jump_sliver.dart';
 import 'message_list_item.dart';
+import 'message_overhang.dart';
 import 'message_text_selection.dart';
+import 'messages_behind_input.dart';
 import 'steady_extent_child_delegate.dart';
 
 /// The typing row's key; no message gid looks like it.
@@ -32,6 +34,7 @@ class MessageListView extends StatelessWidget {
     required this.thread,
     required this.scroll,
     required this.items,
+    required this.runStarts,
     required this.style,
     required this.users,
     required this.summaries,
@@ -50,6 +53,9 @@ class MessageListView extends StatelessWidget {
   final ChatThreadKey thread;
   final ScrollController scroll;
   final List<Object> items;
+
+  /// The gids of the messages that start a run (see `FindRunStarts`).
+  final Set<String> runStarts;
   final ChatStyle style;
   final Map<int, ChatUser> users;
   final Map<int, ThreadSummary> summaries;
@@ -102,11 +108,9 @@ class MessageListView extends StatelessWidget {
           showSenders: showSenders,
         );
       }
-      final first = !chatSameRun(
-        i + 1 < items.length ? items[i + 1] : null,
-        item,
-      );
-      final last = !chatSameRun(i > 0 ? items[i - 1] : null, item);
+      final first = runStarts.contains(item.gid);
+      final next = i > 0 ? items[i - 1] : null;
+      final last = next is! ChatMessage || runStarts.contains(next.gid);
       final summary = summaries[item.serverId];
       final arriving = arrivals.remove(item.gid);
       return rowCache.row(
@@ -137,6 +141,8 @@ class MessageListView extends StatelessWidget {
       );
     }
 
+    final covered = CoveredListBottom.of(context);
+    final margin = context.spacing.xl3;
     return Listener(
       onPointerDown: (e) {
         // The user takes over: a jumped-to row stops being held centred.
@@ -156,34 +162,49 @@ class MessageListView extends StatelessWidget {
           // own: a right-click opens the message's menu.
           child: SelectionArea(
             contextMenuBuilder: noMessageSelectionMenu,
-            child: CustomScrollView(
-              scrollCacheExtent: const ScrollCacheExtent.pixels(_kCacheExtent),
-              controller: scroll,
-              reverse: true,
-              slivers: [
-                MessageSelectionScope(
-                  child: SliverPadding(
-                    // Rows add their own side margins, so a highlighted row's
-                    // tint spans the full width.
-                    padding: EdgeInsets.symmetric(
-                      vertical: context.spacing.xl3,
-                    ),
-                    sliver: MessageJumpSliver(
-                      jump: jump,
-                      rows: items,
-                      sliver: SliverList(
-                        delegate: SteadyExtentChildDelegate(
-                          row,
-                          estimate: extent,
-                          childCount: items.length + 1,
-                          findChildIndexCallback: (key) =>
-                              key is ValueKey<String> ? rows[key.value] : null,
+            child: ScrollConfiguration(
+              behavior: CoveredBottomScrollBehavior(
+                scroll: scroll,
+                covered: covered,
+              ),
+              child: CustomScrollView(
+                scrollCacheExtent: const ScrollCacheExtent.pixels(
+                  _kCacheExtent,
+                ),
+                controller: scroll,
+                reverse: true,
+                slivers: [
+                  MessageSelectionScope(
+                    child: SliverOverhangs(
+                      sliver: SliverPadding(
+                        // Rows add their own side margins, so a highlighted row's
+                        // tint spans the full width.
+                        padding: EdgeInsets.only(
+                          top: margin,
+                          bottom: margin + covered,
+                        ),
+                        sliver: MessageJumpSliver(
+                          jump: jump,
+                          rows: items,
+                          cacheExtent: _kCacheExtent,
+                          covered: covered,
+                          sliver: SliverList(
+                            delegate: SteadyExtentChildDelegate(
+                              row,
+                              estimate: extent,
+                              childCount: items.length + 1,
+                              findChildIndexCallback: (key) =>
+                                  key is ValueKey<String>
+                                  ? rows[key.value]
+                                  : null,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

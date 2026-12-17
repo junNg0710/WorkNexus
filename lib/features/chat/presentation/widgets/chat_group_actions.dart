@@ -76,8 +76,7 @@ class ChatGroupExitButton extends ConsumerWidget {
     if (!rights.dismiss && !rights.leave) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsets.only(top: context.spacing.xl),
-      child: AppButton.error(
-        size: AppButtonSize.small,
+      child: AppButton.textError(
         icon: rights.dismiss ? LucideIcons.trash2300 : LucideIcons.logOut300,
         onPressed: () => _exit(context, ref, dismiss: rights.dismiss),
         child: Text(rights.dismiss ? l.chatDismissGroup : l.chatLeaveGroup),

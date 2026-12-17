@@ -437,6 +437,10 @@
     }
   },
   "commentPostFailed": "Không gửi được bình luận",
+  "commentSendingFiles": "Đang gửi file…",
+  "commentFilesLeftOut": "Đã gửi bình luận nhưng ZenTao không nhận {files}. Có thể file quá lớn, hoặc ZenTao này không cho đính kèm file vào bình luận.",
+  "commentMaybePosted": "Không rõ bình luận đã được gửi chưa. Hãy kiểm tra trên ZenTao trước khi gửi lại.",
+  "commentFilesNotTaken": "ZenTao không nhận bình luận. Có thể file quá lớn, hoặc ZenTao này không cho đính kèm file vào bình luận.",
   "providerActionFailed": "Thao tác provider thất bại",
   "githubMerge": "Merge",
   "githubReopen": "Mở lại",
@@ -786,7 +790,6 @@
   "chatNext": "Ảnh sau",
   "chatCopied": "Đã sao chép",
   "chatSaved": "Đã lưu",
-  "chatBackToInfo": "Quay lại thông tin chat",
   "chatOnline": "Đang hoạt động",
   "chatAway": "Tạm vắng",
   "chatBusy": "Bận",
@@ -799,9 +802,6 @@
   "chatGroupDismissed": "Đã giải tán nhóm",
   "chatSetCategory": "Phân loại…",
   "chatCategorize": "Phân loại",
-  "chatFilterByStatus": "Theo trạng thái",
-  "chatFilterAll": "Tất cả",
-  "chatFilterUnread": "Chưa đọc",
   "chatFilterByCategory": "Theo thẻ phân loại",
   "chatNoCategories": "Chưa có thẻ nào. Chuột phải vào một chat và chọn “Phân loại…” để gắn thẻ.",
   "chatManageCategories": "Quản lý thẻ phân loại",
@@ -990,15 +990,11 @@
   "chatMentionAll": "Báo cho cả nhóm",
   "chatSend": "Gửi",
   "chatSendHint": "Enter để gửi · Shift+Enter để xuống dòng",
-  "chatMedia": "Ảnh & video",
   "chatFiles": "File",
-  "chatSeeAll": "Xem tất cả",
-  "chatFilesAndMedia": "File & phương tiện",
   "chatNoMedia": "Chưa có ảnh hoặc video nào",
   "chatMediaShowStickers": "Hiện sticker",
   "chatMediaShowStickersHint": "Cùng với ảnh, trong mọi cuộc trò chuyện",
   "chatNoFiles": "Chưa có file nào",
-  "chatFilesLoadedHint": "Từ các tin nhắn đã tải về máy; cuộn lên trong đoạn chat để tải thêm tin cũ.",
   "chatPlay": "Phát",
   "chatPause": "Tạm dừng",
   "chatMute": "Tắt tiếng",
@@ -1082,7 +1078,6 @@
   "chatThread": "Luồng trả lời",
   "chatOpenThread": "Mở luồng trả lời",
   "chatJumpNotFound": "Không tìm thấy tin nhắn gốc",
-  "chatCloseThread": "Đóng luồng",
   "chatReplyHint": "Trả lời trong luồng",
   "chatReplyMissing": "Chưa tải được tin gốc",
   "chatReplyingTo": "Trả lời",
@@ -1090,20 +1085,7 @@
   "chatNotificationsOn": "Tắt thông báo tin nhắn mới",
   "chatNotificationsOff": "Bật thông báo tin nhắn mới",
   "chatInfo": "Thông tin cuộc trò chuyện",
-  "chatShowInfo": "Hiện thông tin cuộc trò chuyện",
-  "chatHideInfo": "Ẩn thông tin cuộc trò chuyện",
   "chatClosePanel": "Đóng",
-  "chatPinnedBarTitle": "Tin nhắn",
-  "chatMorePins": "+{count} ghim",
-  "@chatMorePins": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "chatPinnedLabel": "Tin ghim",
-  "chatViewOriginal": "Xem tin nhắn gốc",
   "chatDateAtTime": "{date} lúc {time}",
   "@chatDateAtTime": {
     "placeholders": {
@@ -1115,8 +1097,6 @@
       }
     }
   },
-  "chatPinnedMessages": "Tin nhắn đã ghim",
-  "chatNoPinned": "Chưa có tin nhắn nào được ghim",
   "chatMembersTitle": "Thành viên",
   "chatOwner": "Trưởng nhóm",
   "chatCreatedOn": "Ngày tạo",
@@ -1124,7 +1104,6 @@
   "chatMobile": "Di động",
   "chatPhone": "Điện thoại",
   "chatRole": "Vai trò",
-  "chatAttach": "Đính kèm tệp",
   "chatUploading": "Đang tải lên…",
   "chatTranslate": "Dịch",
   "chatShowOriginal": "Ẩn bản dịch",
@@ -1139,13 +1118,11 @@
   "chatOpenFile": "Mở tệp",
   "chatDownloading": "Đang tải xuống…",
   "chatVideoFailed": "Không phát được video này",
-  "chatSendFilesTitle": "Gửi {count} tệp?",
   "chatToday": "Hôm nay",
   "chatYesterday": "Hôm qua",
   "chatSendImage": "Gửi hình ảnh",
   "chatMoreActions": "Thêm",
   "chatMembers": "{count} thành viên",
-  "chatMessageTo": "Nhập @, tin nhắn tới {name}",
   "chatAppearance": "Kiểu bong bóng chat",
   "chatAppearanceDefault": "Mặc định",
   "chatPrimaryBubbles": "Dùng màu chủ đạo cho bong bóng chat",
@@ -1175,7 +1152,7 @@
   "chatRedo": "Làm lại",
   "chatComposerExpand": "Mở rộng ô nhập",
   "chatComposerCollapse": "Thu nhỏ ô nhập",
-  "chatMarkdownHint": "Định dạng bằng thanh công cụ bên dưới — {shortcut} để tắt Markdown",
+  "chatMarkdownHint": "Định dạng bằng thanh công cụ phía trên — {shortcut} để tắt Markdown",
   "chatNotificationsSetting": "Thông báo tin nhắn mới",
   "chatNotificationsSettingHint": "Hiện thông báo hệ thống khi có tin nhắn chat mới.",
   "chatNotifyWhileViewing": "Thông báo cả khi đang xem đoạn chat",
@@ -1637,7 +1614,6 @@
   "idCopied": "Đã sao chép ID",
   "copyMarkdownLink": "Sao chép liên kết Markdown",
   "markdownLinkCopied": "Đã sao chép liên kết Markdown",
-  "chatSearchMessages": "Tìm trong hội thoại…",
   "chatSearchMatches": "{current} trên {total}",
   "@chatSearchMatches": {
     "placeholders": {
@@ -1649,6 +1625,55 @@
       }
     }
   },
+  "chatSearchCount": "{count} kết quả",
+  "@chatSearchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchCountMore": "{count}+ kết quả",
+  "@chatSearchCountMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchCountSoFar": "{count} kết quả đến lúc này",
+  "@chatSearchCountSoFar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchEnd": "Hết kết quả",
+  "chatSearchResults": "Kết quả",
+  "chatSearchBack": "Quay lại danh sách kết quả",
+  "chatSearchStart": "Tìm trong cuộc trò chuyện này",
+  "chatSearchStartHint": "Mọi tin nhắn có từ bạn tìm sẽ hiện ở đây. Không cần gõ dấu: “ban” cũng tìm ra “bản”.",
+  "chatSearchNothing": "Không có kết quả cho “{query}”",
+  "@chatSearchNothing": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSearchNothingYet": "Tin nhắn cũ vẫn đang được tải về và được tìm ngay khi về tới.",
+  "chatSearchNothingHint": "Thử ít từ hơn hoặc cách viết khác.",
+  "chatSearchNothingInPeriod": "Chỉ tìm trong khoảng thời gian này: {period}.",
+  "@chatSearchNothingInPeriod": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSearchAnyTime": "Tìm mọi lúc",
+  "chatHistoryDownloadStopShort": "Dừng",
   "chatSearchPeriod": "Khoảng thời gian",
   "chatSearchPeriodAll": "Mọi lúc",
   "chatSearchPeriodWeek": "7 ngày qua",
@@ -1936,16 +1961,13 @@
   "translatedVia": "Đã dịch · qua {model}",
   "translatedViaDefault": "Đã dịch · qua model mặc định của OpenCode",
   "chatTranslatedByDefault": "Dịch bởi model mặc định của OpenCode",
-  "chatAiAssistant": "Trợ lý AI",
   "chatAiOpenAssistant": "Tóm tắt bằng AI",
-  "chatAiCatchUp": "{count} tin nhắn mới kể từ lần cuối bạn xem",
   "chatAiCatchUpAction": "Tóm tắt",
   "chatAiDismiss": "Bỏ qua",
   "chatAiScopeUnread": "Chưa đọc",
   "chatAiSummaryIntro": "Nắm nhanh nội dung cuộc trò chuyện: ý chính, quyết định, ai làm gì và việc gì còn bỏ ngỏ.",
   "chatAiSummarize": "Tóm tắt",
   "chatAiSummarizing": "Đang tóm tắt…",
-  "chatAiOverview": "Tổng quan",
   "chatAiKeyPoints": "Ý chính",
   "chatAiDecisions": "Quyết định",
   "chatAiActionItems": "Việc cần làm",
@@ -1961,7 +1983,6 @@
   "chatAiTools": "Công cụ AI",
   "chatAiSuggestReplies": "Gợi ý trả lời",
   "chatAiSuggesting": "Đang nghĩ câu trả lời…",
-  "chatAiSuggestionHint": "Chọn một câu để đưa vào ô soạn, sửa rồi gửi",
   "chatAiRewriteClearer": "Viết lại rõ ràng hơn",
   "chatAiRewriteFormal": "Trang trọng hơn",
   "chatAiRewriteFriendly": "Thân thiện hơn",
@@ -2094,5 +2115,108 @@
   "zentaoBulkAssignKeepsLeft": "Mỗi task giữ nguyên số giờ còn lại của nó.",
   "zentaoBulkAssignProgress": "Đang giao {done}/{total}…",
   "zentaoBulkAssigned": "{count, plural, other{Đã giao {count} ticket cho {name}}}",
-  "zentaoBulkAssignFailed": "{count, plural, other{{count} ticket không giao được: {keys}}}"
+  "zentaoBulkAssignFailed": "{count, plural, other{{count} ticket không giao được: {keys}}}",
+  "chatNotSent": "Chưa gửi được",
+  "chatResend": "Gửi lại",
+  "chatLike": "Thích",
+  "chatNewMessagesDivider": "Tin nhắn mới",
+  "chatThreadBack": "Quay lại bảng bên",
+  "chatTabUnread": "Chưa đọc",
+  "chatSectionPinned": "Đã ghim",
+  "chatSectionRecent": "Gần đây",
+  "chatListFilterEmpty": "Không có cuộc trò chuyện nào khớp. Xoá ô tìm hoặc chọn tab khác.",
+  "chatOnlineCount": "{count} đang online",
+  "chatNotificationsFrom": "Thông báo từ {source}",
+  "chatShowPanel": "Hiện bảng bên",
+  "chatHidePanel": "Ẩn bảng bên",
+  "chatPinsCount": "{count} tin ghim",
+  "chatPinDetails": "Chi tiết",
+  "chatSummarizeNew": "Tóm tắt {count} tin mới",
+  "chatSearchInChat": "Tìm trong cuộc trò chuyện",
+  "chatComposerTo": "Nhắn cho {name}",
+  "chatComposerNote": "Ghi chú cho mình",
+  "chatAttachMenu": "Đính kèm tệp, video hoặc mã",
+  "chatVideo": "Video",
+  "chatAi": "AI",
+  "chatAiSuggestedReplies": "Câu trả lời AI gợi ý",
+  "chatHideSuggestions": "Ẩn gợi ý",
+  "chatPanelWork": "Công việc",
+  "chatPanelSummary": "Tóm tắt",
+  "chatPanelPins": "Tin ghim",
+  "chatPanelInfo": "Thông tin",
+  "chatWorkEmpty": "Chưa có ticket hay MR nào được nhắc ở đây. Dán link vào chat là nó hiện ra.",
+  "chatWorkBugs": "Bug",
+  "chatWorkTasks": "Task",
+  "chatWorkMergeRequests": "MR",
+  "chatWorkNoneHere": "{kind, select, task{Chưa có task nào được nhắc ở đây} bug{Chưa có bug nào được nhắc ở đây} other{Chưa có merge request nào được nhắc ở đây}}",
+  "chatWorkNoneLoaded": "{kind, select, task{Không có task trong các tin đã tải} bug{Không có bug trong các tin đã tải} other{Không có merge request trong các tin đã tải}}",
+  "chatViewInChat": "Xem trong chat",
+  "chatPinsIntro": "{count} tin nhắn đã ghim, mới ghim ở trên",
+  "chatPinsEmpty": "Chưa có tin nào được ghim. Trỏ vào một tin, mở Thêm rồi chọn Ghim.",
+  "chatNoMediaLoaded": "Không có ảnh hay video trong các tin đã tải",
+  "chatNoFilesLoaded": "Không có tệp trong các tin đã tải",
+  "chatPeriodThisWeek": "Tuần này",
+  "chatPeriodLastWeek": "Tuần trước",
+  "chatPeriodEarlier": "Trước đó",
+  "chatNothingOlder": "Đã tới đầu cuộc trò chuyện, không còn gì cũ hơn.",
+  "chatSeeAllMembers": "Xem cả {count} thành viên, {online} đang online",
+  "chatMembersBack": "Về Thông tin",
+  "chatQuickMute": "Tắt thông báo",
+  "chatQuickUnmute": "Bật thông báo",
+  "chatQuickSearch": "Tìm kiếm",
+  "chatQuickPin": "Ghim",
+  "chatQuickUnpin": "Bỏ ghim",
+  "chatStepNotConfirmed": "Chưa xác nhận",
+  "chatStepConfirmed": "Đã xác nhận",
+  "chatStepResolved": "Đã xử lý",
+  "chatStepClosed": "Đã đóng",
+  "chatStepNotStarted": "Chưa bắt đầu",
+  "chatStepDoing": "Đang làm",
+  "chatStepPaused": "Tạm dừng",
+  "chatStepDone": "Xong",
+  "chatStepCanceled": "Đã huỷ",
+  "chatStepInReview": "Đang duyệt",
+  "chatStepApproved": "Đã duyệt",
+  "chatStepMerged": "Đã merge",
+  "chatTicketAssignedYou": "Giao cho bạn",
+  "chatTicketAssigned": "Giao cho {name}",
+  "chatTicketsShowMore": "Hiện thêm {count} ticket",
+  "chatTicketsShowLess": "Thu gọn",
+  "chatTicketsCount": "{count} ticket",
+  "chatTicketPriority": "Ưu tiên {level}",
+  "chatItemState": "{state}, {how, select, me{giao cho bạn} opened{{name} mở} other{giao cho {name}}}",
+  "chatTicketUnassigned": "Chưa giao cho ai",
+  "chatTicketSeverity": "Mức nghiêm trọng {level}",
+  "chatTicketParent": "{count, plural, =0{Task cha} other{Task cha, {count} task con}}",
+  "chatTicketNoDue": "Không có hạn",
+  "chatTicketDueToday": "Hạn hôm nay",
+  "chatTicketDueTomorrow": "Hạn ngày mai",
+  "chatTicketDue": "Hạn {when}",
+  "chatTicketLate": "Trễ {count} ngày",
+  "chatTicketOpenedBy": "{name} mở",
+  "chatTicketFollowsSubtasks": "{who}, trạng thái theo task con",
+  "chatTicketHoursLeft": "{who}, còn {hours} giờ",
+  "chatTicketMore": "Thao tác khác với {ref}",
+  "chatTicketPostUpdate": "Nhắn vào cuộc trò chuyện này để mọi người biết",
+  "chatTicketPosted": "{action}: {ref} {title}",
+  "chatMentionedYou": "Có người nhắc đến bạn",
+  "chatPinnedFrom": "Tin ghim của {name}. Xem tin gốc",
+  "chatSearchOlder": "Kết quả cũ hơn (Enter)",
+  "chatSearchNewer": "Kết quả mới hơn (Shift+Enter)",
+  "chatSearchClose": "Đóng tìm kiếm (Esc)",
+  "chatCopyDetail": "Sao chép {label}",
+  "chatLoadOlderShort": "Tải cũ hơn",
+  "chatSeekingOlder": "Đang tìm trong các tin cũ hơn…",
+  "chatSeekingOlderTo": "Đang tìm trong các tin cũ hơn, tới {date}",
+  "chatMediaPosition": "{index}/{count}",
+  "chatPanelShared": "Đã gửi",
+  "chatSharedMedia": "Ảnh, video",
+  "chatSharedLinks": "Liên kết",
+  "chatNoLinks": "Chưa có liên kết nào",
+  "chatNoLinksLoaded": "Không có liên kết trong các tin đã tải",
+  "chatLinkCopied": "Đã sao chép liên kết",
+  "chatReplyInChat": "Trả lời trong chat",
+  "chatThreadNoReplies": "Chưa có câu trả lời",
+  "chatThreadNoRepliesHint": "Câu trả lời cho tin này sẽ gom ở đây.",
+  "chatSeeAll": "Xem tất cả"
 }

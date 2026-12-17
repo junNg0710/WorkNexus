@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/chat_user.dart';
 import 'chat_avatar.dart';
+import 'chat_face_stack.dart';
 import 'chat_labels.dart';
 import 'chat_style.dart';
 
@@ -46,44 +47,19 @@ class ChatTypingOthers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final s = context.spacing;
-    final face = context.sizes.iconLg;
-    // Each face covers part of the one before; the ring keeps them apart.
-    final ring = context.spacing.xxs;
-    final step = face * 0.65;
     final faces = ids.take(_kMaxFaces).toList();
     final rest = ids.length - faces.length;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: step * (faces.length - 1) + face + ring * 2,
-          height: face + ring * 2,
-          child: Stack(
-            children: [
-              for (final (i, id) in faces.indexed)
-                Positioned(
-                  left: step * i,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.all(ring),
-                      child: ChatAvatar(
-                        name: chatUserName(context, users, id),
-                        imageUrl: chatAvatarUrl(users, id),
-                        diameter: face,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+        ChatFaceStack(
+          users: users,
+          ids: faces,
+          diameter: context.sizes.iconLg,
+          surface: c.surface,
         ),
         if (rest > 0) ...[
-          SizedBox(width: s.xs),
+          SizedBox(width: context.spacing.xs),
           Text(
             '+$rest',
             style: context.typography.captionSm.copyWith(

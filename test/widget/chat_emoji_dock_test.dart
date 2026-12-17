@@ -75,7 +75,6 @@ void main() {
                         thread: _thread,
                         text: text,
                         focus: focus,
-                        dockable: true,
                       ),
                     ),
                   ),

@@ -11,6 +11,7 @@ import '../../core/navigation/navigation_providers.dart';
 import '../../core/tools/tool_module.dart';
 import '../../core/widgets/coming_soon_view.dart';
 import '../../l10n/app_localizations.dart';
+import 'presentation/detail/gitlab_card_actions.dart';
 import 'presentation/detail/gitlab_detail_sections.dart';
 import 'presentation/detail/gitlab_mr_detail.dart';
 import 'presentation/detail/gitlab_ticket_actions.dart';
@@ -144,6 +145,10 @@ class GitlabModule extends ToolModule {
   Widget? buildActions(BuildContext context, Ticket ticket) {
     return GitLabActions(ticket: ticket);
   }
+
+  @override
+  List<ToolTicketAction> ticketActions(AppL10n l, Ticket ticket) =>
+      gitLabCardActions(l, ticket);
 
   @override
   Widget? buildDetailSidebar(BuildContext context, Ticket ticket) {

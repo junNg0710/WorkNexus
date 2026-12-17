@@ -15,16 +15,16 @@ import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
 import '../providers/chat_video_playback.dart';
 import 'attachment_download.dart';
-import 'chat_image_viewer.dart';
 import 'chat_labels.dart';
+import 'chat_media_source.dart';
 import 'chat_media_strip.dart';
+import 'chat_media_switch.dart';
 import 'chat_media_viewer_bar.dart';
 import 'chat_media_viewer_frame.dart';
 import 'chat_video_controls.dart';
 import 'chat_video_overlays.dart';
 
-/// Player for a video sent in chat, centred over it in the image viewer's dark
-/// style. The file is played from the local cache: the platform player
+/// Player for a video sent in chat, in the image viewer's dark style. The file is played from the local cache: the platform player
 /// cannot trust xxd's pinned self-signed certificate. Click toggles play;
 /// keys: Space, ←/→ (±10 s), ↑/↓ (volume), M (mute), F (full screen), Esc.
 class ChatVideoDialog extends ConsumerStatefulWidget {
@@ -96,26 +96,12 @@ class _ChatVideoDialogState extends ConsumerState<ChatVideoDialog> {
   /// A strip pick: the photo or video opens in this viewer's place.
   void _pick(MessageContent media) {
     if (indexOfChatMedia([widget.video], media) >= 0) return;
-    final navigator = Navigator.of(context)..pop();
-    switch (media) {
-      case final ImageContent image:
-        ChatImageViewer.show(
-          navigator.context,
-          accountId: widget.accountId,
-          images: [image],
-          initialIndex: 0,
-          chatGid: widget.chatGid,
-        );
-      case final FileContent video:
-        ChatVideoDialog.show(
-          navigator.context,
-          accountId: widget.accountId,
-          video: video,
-          chatGid: widget.chatGid,
-        );
-      default:
-        break;
-    }
+    switchChatViewer(
+      context,
+      accountId: widget.accountId,
+      media: media,
+      chatGid: widget.chatGid,
+    );
   }
 
   @override
@@ -209,6 +195,16 @@ class _ChatVideoDialogState extends ConsumerState<ChatVideoDialog> {
     final player = _player;
     final path = _path;
     final size = player?.value.size;
+    final thread = switch (widget.chatGid) {
+      final gid? => (accountId: widget.accountId, chatGid: gid),
+      null => null,
+    };
+    final source = watchChatMediaSource(
+      context,
+      ref,
+      thread: thread,
+      item: widget.video,
+    );
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.space): _togglePlay,
@@ -230,13 +226,15 @@ class _ChatVideoDialogState extends ConsumerState<ChatVideoDialog> {
           child: Column(
             children: [
               ChatMediaViewerBar(
-                title: widget.video.name,
+                title: source?.title ?? widget.video.name,
                 details: [
+                  if (source != null) widget.video.name,
                   if (widget.video.size > 0) formatFileSize(widget.video.size),
                   if (size != null && size.width > 0)
                     '${size.width.round()}×${size.height.round()}',
                   if (player != null) formatVideoTime(player.value.duration),
                 ],
+                onViewInChat: source?.viewInChat,
                 onClose: () => Navigator.of(context).pop(),
                 actions: [
                   ChatViewerButton(
@@ -280,9 +278,9 @@ class _ChatVideoDialogState extends ConsumerState<ChatVideoDialog> {
                   player: player,
                   onToggleFullScreen: _toggleFullScreen,
                 ),
-              if (widget.chatGid case final gid?)
+              if (thread != null)
                 ChatMediaStrip(
-                  thread: (accountId: widget.accountId, chatGid: gid),
+                  thread: thread,
                   current: widget.video,
                   onPick: _pick,
                 ),

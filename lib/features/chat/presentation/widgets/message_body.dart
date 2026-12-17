@@ -15,6 +15,7 @@ import 'chat_image_body.dart';
 import 'chat_labels.dart';
 import 'chat_links.dart';
 import 'chat_privacy_mask.dart';
+import 'chat_search_marks.dart';
 import 'chat_user_profile_dialog.dart';
 import 'mention_text.dart';
 import 'message_text_selection.dart';
@@ -82,7 +83,7 @@ class MessageBody extends StatelessWidget {
       EmojiContent(:final emoji) => Text(
         emoji,
         style: context.typography.displayLg.copyWith(
-          fontSize: context.spacing.xl6 * 1.5,
+          fontSize: ink.emojiSize,
           height: 1.1,
         ),
       ),
@@ -117,7 +118,15 @@ class MessageBody extends StatelessWidget {
             ),
             SizedBox(height: context.spacing.xs),
           ],
-          CodeBlock(code, fontSize: ink.fontSize - 1, collapsedLines: 10),
+          Builder(
+            builder: (context) => CodeBlock(
+              code,
+              fontSize: ink.fontSize - 1,
+              collapsedLines: 10,
+              radius: ink.blockRadius,
+              marks: ChatSearchMarks.of(context),
+            ),
+          ),
         ],
       ),
       UnsupportedContent(:final contentType) => Text(
@@ -132,7 +141,11 @@ class MessageBody extends StatelessWidget {
     // rest fades with the bubble's insides (see MessageBubbleContent).
     return isChatPicture(message.content)
         ? ChatPrivacyCover(child: body)
-        : body;
+        : MessageSearchMarks(
+            accountId: accountId,
+            message: message,
+            child: body,
+          );
   }
 }
 
@@ -145,7 +158,7 @@ bool isChatPicture(MessageContent content) => switch (content) {
 };
 
 /// Message text — Markdown or plain with mentions and links. Link previews
-/// show under the bubble (`MessageLinkPreviews`).
+/// hang under the bubble (`MessagePreviews`).
 class ChatTextBody extends ConsumerWidget {
   const ChatTextBody({
     super.key,
@@ -178,6 +191,8 @@ class ChatTextBody extends ConsumerWidget {
               color: ink.text,
               linkColor: ink.link,
               isPlainLink: (link) => chatMentionUserId(link) != null,
+              marks: ChatSearchMarks.of(context),
+              codeRadius: ink.blockRadius,
               onLinkTap: (link) => switch (chatMentionUserId(link)) {
                 final userId? => ChatUserProfileDialog.show(
                   context,

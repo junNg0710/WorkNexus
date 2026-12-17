@@ -35,6 +35,27 @@ class FoldText {
         .replaceAll(_space, ' ')
         .trim();
   }
+
+  /// Finds, in text as it is written, what this folds to the same as [query];
+  /// null when that is nothing. Folding shortens text, so where a match is
+  /// in the folded text says nothing about where it is in the original.
+  RegExp? matcher(String query) {
+    final out = StringBuffer();
+    for (final rune in call(query).runes) {
+      final char = String.fromCharCode(rune);
+      if (char == ' ') {
+        out.write(r'\s+');
+        continue;
+      }
+      final same = '$char${_bases[char] ?? ''}';
+      final upper = same.toUpperCase();
+      out
+        ..write(upper == same ? RegExp.escape(char) : '[$same$upper]')
+        // An accent typed as a character of its own.
+        ..write('[\u0300-\u036f]*');
+    }
+    return out.isEmpty ? null : RegExp(out.toString());
+  }
 }
 
 /// [FoldText] that remembers what it folded, for text folded again and again

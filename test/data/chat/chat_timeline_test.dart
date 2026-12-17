@@ -60,6 +60,23 @@ void main() {
     expect(await timeline(limit: 2), [5, 6]);
   });
 
+  test("the messages with a link are the timeline's, oldest first, without "
+      'files or retracted ones', () async {
+    ChatMessagesCompanion link(int index) =>
+        _row(index).copyWith(content: Value('see https://example.com/$index'));
+    await local.upsertMessages([
+      _row(10),
+      link(12),
+      link(11),
+      link(13).copyWith(contentType: const Value('file')),
+      link(14).copyWith(deleted: const Value(true)),
+    ], link: MessageLink.linked);
+    await local.upsertMessages([link(1)], link: MessageLink.detached);
+
+    final found = await local.timeline.watchLinkMessages('acc', 'g1').first;
+    expect([for (final r in found) r.messageIndex], [11, 12]);
+  });
+
   test('a reply parent fetched on its own stays out of the timeline', () async {
     // The newest page (96–100) and the parent of #100's reply (#1).
     await local.upsertMessages(_rows(96, 100), link: MessageLink.linked);

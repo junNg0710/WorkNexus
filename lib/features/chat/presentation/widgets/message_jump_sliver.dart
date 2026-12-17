@@ -19,6 +19,8 @@ class MessageJumpSliver extends SingleChildRenderObjectWidget {
     super.key,
     required this.jump,
     required this.rows,
+    required this.cacheExtent,
+    this.covered = 0,
     required Widget sliver,
   }) : super(child: sliver);
 
@@ -27,9 +29,16 @@ class MessageJumpSliver extends SingleChildRenderObjectWidget {
   /// The list's rows, by index as the sliver builds them.
   final List<Object> rows;
 
+  /// How far off screen the viewport has rows laid out.
+  final double cacheExtent;
+
+  /// How much of the viewport's bottom something lies over: a row is centred
+  /// in the rest.
+  final double covered;
+
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderMessageJumpSliver(jump, rows);
+      _RenderMessageJumpSliver(jump, rows, cacheExtent, covered);
 
   @override
   void updateRenderObject(
@@ -38,7 +47,9 @@ class MessageJumpSliver extends SingleChildRenderObjectWidget {
   ) {
     (renderObject as _RenderMessageJumpSliver)
       ..jump = jump
-      ..rows = rows;
+      ..rows = rows
+      ..cacheExtent = cacheExtent
+      ..covered = covered;
   }
 }
 
@@ -47,7 +58,12 @@ class MessageJumpSliver extends SingleChildRenderObjectWidget {
 const int _kMaxCorrectionsPerFrame = 4;
 
 class _RenderMessageJumpSliver extends RenderProxySliver {
-  _RenderMessageJumpSliver(this._jump, this._rows);
+  _RenderMessageJumpSliver(
+    this._jump,
+    this._rows,
+    this._cacheExtent,
+    this._covered,
+  );
 
   MessageJump _jump;
   set jump(MessageJump value) {
@@ -65,6 +81,20 @@ class _RenderMessageJumpSliver extends RenderProxySliver {
     if (identical(value, _rows)) return;
     _rows = value;
     if (_jump.target != null || _jump.place != null) markNeedsLayout();
+  }
+
+  double _cacheExtent;
+  set cacheExtent(double value) {
+    if (value == _cacheExtent) return;
+    _cacheExtent = value;
+    markNeedsLayout();
+  }
+
+  double _covered;
+  set covered(double value) {
+    if (value == _covered) return;
+    _covered = value;
+    if (_jump.target != null) markNeedsLayout();
   }
 
   /// Still looking for the target row: painted as nothing.
@@ -86,12 +116,43 @@ class _RenderMessageJumpSliver extends RenderProxySliver {
   @override
   void performLayout() {
     super.performLayout();
+    _walkBack();
     final hidden = _hidden;
     _hidden = false;
     // In a layout callback: reading the rows' sizes (the list's children,
     // not this sliver's) is allowed there.
     invokeLayoutCallback<SliverConstraints>((_) => _correct());
     if (hidden != _hidden) markNeedsPaint();
+  }
+
+  /// Brought close to its start, the list lays out the rows it passed over
+  /// and asks for room for each in a layout pass of its own; some twenty of
+  /// them ran the viewport out of passes, short of where it was going. Takes
+  /// those steps here and asks for the room once.
+  void _walkBack() {
+    final list = child;
+    if (list == null) return;
+    var room = 0.0;
+    for (var row = 0; row <= _rows.length; row++) {
+      final more = list.geometry?.scrollOffsetCorrection;
+      if (more == null || more < 0) break;
+      room += more;
+      // As the viewport would lay it out there, with the rows it keeps ready
+      // off screen: those have to fit too.
+      final origin = math.max(-_cacheExtent, constraints.cacheOrigin - room);
+      list.layout(
+        constraints.copyWith(
+          scrollOffset: math.max(0, constraints.scrollOffset + room),
+          cacheOrigin: origin,
+          remainingCacheExtent:
+              constraints.remainingCacheExtent +
+              constraints.cacheOrigin -
+              origin,
+        ),
+        parentUsesSize: true,
+      );
+    }
+    if (room != 0) geometry = SliverGeometry(scrollOffsetCorrection: room);
   }
 
   void _correct() {
@@ -114,7 +175,7 @@ class _RenderMessageJumpSliver extends RenderProxySliver {
       row.start +
           row.height / 2 +
           c.precedingScrollExtent -
-          c.viewportMainAxisExtent / 2,
+          (c.viewportMainAxisExtent + _covered) / 2,
     );
     if (delta.abs() >= 0.5) return _scrollBy(delta);
     if (row.laidOut) {

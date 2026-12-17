@@ -27,14 +27,11 @@ enum ChatTimePlacement {
   /// Bottom-right inside the bubble, on every message (Telegram).
   insideEnd,
 
-  /// Bottom inside the bubble, on every message, on the side the bubble is
-  /// aligned to: left for others' messages, right for own (TBChat).
-  insideAligned,
-
   /// Not on messages: centered time separators after pauses instead.
   separators,
 
-  /// In the run's header, beside the name ([ChatNamePlacement.header]).
+  /// Once for a run, over its first message: beside the name, or alone where
+  /// the style shows none.
   header,
 }
 
@@ -42,4 +39,4 @@ enum ChatTimePlacement {
 enum ChatQuotePlacement { inside, above, below }
 
 /// How date and time separators look.
-enum ChatSeparatorStyle { hairline, pill, plain }
+enum ChatSeparatorStyle { pill, plain }

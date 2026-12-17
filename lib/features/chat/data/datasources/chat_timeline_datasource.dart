@@ -178,6 +178,25 @@ class ChatTimelineDatasource {
               (m) => OrderingTerm.asc(m.sentAt),
             ]))
           .watch();
+
+  /// The messages of a chat's timeline with a web address in their text (not
+  /// retracted), oldest first.
+  Stream<List<ChatMessageRow>> watchLinkMessages(
+    String accountId,
+    String cgid,
+  ) =>
+      (_db.select(_db.chatMessages)
+            ..where(
+              (m) =>
+                  m.accountId.equals(accountId) &
+                  m.cgid.equals(cgid) &
+                  m.detached.equals(false) &
+                  m.contentType.isNotIn(const ['image', 'file']) &
+                  m.deleted.equals(false) &
+                  m.content.like('%http%'),
+            )
+            ..orderBy([(m) => OrderingTerm.asc(m.sentAt)]))
+          .watch();
 }
 
 /// How stored messages join a chat's timeline — the run of history that

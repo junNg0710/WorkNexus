@@ -21,25 +21,21 @@ import 'chat_suggestion_tray.dart';
 /// How long typing settles before the stickers follow it.
 const _kSettle = Duration(milliseconds: 200);
 
-/// A strip of stickers over the composer's tools, as messengers show: while
+/// A strip of stickers over the composer, as messengers show: while
 /// typing, stickers for the words or emoji typed (one tap sends it, and
 /// clears the draft when the sticker says all of it); with nothing typed,
 /// stickers answering the newest message when it is someone else's.
 class ChatStickerSuggestionsBar extends ConsumerStatefulWidget {
   const ChatStickerSuggestionsBar({
     super.key,
-    required this.draftKey,
+    required this.thread,
     required this.text,
     required this.focus,
-    this.threadRootId,
   });
 
-  final ChatComposerKey draftKey;
+  final ChatThreadKey thread;
   final ChatComposerController text;
   final FocusNode focus;
-
-  /// What a sticker answers in a reply thread, unless a message is picked.
-  final int? threadRootId;
 
   @override
   ConsumerState<ChatStickerSuggestionsBar> createState() =>
@@ -70,21 +66,21 @@ class _ChatStickerSuggestionsBarState
     _settle?.cancel();
     _settle = Timer(_kSettle, () {
       if (!mounted) return;
-      ref.read(chatStickerDraftProvider(widget.draftKey).notifier).state =
+      ref.read(chatStickerDraftProvider(widget.thread).notifier).state =
           widget.text.plainText;
     });
   }
 
   Future<void> _send(ChatSticker sticker, {required bool clearDraft}) async {
-    final key = widget.draftKey;
+    final key = widget.thread;
     final reply = chatReplyDraftProvider(key);
-    final replyToId = ref.read(reply)?.serverId ?? widget.threadRootId;
+    final replyToId = ref.read(reply)?.serverId;
     ref.read(reply.notifier).state = null;
     if (clearDraft) widget.text.clear();
     widget.focus.requestFocus();
     final result = await ref
         .read(stickerControllerProvider)
-        .send(key.chat, sticker, replyToId: replyToId);
+        .send(key, sticker, replyToId: replyToId);
     if (result case Err(:final failure) when mounted) {
       showChatFailure(context, failure);
     }
@@ -95,17 +91,14 @@ class _ChatStickerSuggestionsBarState
       setState(() => _closedFor = draft);
       return;
     }
-    final latest = ref.read(chatLatestMessageProvider(widget.draftKey.chat));
-    ref
-        .read(chatReplyStickersDismissedProvider(widget.draftKey.chat).notifier)
-        .state = latest
-        .value
-        ?.gid;
+    final latest = ref.read(chatLatestMessageProvider(widget.thread));
+    ref.read(chatReplyStickersDismissedProvider(widget.thread).notifier).state =
+        latest.value?.gid;
   }
 
   @override
   Widget build(BuildContext context) {
-    final key = widget.draftKey;
+    final key = widget.thread;
     final l = AppL10n.of(context);
     final draft = ref.watch(chatStickerDraftProvider(key));
     final typing = draft.trim().isNotEmpty;
@@ -116,10 +109,7 @@ class _ChatStickerSuggestionsBarState
       stickers = _closedFor == draft ? const [] : suggestions.stickers;
       clearDraft = suggestions.replacesDraft;
     } else {
-      // Replies only under the chat itself, not in a reply thread.
-      stickers = key.inThread
-          ? const []
-          : ref.watch(chatReplyStickersProvider(key.chat));
+      stickers = ref.watch(chatReplyStickersProvider(key));
     }
     if (stickers.isEmpty) return const SizedBox.shrink();
     return _Strip(

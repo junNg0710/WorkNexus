@@ -69,8 +69,9 @@ class _ChatComposerInputState extends State<ChatComposerInput> {
   @override
   Widget build(BuildContext context) {
     final line = chatEditorBodyStyle(context).fontSize! * kChatEditorLineHeight;
+    final s = context.spacing;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: context.spacing.lg),
+      padding: EdgeInsets.fromLTRB(s.xl3, s.lg, s.xl3, s.xs),
       child: QuillEditor(
         controller: widget.controller.quill,
         focusNode: widget.focus,

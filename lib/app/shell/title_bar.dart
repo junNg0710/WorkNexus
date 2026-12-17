@@ -25,10 +25,6 @@ class TitleBar extends ConsumerWidget {
 
   final int? assignedCount;
 
-  /// Room for the macOS traffic-light buttons on the left, placed 19pt in
-  /// by macos/Runner/MainFlutterWindow.swift.
-  static const _macTrafficLightsWidth = 80.0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
@@ -50,7 +46,7 @@ class TitleBar extends ConsumerWidget {
       padding: EdgeInsets.only(left: s.md, right: drawsCaption ? 0 : s.md),
       child: Row(
         children: [
-          if (isMac) const SizedBox(width: _macTrafficLightsWidth),
+          if (isMac) SizedBox(width: context.sizes.macTrafficLights),
           const WorkspaceBreadcrumb(),
           SizedBox(width: s.md),
           Expanded(

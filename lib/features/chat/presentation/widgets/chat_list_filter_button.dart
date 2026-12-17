@@ -12,10 +12,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../providers/chat_category_providers.dart';
 import 'chat_list_filter_panel.dart';
 
-/// A filter icon beside the chat list's tabs: opens the filter by status
-/// (all / unread) and by category tags. An icon rather than a labelled
-/// dropdown, so it leaves the tabs their room; while it narrows the list it
-/// is tinted and carries a dot.
+/// A filter icon beside the chat search: opens the filter by category tags.
+/// While it narrows the list it is tinted and carries a dot.
 class ChatListFilterButton extends ConsumerWidget {
   const ChatListFilterButton({super.key});
 
@@ -44,7 +42,6 @@ class ChatListFilterButton extends ConsumerWidget {
         children: [
           AppIconButton(
             icon: LucideIcons.listFilter300,
-            size: AppIconButtonSize.small,
             tooltip: AppL10n.of(context).chatCategorize,
             selected: narrowed || controller.isOpen,
             onPressed: () =>

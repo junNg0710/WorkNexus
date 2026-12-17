@@ -115,7 +115,7 @@ class _ChatMediaStripState extends ConsumerState<ChatMediaStrip> {
   Widget build(BuildContext context) {
     final s = context.spacing;
     final size = s.xl6 * 1.4;
-    final height = size + s.md * 2;
+    final height = size + s.xl2 * 2;
     // Room kept while the list loads (a new viewer reads it again), so the
     // media above does not shift when the strip appears.
     final attachments = ref.watch(chatSharedAttachmentsProvider(widget.thread));
@@ -142,20 +142,24 @@ class _ChatMediaStripState extends ConsumerState<ChatMediaStrip> {
             onPressed: () => _page(-1),
           ),
           Expanded(
-            child: ListView.builder(
-              controller: _scroll,
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(vertical: s.md),
-              itemExtent: extent,
-              itemCount: media.length,
-              itemBuilder: (context, i) => Padding(
-                padding: EdgeInsets.only(right: s.sm),
-                child: _Thumb(
-                  accountId: widget.thread.accountId,
-                  content: media[i],
-                  selected: i == index,
-                  onTap: () => widget.onPick(media[i]),
-                  size: size,
+            // Centred while they all fit.
+            child: Center(
+              child: ListView.builder(
+                controller: _scroll,
+                shrinkWrap: true,
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(vertical: s.xl2),
+                itemExtent: extent,
+                itemCount: media.length,
+                itemBuilder: (context, i) => Padding(
+                  padding: EdgeInsets.only(right: s.sm),
+                  child: _Thumb(
+                    accountId: widget.thread.accountId,
+                    content: media[i],
+                    selected: i == index,
+                    onTap: () => widget.onPick(media[i]),
+                    size: size,
+                  ),
                 ),
               ),
             ),
@@ -203,7 +207,7 @@ class _Thumb extends ConsumerWidget {
         chatVideoThumbnailProvider((accountId: accountId, video: content)),
       ),
     }.value;
-    final radius = BorderRadius.circular(context.radii.sm);
+    final radius = BorderRadius.circular(context.radii.md);
     final l = AppL10n.of(context);
     return HoverSurface(
       onTap: onTap,
@@ -212,14 +216,14 @@ class _Thumb extends ConsumerWidget {
       semanticLabel: content is FileContent ? l.chatPlayVideo : l.chatImage,
       child: Opacity(
         // The others recede so the shown one stands out.
-        opacity: selected ? 1 : 0.55,
+        opacity: selected ? 1 : 0.6,
         // On top: the picture would cover a border drawn beneath it.
         child: DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             borderRadius: radius,
             border: Border.all(
-              color: selected ? c.accent : Colors.transparent,
+              color: selected ? c.onScrim : Colors.transparent,
               width: context.borders.thick,
             ),
           ),

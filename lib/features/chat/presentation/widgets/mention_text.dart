@@ -6,6 +6,8 @@ import '../../../../core/theme/app_typography.dart';
 import 'chat_bubble_theme.dart';
 import 'chat_labels.dart';
 import 'chat_links.dart';
+import 'chat_search_marks.dart';
+import 'chat_style.dart';
 import 'chat_user_profile_dialog.dart';
 import 'message_text_selection.dart';
 
@@ -45,7 +47,7 @@ class _MentionTextState extends ConsumerState<MentionText> {
     final ink = ChatBubbleTheme.of(context);
     final base = context.typography.body.copyWith(
       fontSize: ink.fontSize,
-      height: 1.45,
+      height: kChatLineHeight,
       color: ink.text,
     );
     final mention = base.copyWith(color: ink.link, fontWeight: FontWeight.w600);
@@ -90,7 +92,12 @@ class _MentionTextState extends ConsumerState<MentionText> {
     // message can be copied; a right-click opens the message's menu (see
     // `MessageHoverActions`), and the span taps work as on plain text.
     return MessageTextSelection(
-      child: Text.rich(TextSpan(style: base, children: spans)),
+      child: Text.rich(
+        TextSpan(
+          style: base,
+          children: ChatSearchMarks.of(context)?.on(spans) ?? spans,
+        ),
+      ),
     );
   }
 }

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
-import 'contrast.dart';
+import 'chat_backdrop.dart';
+import 'chat_colors.dart';
 
 /// Colour tokens of one chat style ([ChatAppearance]) in one brightness.
 ///
@@ -28,6 +29,8 @@ class ChatStylePalette {
     this.outgoingBorder,
     this.separatorFill,
     this.nameColors,
+    this.nameMeta,
+    this.nameShadow,
     this.outgoingTicks,
     this.quoteFill,
     this.outgoingQuoteFill,
@@ -35,40 +38,61 @@ class ChatStylePalette {
     this.outsideQuoteText,
   });
 
-  /// The default style follows the app theme. Secondary text uses the
-  /// theme's secondary (not tertiary) ink, which keeps ≥ 4.5:1 on the tinted
-  /// own bubble; quotes and link cards are neutral — grey in incoming,
-  /// white in own bubbles — so they stand apart without a second tint.
-  factory ChatStylePalette.fromTheme(AppColors c) {
-    // `card` (white in light mode) rather than `surface`: the sidebar grey
-    // sits too close to the chat background for the bubble to stand out. The
-    // own bubble is an accent tint over it, strong enough to read against the
-    // background by hue as well as lightness.
-    // A dark theme gets a weaker tint, or secondary text on it drops below 4.5:1.
-    final dark = c.background.computeLuminance() < 0.2;
-    final ownBubble = Color.alphaBlend(
-      c.accent.withValues(alpha: dark ? 0.16 : 0.26),
-      c.card,
-    );
+  /// The default style follows the app theme: grey bubbles for the others, an
+  /// accent tint for the user, quotes and link cards in the canvas colour.
+  /// Over a light [backdrop] the others' bubbles turn white, as grey ones
+  /// would look like holes in it. Secondary text is the theme's secondary
+  /// (not tertiary) ink, which keeps ≥ 4.5:1 on the tinted own bubble.
+  factory ChatStylePalette.fromTheme(
+    AppColors c,
+    ChatColors chat, {
+    ChatBackdrop backdrop = ChatBackdrop.plain,
+  }) {
+    final light = chat.canvas.computeLuminance() > 0.5;
+    // White bubbles on a light photo or colour; a dark theme's are its card
+    // either way.
+    final lifted = light && backdrop != ChatBackdrop.plain;
     return ChatStylePalette(
-      background: c.background,
-      incomingBubble: c.card,
+      background: chat.canvas,
+      incomingBubble: lifted ? c.card : chat.incoming,
       incomingText: c.textPrimary,
       incomingMeta: c.textSecondary,
-      incomingLink: c.accent,
-      incomingQuoteBar: c.accent,
+      incomingLink: chat.ink,
+      incomingQuoteBar: chat.ink,
       // Opaque, so a wallpaper does not show through and shift its colour.
-      outgoingBubble: ownBubble,
+      outgoingBubble: chat.own,
       outgoingText: c.textPrimary,
       outgoingMeta: c.textSecondary,
-      // The accent on the accent-tinted own bubble falls a little short.
-      outgoingLink: readableOn(c.accent, ownBubble, towards: c.textPrimary),
-      outgoingQuoteBar: c.accent,
-      quoteFill: c.background,
-      outgoingQuoteFill: c.surface,
+      outgoingLink: chat.ink,
+      outgoingQuoteBar: chat.ink,
+      quoteFill: lifted ? chat.inset : chat.canvas,
+      outgoingQuoteFill: chat.canvas,
       separatorText: c.textSecondary,
+      nameColors: [_nameOn(c, backdrop)],
+      nameMeta: metaOn(c, backdrop),
+      nameShadow: shadowOn(c, backdrop),
     );
   }
+
+  /// A time straight on the [backdrop].
+  static Color metaOn(AppColors c, ChatBackdrop backdrop) => switch (backdrop) {
+    ChatBackdrop.plain => c.textTertiary,
+    ChatBackdrop.light => c.onColorInk,
+    ChatBackdrop.dark => c.onScrim.withValues(alpha: 0.72),
+    ChatBackdrop.photo => c.onScrim,
+  };
+
+  /// What sets such text off from a photo; null where it needs nothing.
+  static Color? shadowOn(AppColors c, ChatBackdrop backdrop) =>
+      backdrop == ChatBackdrop.photo ? c.scrim.withValues(alpha: 0.6) : null;
+
+  /// A sender's name straight on the [backdrop].
+  static Color _nameOn(AppColors c, ChatBackdrop backdrop) =>
+      switch (backdrop) {
+        ChatBackdrop.plain => c.textPrimary,
+        ChatBackdrop.light => c.onColorInk,
+        ChatBackdrop.dark || ChatBackdrop.photo => c.onScrim,
+      };
 
   /// This palette with own bubbles in the app's accent [c] instead of the
   /// style's own colour: an accent tint over the incoming bubble with normal
@@ -98,6 +122,8 @@ class ChatStylePalette {
       separatorFill: separatorFill,
       separatorText: separatorText,
       nameColors: nameColors,
+      nameMeta: nameMeta,
+      nameShadow: nameShadow,
       quoteFill: quoteFill,
       // outgoingQuoteFill is left out: it suits the style's own bubble, not
       // the accent one.
@@ -106,9 +132,13 @@ class ChatStylePalette {
     );
   }
 
-  /// This palette over another chat background: every style shows on the
-  /// one background the user picked (see the chat wallpaper setting).
-  ChatStylePalette withBackground(Color background) => ChatStylePalette(
+  /// This palette on the one [background] the user picked for every style;
+  /// [nameMeta] and [nameShadow] are for times set straight on it.
+  ChatStylePalette withBackground(
+    Color background, {
+    Color? nameMeta,
+    Color? nameShadow,
+  }) => ChatStylePalette(
     background: background,
     incomingBubble: incomingBubble,
     incomingText: incomingText,
@@ -125,6 +155,8 @@ class ChatStylePalette {
     outgoingBorder: outgoingBorder,
     separatorFill: separatorFill,
     nameColors: nameColors,
+    nameMeta: nameMeta ?? this.nameMeta,
+    nameShadow: nameShadow ?? this.nameShadow,
     outgoingTicks: outgoingTicks,
     quoteFill: quoteFill,
     outgoingQuoteFill: outgoingQuoteFill,
@@ -158,6 +190,12 @@ class ChatStylePalette {
 
   /// Per-sender name colours (Telegram); null = [incomingMeta].
   final List<Color>? nameColors;
+
+  /// The time beside a name that stands on the backdrop rather than in a
+  /// bubble; null = [incomingMeta]. [nameShadow] sets both off from a photo,
+  /// whose colours under them are unknown.
+  final Color? nameMeta;
+  final Color? nameShadow;
 
   /// Sent ticks on outgoing bubbles (Telegram); null = none.
   final Color? outgoingTicks;

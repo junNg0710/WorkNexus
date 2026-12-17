@@ -12,12 +12,15 @@ import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/chat_user.dart';
 import '../../domain/usecases/build_reply_thread.dart';
 import '../providers/chat_providers.dart';
+import 'chat_column.dart';
 import 'chat_labels.dart';
 import 'chat_notice.dart';
 import 'chat_panels.dart';
 import 'chat_separator.dart';
 import 'chat_style.dart';
+import 'chat_unread_divider.dart';
 import 'message_bubble.dart';
+import 'message_previews.dart';
 
 /// A centered time marker in the list.
 final class ChatTimeMarker {
@@ -28,12 +31,18 @@ final class ChatTimeMarker {
 /// The rows of a reversed message list, newest first: messages, a day
 /// divider after the oldest message of each day (so it sits above it on
 /// screen) and, for styles without per-message times, a time marker after a
-/// pause of [markerGap] (WeChat ~5 min).
-List<Object> chatListItems(List<ChatMessage> messages, Duration? markerGap) {
+/// pause of [markerGap] (WeChat ~5 min); over the message [firstUnread] (a
+/// gid) goes a "new messages" marker.
+List<Object> chatListItems(
+  List<ChatMessage> messages,
+  Duration? markerGap, {
+  String? firstUnread,
+}) {
   final items = <Object>[];
   for (var index = messages.length - 1; index >= 0; index--) {
     final message = messages[index];
     items.add(message);
+    if (message.gid == firstUnread) items.add(const ChatUnreadMarker());
     final previous = index > 0 ? messages[index - 1] : null;
     if (previous == null ||
         !DateUtils.isSameDay(previous.sentAt, message.sentAt)) {
@@ -45,16 +54,6 @@ List<Object> chatListItems(List<ChatMessage> messages, Duration? markerGap) {
   }
   return items;
 }
-
-/// Consecutive messages from one sender within a few minutes form a run:
-/// one name, one avatar, one timestamp, tighter spacing. A server notice
-/// stands apart, so the sender's next message still shows who sent it.
-bool chatSameRun(Object? other, ChatMessage message) =>
-    other is ChatMessage &&
-    !other.isNotice &&
-    !message.isNotice &&
-    other.senderId == message.senderId &&
-    other.sentAt.difference(message.sentAt).abs() <= const Duration(minutes: 5);
 
 /// One row of the list built by [chatListItems]: a day divider, a time
 /// marker or a message. Takes only what the row shows — not the whole list —
@@ -79,7 +78,7 @@ class MessageListItem extends ConsumerWidget {
   final Map<int, ChatUser> users;
   final bool showSenders;
 
-  /// Whether the message starts / ends a run (see [chatSameRun]).
+  /// Whether the message starts / ends a run (see `FindRunStarts`).
   final bool firstOfRun;
   final bool lastOfRun;
 
@@ -93,10 +92,11 @@ class MessageListItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final item = this.item;
-    final side = EdgeInsets.symmetric(horizontal: context.spacing.xl5);
+    if (item is ChatUnreadMarker) {
+      return const ChatColumn(child: ChatUnreadDivider());
+    }
     if (item is DateTime || item is ChatTimeMarker) {
-      return Padding(
-        padding: side,
+      return ChatColumn(
         child: ChatSeparator(
           style: style,
           label: item is DateTime
@@ -112,8 +112,7 @@ class MessageListItem extends ConsumerWidget {
         serverId: message.serverId,
         gapAbove: style.groupGap,
         gapBelow: style.groupGap,
-        child: Padding(
-          padding: side,
+        child: ChatColumn(
           child: ChatNotice(style: style, message: message),
         ),
       );
@@ -128,24 +127,29 @@ class MessageListItem extends ConsumerWidget {
       showSender: showSenders,
       thread: summary,
       onOpenThread: (id) => openReplyThread(ref, t, id),
-      onReply: (m) =>
-          ref
-                  .read(
-                    chatReplyDraftProvider((chat: t, inThread: false)).notifier,
-                  )
-                  .state =
-              m,
+      onReply: (m) => ref.read(chatReplyDraftProvider(t).notifier).state = m,
     );
-    return _Highlight(
-      thread: t,
-      serverId: message.serverId,
-      // The bubble's own space above it, and the next one's below it.
-      gapAbove: firstOfRun ? style.groupGap : style.runGap,
-      gapBelow: lastOfRun ? style.groupGap : style.runGap,
-      child: AppEntrance(
-        animate: arriving,
-        grow: true,
-        child: Padding(padding: side, child: bubble),
+    final apart = lastOfRun
+        ? 0.0
+        : spaceAfterPreviews(
+            context,
+            message,
+            gap: style.runGap,
+            most: style.groupGap,
+          );
+    return Padding(
+      padding: EdgeInsets.only(bottom: apart),
+      child: _Highlight(
+        thread: t,
+        serverId: message.serverId,
+        // The bubble's own space above it, and the next one's below it.
+        gapAbove: firstOfRun ? style.groupGap : style.runGap,
+        gapBelow: lastOfRun ? style.groupGap : style.runGap + apart,
+        child: AppEntrance(
+          animate: arriving,
+          grow: true,
+          child: ChatColumn(child: bubble),
+        ),
       ),
     );
   }

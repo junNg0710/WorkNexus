@@ -75,7 +75,7 @@ void main() {
     expect(await rename('a', chats, from: 'None', to: 'X'), isA<Err<void>>());
   });
 
-  test('the list filter combines tab, unread and picked tags', () {
+  test('the list filter combines the tab and picked tags', () {
     final work = _chat('1', category: 'Work', unread: 2);
     final quiet = _chat('2', category: 'Work');
     final home = _chat('3', category: 'Home', unread: 1);
@@ -85,13 +85,21 @@ void main() {
         if (f.matches(c)) c.gid,
     ];
     expect(shown(const ChatListFilter()), ['1', '2', '3']);
-    expect(shown(const ChatListFilter(unreadOnly: true)), ['1', '3']);
+    expect(shown(const ChatListFilter(tab: ChatListTab.unread)), ['1', '3']);
     expect(shown(const ChatListFilter(categories: {'Work'})), ['1', '2']);
     expect(
-      shown(const ChatListFilter(unreadOnly: true, categories: {'Work'})),
+      shown(
+        const ChatListFilter(tab: ChatListTab.unread, categories: {'Work'}),
+      ),
       ['1'],
     );
     expect(shown(const ChatListFilter(tab: ChatListTab.direct)), isEmpty);
+    // Reading the open chat does not take it off the unread tab.
+    expect(shown(const ChatListFilter(tab: ChatListTab.unread, openGid: '2')), [
+      '1',
+      '2',
+      '3',
+    ]);
     expect(const ChatListFilter().isNarrowed, isFalse);
   });
 }

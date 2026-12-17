@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/app_context_menu.dart';
-import 'message_hover_actions.dart';
+import 'message_hover_bar.dart';
 
 /// Opens the action menu of a message at [at] (global) and runs the picked
 /// action once the menu is gone. Used for right-click and the hover "…".

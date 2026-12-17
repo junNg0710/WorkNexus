@@ -128,8 +128,17 @@ String chatListTime(BuildContext context, DateTime? t, {DateTime? now}) {
       : DateFormat('dd/MM/yy').format(t);
 }
 
+/// The day and time of a message shown apart from the chat: "Today at 09:56".
+String chatWhen(BuildContext context, DateTime t) => AppL10n.of(
+  context,
+).chatDateAtTime(chatDayLabel(context, t), DateFormat('HH:mm').format(t));
+
 /// The host of a URL, for link cards.
 String chatLinkHost(String url) => Uri.tryParse(url)?.host ?? url;
+
+/// The site of a URL as one calls it: its host without "www".
+String chatLinkSite(String url) =>
+    chatLinkHost(url).replaceFirst(RegExp(r'^(www|m)\.'), '');
 
 /// Upper-case file extension for the file tile badge (max 4 chars).
 String chatFileBadge(String name) {
@@ -147,42 +156,40 @@ typedef ChatAvatarStyle = ({
   String? label,
   Color? background,
   IconData? icon,
+
+  /// Groups are drawn on a softer square, so they never read as a person.
+  ChatAvatarShape shape,
 });
 
 ChatAvatarStyle chatAvatarStyle(
   ChatConversation chat,
   Map<int, ChatUser> users,
 ) {
-  if (chat.isMyCloud) {
-    return (
-      imageUrl: null,
-      label: null,
-      background: null,
-      icon: LucideIcons.cloud300,
-    );
-  }
+  ChatAvatarStyle style({
+    String? imageUrl,
+    String? label,
+    Color? background,
+    IconData? icon,
+  }) => (
+    imageUrl: imageUrl,
+    label: label,
+    background: background,
+    icon: icon,
+    shape: chat.type == ChatType.group
+        ? ChatAvatarShape.group
+        : ChatAvatarShape.circle,
+  );
+  if (chat.isMyCloud) return style(icon: LucideIcons.cloud300);
   if (chat.type == ChatType.one2one) {
-    return (
-      imageUrl: chatAvatarUrl(users, chat.peerUserId),
-      label: null,
-      background: null,
-      icon: null,
-    );
+    return style(imageUrl: chatAvatarUrl(users, chat.peerUserId));
   }
   return switch (ChatGroupAvatar.fromJson(chat.avatarJson)) {
-    ChatImageAvatar(:final url) => (
-      imageUrl: url,
-      label: null,
-      background: null,
-      icon: null,
-    ),
-    ChatTextAvatar(:final text, :final color) => (
-      imageUrl: null,
+    ChatImageAvatar(:final url) => style(imageUrl: url),
+    ChatTextAvatar(:final text, :final color) => style(
       label: text,
       background: chatHexColor(color),
-      icon: null,
     ),
-    null => (imageUrl: null, label: null, background: null, icon: null),
+    null => style(),
   };
 }
 
@@ -268,16 +275,4 @@ String chatPresenceLabel(BuildContext context, ChatPresence presence) {
     ChatPresence.meeting => l.chatInMeeting,
     ChatPresence.offline => l.chatOffline,
   };
-}
-
-/// How long ago [t] was, compactly: "just now", "5m ago", "2h ago", "3d
-/// ago", then the date.
-String chatAgo(BuildContext context, DateTime t, {DateTime? now}) {
-  final l = AppL10n.of(context);
-  final diff = (now ?? DateTime.now()).difference(t);
-  if (diff.inMinutes < 1) return l.justNow;
-  if (diff.inHours < 1) return l.minutesAgo(diff.inMinutes);
-  if (diff.inDays < 1) return l.hoursAgo(diff.inHours);
-  if (diff.inDays < 30) return l.daysAgo(diff.inDays);
-  return DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(t);
 }

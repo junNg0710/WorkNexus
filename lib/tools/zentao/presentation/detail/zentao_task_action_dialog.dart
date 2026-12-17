@@ -24,16 +24,20 @@ import 'zentao_action_looks.dart';
 
 /// Runs a status action on a ZenTao task, asking what ZenTao's own form for it
 /// does: the hours worked and left, who it goes to next, when work really
-/// began and ended, files and a note.
+/// began and ended, files and a note. Pops whether it was done.
 class ZenTaoTaskActionDialog extends ConsumerStatefulWidget {
   const ZenTaoTaskActionDialog({
     super.key,
     required this.ticket,
     required this.action,
+    this.extra,
   });
 
   final Ticket ticket;
   final ZenTaoTaskAction action;
+
+  /// Shown under the form (see `ToolTicketAction.run`).
+  final Widget? extra;
 
   @override
   ConsumerState<ZenTaoTaskActionDialog> createState() =>
@@ -106,7 +110,7 @@ class _ZenTaoTaskActionDialogState
       zenTaoActionOutcome(l, res, label, ticket.externalKey),
       isError: !res.isOk,
     );
-    navigator.pop();
+    navigator.pop(res.isOk);
   }
 
   @override
@@ -130,6 +134,7 @@ class _ZenTaoTaskActionDialogState
       busy: _busy,
       canSubmit: problem == null,
       onSubmit: () => _submit(look.label),
+      extra: widget.extra,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

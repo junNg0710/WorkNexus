@@ -10,6 +10,7 @@ import '../theme/app_radii.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'app_icon_button.dart';
+import 'text_marks.dart';
 
 /// Selectable monospace code on a subtle boxed surface: Markdown code
 /// fences and chat code messages.
@@ -22,11 +23,19 @@ class CodeBlock extends StatefulWidget {
     super.key,
     required this.fontSize,
     this.collapsedLines,
+    this.radius,
+    this.marks,
   });
 
   final String code;
   final double fontSize;
   final int? collapsedLines;
+
+  /// Its corners; null for those of the app's setting.
+  final double? radius;
+
+  /// Words to mark in the code.
+  final TextMarks? marks;
 
   @override
   State<CodeBlock> createState() => _CodeBlockState();
@@ -49,7 +58,7 @@ class _CodeBlockState extends State<CodeBlock> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: c.surfaceSubtle,
-        borderRadius: BorderRadius.circular(context.radii.sm),
+        borderRadius: BorderRadius.circular(widget.radius ?? context.radii.sm),
         border: Border.all(color: c.border),
       ),
       // Lines are counted as shown, wrapped to the block's width: one long
@@ -73,7 +82,12 @@ class _CodeBlockState extends State<CodeBlock> {
           final shown = collapsed && lines.length > limit
               ? lines.take(limit).join('\n')
               : widget.code;
-          Widget text = SelectableText(shown, style: style);
+          Widget text = switch (widget.marks) {
+            null => SelectableText(shown, style: style),
+            final marks => SelectableText.rich(
+              TextSpan(style: style, children: marks.cut(shown)),
+            ),
+          };
           if (collapsed) {
             text = SizedBox(
               height: rows.height * limit,

@@ -5,17 +5,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/platform/open_external.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../../domain/value_objects/sticker_file_name.dart';
 import '../providers/chat_providers.dart';
 import 'attachment_download.dart';
 import 'chat_image_context_menu.dart';
+import 'chat_image_load.dart';
 import 'chat_image_stage.dart';
 import 'chat_image_viewer_bar.dart';
+import 'chat_image_zoom.dart';
+import 'chat_media_source.dart';
 import 'chat_media_strip.dart';
+import 'chat_media_switch.dart';
 import 'chat_media_viewer_frame.dart';
 import 'chat_snack.dart';
-import 'chat_video_dialog.dart';
 import 'save_sticker_action.dart';
 
 /// Zoom steps of the viewer's buttons and keys.
@@ -23,7 +27,7 @@ const double _kMinScale = 0.25;
 const double _kMaxScale = 8;
 const double _kZoomStep = 1.25;
 
-/// The image viewer, centred over the chat: zoom (wheel, pinch, buttons, double-click),
+/// The image viewer, over the whole window: zoom (wheel, pinch, buttons, double-click),
 /// pan, rotate, previous/next through the chat's images, copy, save and
 /// open in the default app. Keys: ←/→, +/−, 0 (fit), R (rotate), Esc.
 class ChatImageViewer extends ConsumerStatefulWidget {
@@ -98,27 +102,28 @@ class _ChatImageViewerState extends ConsumerState<ChatImageViewer> {
   /// this viewer's place.
   void _pick(MessageContent media) {
     if (media case final ImageContent image) return _show(image);
-    if (media is! FileContent) return;
-    final navigator = Navigator.of(context)..pop();
-    ChatVideoDialog.show(
-      navigator.context,
+    switchChatViewer(
+      context,
       accountId: widget.accountId,
-      video: media,
+      media: media,
       chatGid: widget.chatGid,
     );
   }
 
   void _zoom(double factor) {
-    final current = _transform.value.getMaxScaleOnAxis();
-    final target = (current * factor).clamp(_kMinScale, _kMaxScale);
-    final center = Offset(_viewport.width / 2, _viewport.height / 2);
-    // Zoom around the screen centre: move it to the origin, scale, move back.
-    final focal = _transform.toScene(center);
-    _transform.value = _transform.value.clone()
-      ..translateByDouble(focal.dx, focal.dy, 0, 1)
-      ..scaleByDouble(target / current, target / current, 1, 1)
-      ..translateByDouble(-focal.dx, -focal.dy, 0, 1);
+    final scale = _transform.value.getMaxScaleOnAxis();
+    _transform.zoomAbout(
+      _viewport.center(Offset.zero),
+      factor: (scale * factor).clamp(_kMinScale, _kMaxScale) / scale,
+    );
   }
+
+  /// The original's pixel size, when the message says it.
+  Size? get _originalSize => switch (_image) {
+    ImageContent(:final width?, :final height?) when width > 0 && height > 0 =>
+      Size(width.toDouble(), height.toDouble()),
+    _ => null,
+  };
 
   void _fit() => _transform.value = Matrix4.identity();
 
@@ -167,41 +172,11 @@ class _ChatImageViewerState extends ConsumerState<ChatImageViewer> {
 
   @override
   Widget build(BuildContext context) {
-    final key = (
+    final load = watchChatImage(
+      ref,
       accountId: widget.accountId,
-      content: _image as MessageContent,
-      thumbnail: false,
+      image: _image,
     );
-    final full = ref.watch(chatAttachmentProvider(key)).value;
-    final preview = ref
-        .watch(
-          chatAttachmentProvider((
-            accountId: widget.accountId,
-            content: _image,
-            thumbnail: true,
-          )),
-        )
-        .value;
-    final bytes = switch (full) {
-      Ok(:final value) => value,
-      _ => switch (preview) {
-        Ok(:final value) => value,
-        _ => null,
-      },
-    };
-    final loading = full == null;
-    final progress = loading
-        ? ref
-              .watch(
-                chatDownloadProgressProvider((
-                  accountId: widget.accountId,
-                  content: _image,
-                )),
-              )
-              .value
-        : null;
-    final (width, height) = (_image.width, _image.height);
-    final failed = full is Err;
     final chatGid = widget.chatGid;
     final thread = chatGid == null
         ? null
@@ -234,13 +209,23 @@ class _ChatImageViewerState extends ConsumerState<ChatImageViewer> {
             children: [
               ChatImageViewerBar(
                 image: _image,
-                position: '${index + 1} / ${_images.length}',
+                source: watchChatMediaSource(
+                  context,
+                  ref,
+                  thread: thread,
+                  item: _image,
+                ),
+                position: _images.length > 1
+                    ? AppL10n.of(
+                        context,
+                      ).chatMediaPosition(index + 1, _images.length)
+                    : null,
                 transform: _transform,
                 onZoomIn: () => _zoom(_kZoomStep),
                 onZoomOut: () => _zoom(1 / _kZoomStep),
                 onFit: _fit,
                 onRotate: _rotate,
-                onCopy: full is Ok ? _copy : null,
+                onCopy: load.complete ? _copy : null,
                 onSave: _save,
                 onSaveSticker: _stickers.contains(_image)
                     ? null
@@ -254,22 +239,16 @@ class _ChatImageViewerState extends ConsumerState<ChatImageViewer> {
                     _viewport = constraints.biggest;
                     return ChatImageStage(
                       transform: _transform,
-                      bytes: bytes,
-                      originalSize:
-                          width != null &&
-                              height != null &&
-                              width > 0 &&
-                              height > 0
-                          ? Size(width.toDouble(), height.toDouble())
-                          : null,
+                      bytes: load.bytes,
+                      originalSize: _originalSize,
                       turns: _turns,
                       minScale: _kMinScale,
                       maxScale: _kMaxScale,
                       roomForArrows: _images.length > 1,
-                      loading: loading,
-                      progress: progress,
+                      loading: load.loading,
+                      progress: load.progress,
                       totalBytes: _image.size,
-                      failed: failed,
+                      failed: load.failed,
                       onDoubleTap: () =>
                           _transform.value.getMaxScaleOnAxis() > 1.01
                           ? _fit()
@@ -279,7 +258,7 @@ class _ChatImageViewerState extends ConsumerState<ChatImageViewer> {
                       onContextMenu: (at) => showChatImageContextMenu(
                         context,
                         at: at,
-                        onCopy: full is Ok ? _copy : null,
+                        onCopy: load.complete ? _copy : null,
                         onSave: _save,
                         onOpenExternally: _openExternally,
                       ),

@@ -5,35 +5,45 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_icon_button.dart';
+import '../../../../core/widgets/app_state_view.dart';
 import '../../../../core/widgets/inline_status.dart';
 import '../../../../core/widgets/privacy_mask.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/chat_user.dart';
 import '../../domain/usecases/build_reply_thread.dart';
+import '../../domain/usecases/find_run_starts.dart';
+import '../../domain/value_objects/chat_privacy_part.dart';
 import '../providers/chat_providers.dart';
-import 'chat_message_card.dart';
 import 'chat_panels.dart';
+import 'chat_privacy_mask.dart';
 import 'chat_side_panel_frame.dart';
-import 'message_body.dart';
-import 'message_bubble.dart';
 import 'message_text_selection.dart';
+import 'reply_thread_message.dart';
+import 'reply_thread_root.dart';
 
-/// Width of the thread panel beside the chat.
-const double _kThreadPanelWidth = 380;
-
-/// A reply thread beside the chat: the root message, every reply to it (and
-/// to its replies), and a composer that replies to the root.
+/// A reply thread in the side panel's place: the message it starts from, then
+/// every reply to it (and to its replies), each on its sender's side as in
+/// the chat. Read only: a reply is written in the chat itself, which the
+/// header's button starts.
 class ReplyThreadPanel extends ConsumerWidget {
-  const ReplyThreadPanel({super.key, required this.chat, required this.rootId});
+  const ReplyThreadPanel({
+    super.key,
+    required this.chat,
+    required this.rootId,
+    required this.chatName,
+  });
 
   final ChatThreadKey chat;
   final int rootId;
 
+  /// The chat's title; empty until it is known.
+  final String chatName;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
     final l = AppL10n.of(context);
     final users =
         ref.watch(chatUsersProvider(chat.accountId)).asData?.value ??
@@ -42,118 +52,119 @@ class ReplyThreadPanel extends ConsumerWidget {
       chatMessageByIdProvider((chat: chat, serverId: rootId)),
     );
     final root = rootAsync.value;
-    final allReplies =
-        ref.watch(chatRepliesProvider(chat)).asData?.value ??
-        const <ChatMessage>[];
     final replies = const BuildReplyThread()(
       rootId,
-      allReplies,
+      ref.watch(chatRepliesProvider(chat)).asData?.value ??
+          const <ChatMessage>[],
       reactions: ref.watch(chatReactionsOnProvider),
     ).replies;
-    void close() {
-      ref.read(openReplyThreadProvider(chat).notifier).state = null;
-      ref
-              .read(
-                chatReplyDraftProvider((chat: chat, inThread: true)).notifier,
-              )
-              .state =
-          null;
-    }
-
-    // The panel has no composer: a reply is written in the chat's own.
-    void reply(ChatMessage message) =>
-        ref
-                .read(
-                  chatReplyDraftProvider((
-                    chat: chat,
-                    inThread: false,
-                  )).notifier,
-                )
-                .state =
-            message;
+    final runStarts = const FindRunStarts()(replies, fromFirst: false);
+    final side = chatPanelPadding(context);
+    final reply = root == null || root.deleted
+        ? null
+        : () => replyFromPanel(context, ref, root);
 
     return ChatSidePanelFrame(
-      width: _kThreadPanelWidth,
       title: l.chatThread,
-      closeTooltip: l.chatCloseThread,
-      onClose: close,
-      child: Column(
-        children: [
-          Expanded(
-            // Pointing anywhere on the thread shows all of it.
-            child: PrivacyRevealRegion(
-              // Message text selectable as in the chat (see
-              // `MessageSelectionScope`); a right-click opens its menu.
-              child: SelectionArea(
-                contextMenuBuilder: noMessageSelectionMenu,
-                child: CustomScrollView(
+      subtitle: ChatPrivacyText(
+        chatName,
+        part: ChatPrivacyPart.identity,
+        style: context.typography.bodySm.copyWith(
+          color: context.colors.textSecondary,
+        ),
+      ),
+      backTooltip: l.chatThreadBack,
+      // Back to whatever tab the panel was on (or none, over the messages).
+      onBack: () =>
+          ref.read(openReplyThreadProvider(chat).notifier).state = null,
+      action: reply == null
+          ? null
+          : AppIconButton(
+              icon: LucideIcons.reply300,
+              tooltip: l.chatReplyInChat,
+              onPressed: reply,
+            ),
+      // Pointing anywhere on the thread shows all of it.
+      child: PrivacyRevealRegion(
+        // Message text selectable as in the chat (see
+        // `MessageSelectionScope`); a right-click opens its menu.
+        child: SelectionArea(
+          contextMenuBuilder: noMessageSelectionMenu,
+          child: CustomScrollView(
+            slivers: [
+              MessageSelectionScope(
+                child: SliverMainAxisGroup(
                   slivers: [
-                    MessageSelectionScope(
-                      child: SliverPadding(
-                        padding: EdgeInsets.all(context.spacing.xl3),
+                    SliverToBoxAdapter(
+                      child: root != null
+                          ? ReplyThreadRoot(
+                              chat: chat,
+                              message: root,
+                              users: users,
+                              rootId: rootId,
+                            )
+                          : Padding(
+                              padding: side,
+                              child: rootAsync.isLoading
+                                  ? const AppInlineSpinner()
+                                  : AppInlineNote(
+                                      text: rootAsync.hasError
+                                          ? l.stateLoadFailedTitle
+                                          : l.chatReplyMissing,
+                                      isError: rootAsync.hasError,
+                                    ),
+                            ),
+                    ),
+                    if (replies.isNotEmpty)
+                      SliverPadding(
+                        padding: side.copyWith(top: context.spacing.xl2),
                         sliver: SliverList.list(
                           children: [
-                            if (root == null && rootAsync.isLoading)
-                              const AppInlineSpinner()
-                            else if (root == null && rootAsync.hasError)
-                              AppInlineNote(
-                                text: l.stateLoadFailedTitle,
-                                isError: true,
-                              )
-                            else if (root == null)
-                              AppInlineNote(text: l.chatReplyMissing)
-                            else
-                              ChatMessageCard(
-                                message: root,
+                            Text(
+                              l.chatReplies(replies.length),
+                              style: context.typography.bodySm.copyWith(
+                                color: context.colors.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            for (final (i, reply) in replies.indexed)
+                              ReplyThreadMessage(
+                                key: ValueKey(reply.gid),
+                                chat: chat,
+                                message: reply,
                                 users: users,
-                                label: l.chatThread,
-                                labelIcon: LucideIcons.messagesSquare300,
-                                body: MessageBody(
-                                  accountId: chat.accountId,
-                                  message: root,
-                                ),
-                                onViewOriginal: () =>
-                                    jumpToChatMessage(ref, chat, rootId),
-                                trailing: AppIconButton(
-                                  icon: LucideIcons.reply300,
-                                  tooltip: l.chatReply,
-                                  size: AppIconButtonSize.small,
-                                  onPressed: () => reply(root),
-                                ),
+                                rootId: rootId,
+                                firstOfRun: runStarts.contains(reply.gid),
+                                lastOfRun:
+                                    i == replies.length - 1 ||
+                                    runStarts.contains(replies[i + 1].gid),
                               ),
-                            if (replies.isNotEmpty) ...[
-                              Padding(
-                                padding: EdgeInsets.symmetric(
-                                  vertical: context.spacing.lg,
-                                ),
-                                child: Text(
-                                  l.chatReplies(replies.length),
-                                  style: context.typography.captionStrong
-                                      .copyWith(color: c.textSecondary),
-                                ),
-                              ),
-                              // Replies to replies keep their quote so the chain is clear.
-                              for (final r in replies)
-                                MessageBubble(
-                                  key: ValueKey(r.gid),
-                                  chat: chat,
-                                  message: r,
-                                  users: users,
-                                  showQuote: r.replyToId != rootId,
-                                  onOpenThread: (_) {},
-                                  onReply: reply,
-                                ),
-                            ],
                           ],
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
-            ),
+              if (replies.isEmpty && reply != null)
+                SliverPadding(
+                  padding: EdgeInsets.all(context.spacing.xl5),
+                  sliver: SliverToBoxAdapter(
+                    child: AppStateView.empty(
+                      icon: LucideIcons.messagesSquare300,
+                      title: l.chatThreadNoReplies,
+                      message: l.chatThreadNoRepliesHint,
+                      action: AppButton.filled(
+                        size: AppButtonSize.small,
+                        icon: LucideIcons.reply300,
+                        onPressed: reply,
+                        child: Text(l.chatReplyInChat),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
