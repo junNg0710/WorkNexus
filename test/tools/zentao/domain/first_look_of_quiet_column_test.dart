@@ -40,9 +40,9 @@ void main() {
     ));
   });
 
-  test('empty while its view waits to be asked: folded for now', () {
+  test('empty while its view waits to be asked: open for now', () {
     expect(look(count: 0, view: const PagedViewState(), shown: const {}), (
-      folded: true,
+      folded: false,
       settled: false,
     ));
   });

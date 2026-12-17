@@ -59,11 +59,13 @@ class ZenTaoListView extends ConsumerWidget {
         if (x.shown) x.column,
     ];
     final folds = ref.watch(zentaoListFoldProvider(bugs));
-    // A quiet status starts folded: an empty one has no band at all, and
-    // one whose view waits (Closed) loads only once opened.
+    // A quiet status starts folded while it holds rows, as on the board;
+    // one with none yet starts open, which loads its view (Bugs' Closed).
     bool folded(ZenTaoListBand<Enum> band) =>
         group != ZenTaoListGroup.none &&
-        (folds[_bandKey(band)] ?? zenTaoQuietColumns.contains(band.column));
+        (folds[_bandKey(band)] ??
+            (zenTaoQuietColumns.contains(band.column) &&
+                band.tickets.isNotEmpty));
     final picking = ref.watch(
       zentaoSelectionProvider(bugs).select((ids) => ids.isNotEmpty),
     );

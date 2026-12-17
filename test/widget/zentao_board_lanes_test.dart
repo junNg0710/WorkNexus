@@ -131,11 +131,22 @@ void main() {
     expect(find.text('folded'), findsOneWidget);
   });
 
-  testWidgets('a rare column whose view waits to be asked stays folded', (
-    tester,
-  ) async {
+  testWidgets('an empty rare column whose view waits to be asked starts '
+      'open, so opening it loads it', (tester) async {
     await tester.pumpWidget(
       _harness([_lane('quiet', folded: true, loaded: false)]),
+    );
+    await tester.pump();
+    expect(find.text('open'), findsOneWidget);
+
+    // Its first page brings tickets: now it folds, as one holding them does.
+    await tester.pumpWidget(
+      _harness(
+        [
+          _lane('quiet', folded: true, count: 2, ids: {'t1'}),
+        ],
+        shown: {'t1'},
+      ),
     );
     await tester.pump();
     expect(find.text('folded'), findsOneWidget);

@@ -12,6 +12,7 @@ import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 import 'package:work_nexus/tools/zentao/domain/usecases/build_zentao_list_bands.dart';
 import 'package:work_nexus/tools/zentao/domain/value_objects/zentao_list_group.dart';
+import 'package:work_nexus/tools/zentao/presentation/list/zentao_list_band_end.dart';
 import 'package:work_nexus/tools/zentao/presentation/list/zentao_list_band_header.dart';
 import 'package:work_nexus/tools/zentao/presentation/list/zentao_list_header.dart';
 import 'package:work_nexus/tools/zentao/presentation/list/zentao_list_row.dart';
@@ -34,13 +35,17 @@ Ticket _task(String key, {String status = 'wait'}) => Ticket(
   providerEntity: const TicketProviderEntity.zentaoTask(),
 );
 
-ZenTaoListBand<Enum> _band(ZenTaoTaskColumn column, List<Ticket> tickets) =>
-    ZenTaoListBand(
-      group: ZenTaoListGroup.status,
-      column: column,
-      tickets: tickets,
-      hoursLeft: 0,
-    );
+ZenTaoListBand<Enum> _band(
+  ZenTaoTaskColumn column,
+  List<Ticket> tickets, {
+  bool more = false,
+}) => ZenTaoListBand(
+  group: ZenTaoListGroup.status,
+  column: column,
+  tickets: tickets,
+  more: more,
+  hoursLeft: 0,
+);
 
 /// The List: its column heads stay put, each band's heading stays at the
 /// top while that band's rows scroll under it, and a band folds.
@@ -57,13 +62,13 @@ void main() {
     tickets: [...waiting, ...doing, ...closed],
   );
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {ZenTaoList<Enum>? list}) async {
     tester.view.physicalSize = const Size(1200, 600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [zentaoListProvider(false).overrideWithValue(model)],
+        overrides: [zentaoListProvider(false).overrideWithValue(list ?? model)],
         child: MaterialApp(
           locale: const Locale('en'),
           theme: buildAppTheme(
@@ -127,5 +132,24 @@ void main() {
       find.byType(ZenTaoListRow, skipOffstage: false),
       findsNWidgets(doing.length + 1),
     );
+  });
+
+  testWidgets('a quiet band with no rows yet starts open, which loads it', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      list: ZenTaoList<Enum>(
+        bands: [
+          _band(ZenTaoTaskColumn.notStarted, waiting),
+          _band(ZenTaoTaskColumn.closed, const [], more: true),
+        ],
+        tickets: waiting,
+      ),
+    );
+    await tester.tap(band('Not started'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ZenTaoListBandEnd, skipOffstage: false), findsOneWidget);
   });
 }
