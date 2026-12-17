@@ -101,7 +101,8 @@ class CommentsSection extends ConsumerWidget {
           ),
         ),
         SizedBox(height: context.spacing.md),
-        CommentComposer(ticket: ticket),
+        // Never a draft carried over to the next ticket the panel shows.
+        CommentComposer(key: ValueKey(ticket.id), ticket: ticket),
       ],
     );
   }

@@ -136,7 +136,9 @@ class _RichTextEditorState extends State<RichTextEditor> {
     final l = AppL10n.of(context);
     final quill = widget.controller.quill;
     return FileDropTarget(
-      enabled: widget.onUploadImage != null || widget.onDropFiles != null,
+      enabled:
+          !quill.readOnly &&
+          (widget.onUploadImage != null || widget.onDropFiles != null),
       hint: l.dropFilesToInsert,
       onDrop: _drop,
       child: Container(

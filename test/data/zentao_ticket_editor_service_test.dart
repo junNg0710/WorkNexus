@@ -5,15 +5,23 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:work_nexus/core/domain/adapters/zentao_ticket_service.dart';
+import 'package:work_nexus/core/domain/entities/ticket.dart';
 import 'package:work_nexus/core/domain/entities/zentao_ticket_form.dart';
+import 'package:work_nexus/core/domain/value_objects/comment_receipt.dart';
+import 'package:work_nexus/core/domain/value_objects/priority.dart';
+import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
+import 'package:work_nexus/core/domain/value_objects/unified_status.dart';
 import 'package:work_nexus/core/domain/value_objects/zentao_ticket_id.dart';
 import 'package:work_nexus/core/error/failure.dart';
 import 'package:work_nexus/core/error/result.dart';
 import 'package:work_nexus/shared/sync/data/sync_coordinator.dart';
 import 'package:work_nexus/tools/zentao/data/datasources/zentao_client.dart';
+import 'package:work_nexus/tools/zentao/data/repositories/zentao_adapter.dart';
 import 'package:work_nexus/tools/zentao/data/services/zentao_ticket_editor_service.dart';
 
 class _MockCoordinator extends Mock implements SyncCoordinator {}
+
+class _MockAdapter extends Mock implements ZenTaoAdapter {}
 
 class _MockTicketService extends Mock implements ZenTaoTicketService {}
 
@@ -145,5 +153,58 @@ void main() {
         accountId: any(named: 'accountId'),
       ),
     );
+  });
+
+  group('a comment with files', () {
+    const bug = Ticket(
+      id: 'zt:4302',
+      accountId: 'zt',
+      projectId: 'zt:P',
+      providerType: ProviderType.zentao,
+      externalKey: '4302',
+      externalType: 'Bug',
+      title: 'Crash',
+      body: '',
+      priority: Priority.medium,
+      status: UnifiedStatus.todo,
+      providerStatus: 'active',
+      sourceHash: 'h',
+    );
+    final clip = DraftFile(name: 'clip.mp4', bytes: Uint8List(1));
+
+    ZenTaoTicketEditorService editor() => ZenTaoTicketEditorService(
+      coordinator: coordinator,
+      ticketService: tickets,
+    );
+
+    test('is shown once posted, and stays posted when it cannot be', () async {
+      final adapter = _MockAdapter();
+      when(() => coordinator.adapterFor('zt')).thenAnswer((_) async => adapter);
+      when(
+        () => coordinator.syncTicketDetail(bug),
+      ).thenAnswer((_) async => const Err(NetworkFailure('offline')));
+      CommentReceipt receipt = (
+        outcome: CommentOutcome.posted,
+        leftOut: const [],
+      );
+      when(
+        () => adapter.postCommentWithFiles(bug, 'see', [clip]),
+      ).thenAnswer((_) async => Ok(receipt));
+
+      final posted = await editor().postCommentWithFiles(bug, 'see', [clip]);
+      expect(posted.valueOrNull?.outcome, CommentOutcome.posted);
+      verify(() => coordinator.syncTicketDetail(bug)).called(1);
+
+      receipt = (outcome: CommentOutcome.notPosted, leftOut: const []);
+      final not = await editor().postCommentWithFiles(bug, 'see', [clip]);
+      expect(not.valueOrNull?.outcome, CommentOutcome.notPosted);
+      verifyNever(() => coordinator.syncTicketDetail(bug));
+    });
+
+    test('needs the account signed in', () async {
+      when(() => coordinator.adapterFor('zt')).thenAnswer((_) async => null);
+      final res = await editor().postCommentWithFiles(bug, 'see', [clip]);
+      expect(res.failureOrNull, isA<AuthFailure>());
+    });
   });
 }

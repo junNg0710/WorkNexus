@@ -11,7 +11,7 @@ import 'editor_chip.dart';
 
 /// The files on the bug or task — those already there ([files], removable) and
 /// those to add when it is saved ([newFiles]).
-class AttachmentsInput extends StatelessWidget {
+class AttachmentsInput extends StatefulWidget {
   const AttachmentsInput({
     super.key,
     required this.files,
@@ -25,18 +25,29 @@ class AttachmentsInput extends StatelessWidget {
   final ValueChanged<List<TicketAttachment>> onFilesChanged;
   final ValueChanged<List<DraftFile>> onNewFilesChanged;
 
+  @override
+  State<AttachmentsInput> createState() => _AttachmentsInputState();
+}
+
+class _AttachmentsInputState extends State<AttachmentsInput> {
   Future<void> _add() async {
-    final picked = await openFiles();
-    if (picked.isEmpty) return;
-    onNewFilesChanged([
-      ...newFiles,
-      for (final f in picked)
+    final picked = [
+      for (final f in await openFiles())
         DraftFile(name: f.name, bytes: await f.readAsBytes()),
-    ]);
+    ];
+    if (picked.isEmpty || !mounted) return;
+    // Added to the files there are by now: a large one takes a while to read.
+    widget.onNewFilesChanged([...widget.newFiles, ...picked]);
   }
 
   @override
   Widget build(BuildContext context) {
+    final AttachmentsInput(
+      :files,
+      :newFiles,
+      :onFilesChanged,
+      :onNewFilesChanged,
+    ) = widget;
     final s = context.spacing;
     return Wrap(
       spacing: s.sm,

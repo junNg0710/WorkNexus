@@ -12,18 +12,36 @@ import '../datasources/zentao_form_parsing.dart';
 /// `{status: 'success', data: '<json>'}` — a refused action too, with its
 /// `{result: 'fail', message}` inside — so the unwrapped reply is checked.
 void ensureZenTaoActionOk(Response<dynamic> resp, String action) {
-  final code = resp.statusCode ?? 0;
   final reply = classicPayload(resp.data);
-  if (code < 400 && reply != null && !_refused(reply)) return;
+  if ((resp.statusCode ?? 0) < 400 && reply != null && !_refused(reply)) {
+    return;
+  }
+  throw _failed(resp, action, reply);
+}
+
+/// Throws when ZenTao says it refused [action]. A reply that says nothing of
+/// the kind passes, whatever it is: a comment is answered with a script.
+void ensureZenTaoNotRefused(Response<dynamic> resp, String action) {
+  final reply = classicPayload(resp.data);
+  if ((resp.statusCode ?? 0) >= 400 || (reply != null && _refused(reply))) {
+    throw _failed(resp, action, reply);
+  }
+}
+
+DioException _failed(
+  Response<dynamic> resp,
+  String action,
+  Map<String, dynamic>? reply,
+) {
   final detail = reply == null
       ? 'ZenTao did not process the action '
             '(auth/permission, CSRF, or the action does not exist)'
       : _flatten(reply['message'] ?? reply['error']).join(' ');
-  throw DioException(
+  return DioException(
     requestOptions: resp.requestOptions,
     response: resp,
     message:
-        'ZenTao $action failed (HTTP $code)'
+        'ZenTao $action failed (HTTP ${resp.statusCode ?? 0})'
         '${detail.isEmpty ? '' : ': $detail'}',
   );
 }

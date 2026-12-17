@@ -2,15 +2,19 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../../../../core/debug/app_talker.dart';
 import '../../../../core/domain/adapters/zentao_ticket_editor.dart';
 import '../../../../core/domain/adapters/zentao_ticket_service.dart';
+import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/entities/zentao_ticket_form.dart';
+import '../../../../core/domain/value_objects/comment_receipt.dart';
 import '../../../../core/domain/value_objects/zentao_ticket_id.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
 import '../../../../shared/sync/data/sync_coordinator.dart';
 import '../datasources/zentao_client.dart';
 import '../models/zentao_ticket_forms.dart';
+import '../repositories/zentao_adapter.dart';
 
 /// [ZenTaoTicketEditor] over each account's pooled ZenTao client; a saved bug
 /// or task is fetched back and stored, so the board and detail show it.
@@ -178,6 +182,28 @@ class ZenTaoTicketEditorService implements ZenTaoTicketEditor {
       Ok(:final value) => _store(accountId, 'task', value),
       Err(:final failure) => Err(failure),
     };
+  }
+
+  @override
+  Future<Result<CommentReceipt>> postCommentWithFiles(
+    Ticket ticket,
+    String body,
+    List<DraftFile> files,
+  ) async {
+    final adapter = await _coordinator.adapterFor(ticket.accountId);
+    if (adapter is! ZenTaoAdapter) {
+      return const Err(AuthFailure('ZenTao account is not signed in'));
+    }
+    final sent = await adapter.postCommentWithFiles(ticket, body, files);
+    if (sent case Ok(value: (outcome: CommentOutcome.posted, leftOut: _))) {
+      // Posted whether or not it can be shown yet; the next sync stores it.
+      try {
+        await _coordinator.syncTicketDetail(ticket);
+      } on Exception catch (e) {
+        appTalker.warning('ZenTao thread not refreshed after a comment: $e');
+      }
+    }
+    return sent;
   }
 
   @override

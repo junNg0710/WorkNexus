@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/domain/entities/provider_entity.dart';
@@ -9,6 +8,7 @@ import '../../../../core/domain/value_objects/zentao_task_action_input.dart';
 import '../datasources/zentao_client.dart';
 import '../datasources/zentao_form_parsing.dart';
 import 'zentao_action_result.dart';
+import 'zentao_form_files.dart';
 
 /// Hours as ZenTao's forms take them: `2`, `2.5`.
 String zentaoHours(double hours) {
@@ -100,16 +100,7 @@ class ZenTaoWorkflow {
     final files = action.asksFiles ? input.files : const <DraftFile>[];
     final resp = await _client.classicPost(
       'task-${action.name}-${task.externalKey}',
-      files.isEmpty
-          ? fields
-          : FormData.fromMap({
-              ...fields,
-              'files[]': [
-                for (final f in files)
-                  MultipartFile.fromBytes(f.bytes, filename: f.name),
-              ],
-              'labels[]': [for (final f in files) f.name],
-            }),
+      zentaoFormData(fields, files),
     );
     ensureZenTaoActionOk(resp, action.name);
   }
