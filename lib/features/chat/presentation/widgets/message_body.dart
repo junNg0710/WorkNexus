@@ -12,6 +12,7 @@ import '../../domain/usecases/link_ticket_references.dart';
 import '../../domain/value_objects/message_content.dart';
 import 'chat_bubble_theme.dart';
 import 'chat_file_body.dart';
+import 'chat_group_scope.dart';
 import 'chat_image_body.dart';
 import 'chat_labels.dart';
 import 'chat_links.dart';
@@ -192,6 +193,8 @@ class ChatTextBody extends ConsumerWidget {
               color: ink.text,
               linkColor: ink.link,
               isPlainLink: (link) => chatMentionUserId(link) != null,
+              // Calls everyone: drawn like a mention, but opens nothing.
+              plainMark: ChatGroupScope.of(context) ? allMentionPattern : null,
               marks: ChatSearchMarks.of(context),
               codeRadius: ink.blockRadius,
               onLinkTap: (link) => switch (chatMentionUserId(link)) {

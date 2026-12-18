@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
+import 'package:work_nexus/features/chat/presentation/widgets/chat_group_scope.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/message_body.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 
@@ -14,6 +15,7 @@ Future<void> _pump(
   String text, {
   bool markdown = false,
   double width = 600,
+  bool group = false,
 }) => tester.pumpWidget(
   ProviderScope(
     child: MaterialApp(
@@ -29,7 +31,14 @@ Future<void> _pump(
           alignment: Alignment.topLeft,
           child: SizedBox(
             width: width,
-            child: ChatTextBody(accountId: 'a', text: text, markdown: markdown),
+            child: ChatGroupScope(
+              group: group,
+              child: ChatTextBody(
+                accountId: 'a',
+                text: text,
+                markdown: markdown,
+              ),
+            ),
           ),
         ),
       ),
@@ -89,5 +98,56 @@ void main() {
     );
     expect(_shown(tester), contains('the crash'));
     expect(_shown(tester), isNot(contains('Bug')));
+  });
+
+  /// The style of the piece of the shown text that reads [text].
+  TextStyle? styleOf(WidgetTester tester, String text) {
+    TextStyle? found;
+    for (final rich in tester.widgetList<RichText>(find.byType(RichText))) {
+      rich.text.visitChildren((span) {
+        if (span is TextSpan && span.text == text) {
+          found = span.style;
+          return false;
+        }
+        return true;
+      });
+    }
+    return found;
+  }
+
+  for (final markdown in [false, true]) {
+    final kind = markdown ? 'formatted' : 'plain';
+
+    testWidgets('$kind: @all in a group is drawn like a mention', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        '[@Minh](@#4) và @all xem, gửi team@all.vn',
+        markdown: markdown,
+        group: true,
+      );
+      final all = styleOf(tester, '@all');
+      expect(all?.fontWeight, FontWeight.w600);
+      expect(all?.color, isNotNull);
+      expect(all?.color, styleOf(tester, '@Minh')?.color);
+      expect(all?.decoration, isNot(TextDecoration.underline));
+      expect(_shown(tester), contains('team@all.vn'));
+      expect(
+        styleOf(tester, 'team@all.vn')?.fontWeight,
+        isNot(FontWeight.w600),
+      );
+    });
+
+    testWidgets('$kind: @all outside a group is plain text', (tester) async {
+      await _pump(tester, 'Nhờ @all xem', markdown: markdown);
+      expect(_shown(tester), contains('@all'));
+      expect(styleOf(tester, '@all')?.fontWeight, isNot(FontWeight.w600));
+    });
+  }
+
+  testWidgets('formatted: @all in code is left as code', (tester) async {
+    await _pump(tester, 'gõ `@all` **để** gọi', markdown: true, group: true);
+    expect(styleOf(tester, '@all')?.fontWeight, isNot(FontWeight.w600));
   });
 }

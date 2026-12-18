@@ -38,6 +38,7 @@ class MarkdownText extends StatelessWidget {
     this.linkColor,
     this.onLinkTap,
     this.isPlainLink,
+    this.plainMark,
     this.underlineLinksOnHover = false,
     this.marks,
     this.codeRadius,
@@ -70,6 +71,10 @@ class MarkdownText extends StatelessWidget {
   /// Links drawn in the link colour only, without an underline (e.g. chat
   /// mentions).
   final bool Function(String url)? isPlainLink;
+
+  /// Text drawn like a plain link (see [isPlainLink]) without being one,
+  /// outside code: a chat's `@all`, say.
+  final RegExp? plainMark;
 
   /// Draws every link without an underline until hovered, as GitLab / GitHub
   /// do in a description.
@@ -115,15 +120,25 @@ class MarkdownText extends StatelessWidget {
         marks == null ? text : wrapMarkdownWords(text, marks.words),
         style: base,
         onLinkTap: (url, _) => onLink(url),
-        inlinePatterns: marks == null
-            ? null
-            : [
-                InlinePattern(
-                  pattern: markdownWordPattern,
-                  builder: (_, match, style) =>
-                      TextSpan(text: match[1], style: style.merge(marks.style)),
+        inlinePatterns: [
+          if (plainMark case final mark?)
+            InlinePattern(
+              pattern: mark,
+              builder: (_, match, style) => TextSpan(
+                text: match[0],
+                style: style.copyWith(
+                  color: linkColor ?? c.accent,
+                  fontWeight: FontWeight.w600,
                 ),
-              ],
+              ),
+            ),
+          if (marks != null)
+            InlinePattern(
+              pattern: markdownWordPattern,
+              builder: (_, match, style) =>
+                  TextSpan(text: match[1], style: style.merge(marks.style)),
+            ),
+        ],
         // Keyed by URL so that when a body refresh (e.g. the detail sync landing
         // in drift) changes an image's URL, the old element's state — and the
         // failed/stale future memoized inside it — is discarded and the new URL

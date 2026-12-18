@@ -21,6 +21,7 @@ import 'chat_draft_send.dart';
 import 'chat_emoji_side_panel.dart';
 import 'chat_faces_warmer.dart';
 import 'chat_floating_video.dart';
+import 'chat_group_scope.dart';
 import 'chat_labels.dart';
 import 'chat_layout.dart';
 import 'chat_panels.dart';
@@ -230,14 +231,17 @@ class _ThreadPaneState extends ConsumerState<ThreadPane> {
             users: users,
             tab: sidePanel,
           );
-    return ChatSidePanelHost(
-      messages: messages,
-      panel: panel,
-      onDismiss: () => openThread != null
-          ? ref.read(openReplyThreadProvider(t).notifier).state = null
-          : search.isOpen
-          ? putSearchAway(context, ref, t)
-          : closeChatSidePanel(ref, t),
+    return ChatGroupScope(
+      group: chat?.type == ChatType.group,
+      child: ChatSidePanelHost(
+        messages: messages,
+        panel: panel,
+        onDismiss: () => openThread != null
+            ? ref.read(openReplyThreadProvider(t).notifier).state = null
+            : search.isOpen
+            ? putSearchAway(context, ref, t)
+            : closeChatSidePanel(ref, t),
+      ),
     );
   }
 }
