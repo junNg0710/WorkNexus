@@ -211,6 +211,27 @@ final class BottomRowListTests: XCTestCase {
         XCTAssertEqual(rig.seen.showing.count, 5, "the row of 220 and what is left of the room")
     }
 
+    func testAtItsEndTheRowsThatShowSlideUpForARowComingInInsteadOfJumping() {
+        let rig = Rig()
+        rig.window.contentView?.wantsLayer = true
+        rig.show(rows(0..<200))
+        rig.settle()
+        XCTAssertNil(rig.controller.scroller?.lastSlide, "a list that opens does not slide")
+        rig.show(rows(0..<201))
+        rig.settle(0.05)
+        // The list is already at its end; the rows are moved from where they showed, by the new row's 50 pt.
+        XCTAssertEqual(rig.origin, 0)
+        XCTAssertEqual(rig.controller.scroller?.lastSlide, 50)
+        // Scrolled away, a row coming in moves nothing.
+        rig.settle()
+        rig.scroll(toOrigin: 600)
+        rig.settle()
+        rig.show(rows(0..<202))
+        rig.settle(0.05)
+        XCTAssertEqual(rig.controller.scroller?.lastSlide, 50)
+        XCTAssertEqual(rig.origin, 650, accuracy: 0.5)
+    }
+
     func testScrolledAwayTheListStaysOnTheRowsItShows() {
         let rig = Rig()
         rig.show(rows(0..<200))
@@ -236,6 +257,44 @@ final class BottomRowListTests: XCTestCase {
         rig.settle()
         XCTAssertEqual(rig.seen.showing, showing)
         XCTAssertEqual(rig.origin, 1130)
+    }
+
+    /// At its very top a chat shows its "loading" row and the day line of its oldest messages; older rows come in under
+    /// both, and the day line goes up to where that day now starts. The list stays on the messages it showed: it used to
+    /// keep the topmost of those rows in place instead, so the page just loaded pushed the reader's messages down.
+    func testAtItsTopOlderRowsComingInUnderRowsThatMoveLeaveTheReaderWhereTheyWere() {
+        let rig = Rig()
+        let header = Item(id: -1_000, height: 30), day = Item(id: -2_000, height: 40)
+        rig.show([header, day] + rows(0..<20))
+        rig.settle()
+        // 30 + 40 + 20 rows of 50 + 10 pt at each end, in 400 pt of room: at the top.
+        rig.scroll(toOrigin: 690)
+        rig.settle()
+        XCTAssertTrue(rig.seen.showing.isSuperset(of: [-1_000, -2_000, 0]))
+        let messages = rig.seen.showing.filter { $0 >= 0 }
+        rig.show([header, day] + rows(-20..<20))
+        rig.settle()
+        XCTAssertEqual(rig.origin, 690, "the messages that showed stay where they were")
+        XCTAssertTrue(messages.isSubset(of: rig.seen.showing))
+        XCTAssertTrue(rig.seen.showing.isDisjoint(with: [-1_000, -2_000]), "both went up with the start of the list")
+    }
+
+    /// Rows growing under what shows still move it all alike, the day line too: the list follows them.
+    func testRowsGrowingUnderTheRowsThatShowMoveThemAll() {
+        let rig = Rig()
+        let day = Item(id: -2_000, height: 40)
+        var items = rows(0..<10) + [day] + rows(10..<30)
+        rig.show(items)
+        rig.settle()
+        rig.scroll(toOrigin: 700)
+        rig.settle()
+        let showing = rig.seen.showing
+        XCTAssertTrue(showing.contains(-2_000))
+        items[items.count - 1].height = 150
+        rig.show(items)
+        rig.settle()
+        XCTAssertEqual(rig.origin, 800)
+        XCTAssertEqual(rig.seen.showing, showing)
     }
 
     /// Pulled past its first rows by a swipe that goes on, the list is AppKit's to bring back: a layout leaves it there.

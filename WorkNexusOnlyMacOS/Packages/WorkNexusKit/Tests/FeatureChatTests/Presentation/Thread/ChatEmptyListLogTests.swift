@@ -46,7 +46,7 @@ final class ChatEmptyListLogTests: XCTestCase {
         }
         XCTAssertEqual(lines.count, 3)
         XCTAssertEqual(lines[0], "No message on screen in chat 29e308d9 a moment after opened: 40 rows, stage all, "
-            + "list 823 pt high holding 1638 pt; loaded, not around a message, at its end, not near its top, not away from the newest, "
+            + "list 823 pt high holding 1638 pt; loaded, not around a message, at its end, near its top, not away from the newest, "
             + "held at the end, placed, opened, not scrolling; app in front, window key, on screen; building the list again (1 of 3)")
 
         XCTAssertFalse(log.note(reading(), build: 3, now: start.addingTimeInterval(5)), "not built again more than that")

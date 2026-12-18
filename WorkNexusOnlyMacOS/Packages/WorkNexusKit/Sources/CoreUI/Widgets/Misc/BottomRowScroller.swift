@@ -15,8 +15,8 @@ final class BottomRowScroller: NSObject {
     private var heights: RowHeights { window.heights }
     var events = BottomRowEvents()
 
-    /// The row at the top of what shows and how far it lay from the end: put back there when rows under it change.
-    private var pivot: (id: AnyHashable, below: CGFloat)?
+    /// The rows that show and how far each lay from the end: the list is put back by them when rows under them change.
+    private var pivots: [(id: AnyHashable, below: CGFloat)] = []
     /// The list was last seen at its end: it stays there instead, whatever is added.
     private var atEnd = true
     /// A row the list was sent to, kept at its place while the rows around it are measured.
@@ -31,11 +31,16 @@ final class BottomRowScroller: NSObject {
     /// on the list (either of those, or a wheel left to AppKit).
     private var swiping = false, gliding = false, inHand = false
     private var handOff: DispatchWorkItem?
+    /// Rows came in after the last one; until when the rows that showed still slide up to make room for them.
+    private var arrived = false, slideUntil: TimeInterval = 0
+    /// How far the rows last slid (a window that is not on screen drops the animation itself).
+    private(set) var lastSlide: CGFloat?
 
     private static let rest: TimeInterval = 0.15
     private static let lotPause: TimeInterval = 0.02
     /// How long a row jumped to is held in place: rows drawn for the first time around it settle within this.
     private static let holdTime: TimeInterval = 0.6
+    private static let slideTime: TimeInterval = 0.25
 
     init(window: PileWindow, reach: RowWindowing.Reach) {
         self.window = window
@@ -68,6 +73,7 @@ final class BottomRowScroller: NSObject {
         heights.setInsets(top: topInset, bottom: bottomInset)
         let old = heights.ids
         if ids != old {
+            if let last = old.last, ids.last != last, ids.contains(last) { arrived = true }
             let drawn = window.range
             heights.setRows(ids)
             window.draw(kept(drawn, of: old))
@@ -166,12 +172,16 @@ final class BottomRowScroller: NSObject {
         if host.frame != room { host.frame = room }
         if let hold, ProcessInfo.processInfo.systemUptime < hold.until, let y = origin(showing: hold.id, at: hold.anchor) {
             set(origin: y)
-        } else if !atEnd, let pivot, let index = heights.index(of: pivot.id) {
-            let delta = heights.below(index) - pivot.below
+        } else if !atEnd, let delta = shift {
             if abs(delta) >= 0.5 { set(origin: clip.bounds.minY + delta) }
         } else if clip.bounds.minY > farthest {
             set(origin: farthest)
         }
+        if atEnd, hold == nil, arrived || ProcessInfo.processInfo.systemUptime < slideUntil, let delta = shift,
+           abs(delta) >= 0.5, abs(delta) < clip.bounds.height {
+            slide(by: delta)
+        }
+        arrived = false
         reconciling = false
         notePlace()
         drawRows(moved: false)
@@ -181,8 +191,36 @@ final class BottomRowScroller: NSObject {
 
     private func notePlace() {
         atEnd = clip.bounds.minY < 1
-        let rows = visible
-        pivot = rows.isEmpty ? nil : (heights.ids[rows.lowerBound], heights.below(rows.lowerBound))
+        pivots = visible.map { (heights.ids[$0], heights.below($0)) }
+    }
+
+    /// How far the rows that showed have moved from the end: as most of them moved (the topmost such, on a tie). A few
+    /// rows that move on their own are not followed: rows added above come in under a chat's "loading" row, and its day
+    /// line goes up to where that day now starts - kept in place, either took the reader up into the page just added.
+    private var shift: CGFloat? {
+        let moved = pivots.compactMap { pivot in heights.index(of: pivot.id).map { heights.below($0) - pivot.below } }
+        var best: (delta: CGFloat, rows: Int)?
+        for delta in moved where best.map({ abs($0.delta - delta) >= 0.5 }) ?? true {
+            let rows = moved.filter { abs($0 - delta) < 0.5 }.count
+            if rows > best?.rows ?? 0 { best = (delta, rows) }
+        }
+        return best?.delta
+    }
+
+    /// At its end, the list stays there as rows come in under the last; the rows that showed then go up by the room the
+    /// new ones take. They slide there instead of jumping: Core Animation moves them, off the main thread, from where
+    /// they were - the list already is where it ends. A row measured meanwhile slides by what it grew as well.
+    private func slide(by delta: CGFloat) {
+        guard !inHand, let layer = content.layer else { return }
+        let slide = CABasicAnimation(keyPath: "transform.translation.y")
+        slide.fromValue = -delta
+        slide.toValue = 0
+        slide.isAdditive = true
+        slide.duration = Self.slideTime
+        slide.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        layer.add(slide, forKey: nil)
+        lastSlide = delta
+        slideUntil = ProcessInfo.processInfo.systemUptime + Self.slideTime
     }
 
     private func set(origin y: CGFloat) {

@@ -17,8 +17,9 @@ struct ThreadScrollMetrics: Equatable {
     var containerHeight = 0
 
     /// How close (in points) to either end of the loaded messages the user may scroll before the next page is fetched,
-    /// so it is usually there in time.
-    static let loadThreshold: CGFloat = 600
+    /// so it is usually there in time: a page from the server takes about a second, and at 600 the reader scrolling up
+    /// reached the top and waited on the spinner.
+    static let loadThreshold: CGFloat = 1500
     /// Distance from the newest message that shows the jump-to-latest button.
     static let awayThreshold: CGFloat = 400
 

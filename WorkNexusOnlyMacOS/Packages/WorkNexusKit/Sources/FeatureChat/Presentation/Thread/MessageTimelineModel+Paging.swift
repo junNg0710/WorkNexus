@@ -49,6 +49,10 @@ extension MessageTimelineModel {
         let result = await PerformanceLog.measure("chat: load older messages", slowerThan: 0.3) {
             await LoadOlderMessages(repo)(accountId: account, chatGid: gid, oldestShown: shown.first, inWindow: inWindow)
         }
+        #if DEBUG
+        // `WN_DEMO_OLDER_DELAY=<seconds>`: an older page takes as long as one from the server does (a demo is offline).
+        if let delay = ProcessInfo.processInfo.environment["WN_DEMO_OLDER_DELAY"].flatMap(Double.init) { try? await Task.sleep(for: .seconds(delay)) }
+        #endif
         switch result {
         case .success(let n) where n > 0:
             let grown = window.growingOlder(shown: messages.count, by: min(n, ChatMessageWindow.pageSize))
