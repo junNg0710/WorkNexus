@@ -18,9 +18,12 @@ private struct AllStickers: StickerRepository {
 }
 
 private struct Groups: ChatGroupDirectory {
-    var names: [String]?
-    func groupNames() async -> Outcome<[String]> { names.map { .success($0) } ?? .failure(.storage("no database")) }
+    var ids: [String]?
+    func groupIds() async -> Outcome<[String]> { ids.map { .success($0) } ?? .failure(.storage("no database")) }
 }
+
+/// The mobile and tester team's group.
+private let team = LimitStickerPacks.limited["WorkNexus"] ?? ""
 
 /// The WorkNexus work stickers are the mobile and tester team's: an account outside that team's group is not offered them.
 final class LimitedStickerRepositoryTests: XCTestCase {
@@ -35,20 +38,20 @@ final class LimitedStickerRepositoryTests: XCTestCase {
 
     func testTheSetIsForTheGroupsMembersTheOthersAreEverybodys() {
         let limit = LimitStickerPacks()
-        for names in [["VN Mobile+Tester"], ["General", "vn mobile + tester"], ["MOBILE＋TESTER 2026"]] {
-            XCTAssertEqual(limit(all, groupNames: names).map(\.id), ["p1", "w1", "w2", "t1", "m1"], "\(names)")
-            XCTAssertTrue(limit.hiddenPacks(groupNames: names).isEmpty)
+        for groups in [[team], ["general", team]] {
+            XCTAssertEqual(limit(all, groupIds: groups).map(\.id), ["p1", "w1", "w2", "t1", "m1"], "\(groups)")
+            XCTAssertTrue(limit.hiddenPacks(groupIds: groups).isEmpty)
         }
-        for names in [[], ["VN Mobile Team"], ["Tester"], ["Mobile", "Tester"]] {
-            XCTAssertEqual(limit(all, groupNames: names).map(\.id), ["p1", "t1", "m1"], "\(names)")
-            XCTAssertEqual(limit.hiddenPacks(groupNames: names), ["WorkNexus"])
+        for groups in [[], ["general"], [team.uppercased() + "x"]] {
+            XCTAssertEqual(limit(all, groupIds: groups).map(\.id), ["p1", "t1", "m1"], "\(groups)")
+            XCTAssertEqual(limit.hiddenPacks(groupIds: groups), ["WorkNexus"])
         }
     }
 
     private func ids(_ repo: StickerRepository) async throws -> [String] { try await repo.stickers().get().map(\.id) }
 
     func testAnAccountOutsideTheGroupIsNotOfferedTheSet() async throws {
-        let outside = LimitedStickerRepository(AllStickers(list: all), groups: Groups(names: ["VN Mobile Team", "General"]))
+        let outside = LimitedStickerRepository(AllStickers(list: all), groups: Groups(ids: ["g1", "g2"]))
         let offered = try await outside.stickers().get()
         XCTAssertEqual(offered.map(\.id), ["p1", "t1", "m1"])
         // A sticker of the set a colleague sent is still known for one, and still drawn.
@@ -61,39 +64,44 @@ final class LimitedStickerRepositoryTests: XCTestCase {
         XCTAssertEqual(recent, ["WorkNexus/cam_on.png"])
         XCTAssertEqual(RecentStickers().resolve([all[1].recentKey, all[0].recentKey], in: offered).map(\.id), ["p1"])
 
-        let member = LimitedStickerRepository(AllStickers(list: all), groups: Groups(names: ["General", "VN Mobile+Tester"]))
+        let member = LimitedStickerRepository(AllStickers(list: all), groups: Groups(ids: ["g1", team]))
         let whole = try await ids(member)
         XCTAssertEqual(whole, ["p1", "w1", "w2", "t1", "m1"])
     }
 
     func testWhenTheGroupsCannotBeReadTheSetStaysHiddenAndAFailureIsPassedOn() async throws {
-        let unknown = try await ids(LimitedStickerRepository(AllStickers(list: all), groups: Groups(names: nil)))
+        let unknown = try await ids(LimitedStickerRepository(AllStickers(list: all), groups: Groups(ids: nil)))
         XCTAssertEqual(unknown, ["p1", "t1", "m1"])
-        let broken = LimitedStickerRepository(AllStickers(failure: .storage("disk")), groups: Groups(names: ["VN Mobile+Tester"]))
+        let broken = LimitedStickerRepository(AllStickers(failure: .storage("disk")), groups: Groups(ids: [team]))
         guard case .failure = await broken.stickers() else { return XCTFail("expected the failure") }
     }
 
-    /// The groups are those stored for the chat accounts of this Mac; a direct chat of that name is no group.
-    func testTheGroupsAreTheStoredGroupChats() async throws {
+    /// The groups are those stored for the chat accounts of this Mac that the account is still in: a group named like the
+    /// team's is not it, nor is a direct chat, and leaving the group (kept archived) takes the set away again.
+    func testTheGroupsAreTheStoredGroupChatsTheAccountIsIn() async throws {
         let db = try AppDatabase.inMemory(registrars: [ChatMigrations.registrar])
         let local = ChatLocalDatasource(db: db)
-        func chat(_ gid: String, _ type: String, _ name: String, account: String = "acc") -> ColumnValues {
+        func chat(_ gid: String, _ type: String, _ name: String, account: String = "acc", archived: Bool = false) -> ColumnValues {
             var v = ColumnValues()
-            v.set("accountId", account); v.set("gid", gid); v.set("type", type); v.set("name", name)
+            v.set("accountId", account); v.set("gid", gid); v.set("type", type); v.set("name", name); v.set("archived", archived)
             return v
         }
         let directory = LocalChatGroupDirectory(local: local)
-        let none = try await directory.groupNames().get()
+        let none = try await directory.groupIds().get()
         XCTAssertEqual(none, [])
-        try await local.upsertConversations([chat("g1", "group", "VN Mobile Team"), chat("d1", "one2one", "Mobile+Tester")])
+        try await local.upsertConversations([chat("g1", "group", "VN Mobile+Tester"), chat("d1", "one2one", "Mobile+Tester")])
         let repo = LimitedStickerRepository(AllStickers(list: all), groups: directory)
         let before = try await ids(repo)
         XCTAssertEqual(before, ["p1", "t1", "m1"])
         // Joining the group shows the set the next time the stickers are asked for.
-        try await local.upsertConversations([chat("g2", "group", "VN Mobile+Tester", account: "other")])
-        let groups = try await directory.groupNames().get()
-        XCTAssertEqual(Set(groups), ["VN Mobile Team", "VN Mobile+Tester"])
+        try await local.upsertConversations([chat(team, "group", "Renamed", account: "other")])
+        let groups = try await directory.groupIds().get()
+        XCTAssertEqual(Set(groups), ["g1", team])
         let after = try await ids(repo)
         XCTAssertEqual(after, ["p1", "w1", "w2", "t1", "m1"])
+        // Leaving it (or being removed) keeps the chat, archived: the set goes.
+        try await local.upsertConversations([chat(team, "group", "Renamed", account: "other", archived: true)])
+        let left = try await ids(repo)
+        XCTAssertEqual(left, ["p1", "t1", "m1"])
     }
 }

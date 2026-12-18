@@ -1,18 +1,18 @@
 import CoreDomain
 import Foundation
 
-/// The group chats stored on this Mac, of every chat account (`ChatGroupDirectory`).
+/// The group chats stored on this Mac that their account is still in, of every chat account (`ChatGroupDirectory`).
 struct LocalChatGroupDirectory: ChatGroupDirectory {
     let local: ChatLocalDatasource
 
-    func groupNames() async -> Outcome<[String]> {
-        do { return .success(try await local.groupChatNames()) }
+    func groupIds() async -> Outcome<[String]> {
+        do { return .success(try await local.joinedGroupChatIds()) }
         catch { return .failure(.storage("Could not read the group chats: \(error.localizedDescription)")) }
     }
 }
 
 /// The stickers the account is offered: `inner`'s, without the sets that are for the members of a group it is not in
-/// (`LimitStickerPacks`). Asked each time, so a set shows once the account joins its group. When the groups cannot be
+/// (`LimitStickerPacks`). Asked each time, so a set shows once the account joins its group and goes when it leaves. When the groups cannot be
 /// read, the limited sets stay hidden. Everything else is `inner`'s own. Not in the Flutter app.
 final class LimitedStickerRepository: StickerRepository, @unchecked Sendable {
     private let inner: StickerRepository
@@ -24,7 +24,7 @@ final class LimitedStickerRepository: StickerRepository, @unchecked Sendable {
     func stickers() async -> Outcome<[ChatSticker]> {
         switch await inner.stickers() {
         case .failure(let failure): return .failure(failure)
-        case .success(let all): return .success(limit(all, groupNames: (await groups.groupNames()).value ?? []))
+        case .success(let all): return .success(limit(all, groupIds: (await groups.groupIds()).value ?? []))
         }
     }
 

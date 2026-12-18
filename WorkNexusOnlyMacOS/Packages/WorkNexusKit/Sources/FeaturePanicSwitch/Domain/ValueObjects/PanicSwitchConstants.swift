@@ -11,9 +11,10 @@ public enum PanicSwitchConstants {
     public static let stickerMimeType = "image/png"
     /// The feature is only offered to people signed in to this ZenTao.
     public static let zentaoBaseUrl = "https://zentao.oasoft.xyz:4433/zentao"
-    /// The team's group: picked by default until the user chooses one, and who the feature is for at all. Someone not in
-    /// it (a manager trying the app) sees nothing of the switch: no settings page, no trigger on the pet, no listening.
-    public static let defaultGroupName = "VN Mobile Tester"
+    /// The team's group ("VN Mobile+Tester") on that ZenTao's chat: picked by default until the user chooses one, and who
+    /// the feature is for at all. Someone not in it (a manager trying the app) sees nothing of the switch: no settings
+    /// page, no trigger on the pet, no listening. Known by its id, as a name can be copied or changed.
+    public static let teamGroupGid = "54cc78e8-3f12-4023-a54e-fd833b4358b4"
     /// A sticker older than this is ignored: a guard against messages that arrive late (after a reconnect) setting the
     /// switch off long after.
     public static let freshWindow: TimeInterval = 30

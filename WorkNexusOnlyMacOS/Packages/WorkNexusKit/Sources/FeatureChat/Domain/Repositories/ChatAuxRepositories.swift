@@ -52,9 +52,10 @@ public protocol StickerRepository: Sendable {
     func rememberRecentStickers(_ keys: [String]) async -> Outcome<Void>
 }
 
-/// The group chats the signed-in accounts are in, by name: who gets the sticker sets of a group (`LimitStickerPacks`).
+/// The group chats the signed-in accounts are in, by id: who gets the sticker sets of a group (`LimitStickerPacks`).
+/// A group an account left or was removed from is not among them.
 public protocol ChatGroupDirectory: Sendable {
-    func groupNames() async -> Outcome<[String]>
+    func groupIds() async -> Outcome<[String]>
 }
 
 public extension StickerRepository {

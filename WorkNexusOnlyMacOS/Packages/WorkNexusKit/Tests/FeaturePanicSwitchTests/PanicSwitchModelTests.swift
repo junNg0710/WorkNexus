@@ -4,7 +4,7 @@ import XCTest
 @testable import FeaturePanicSwitch
 
 /// Ported from: test/features/panic_switch/panic_switch_runtime_test.dart ("shows the overlay with the sticker image") and
-/// lib/features/panic_switch/presentation/widgets/panic_switch_listener.dart (the team group picked by name, the listener).
+/// lib/features/panic_switch/presentation/widgets/panic_switch_listener.dart (the team group picked by its id, the listener).
 @MainActor
 final class PanicSwitchModelTests: XCTestCase {
     private func model(_ config: PanicSwitchConfig, chats: FakeChatGateway, apps: FakeAppSwitcher? = nil,
@@ -96,6 +96,20 @@ final class PanicSwitchModelTests: XCTestCase {
         m.stop()
     }
 
+    /// Leaving the team's group (or being removed from it) keeps its chat, archived: the switch goes all the same. It used
+    /// to stay, the group being found by its name alone.
+    func testStaysOffForSomeoneWhoLeftTheTeamsGroup() async {
+        let chats = FakeChatGateway()
+        chats.chatList = [PanicChatRef(gid: PanicSwitchConstants.teamGroupGid, kind: .group, name: "VN Mobile+Tester", archived: true)]
+        let m = model(PanicSwitchConfig(chatGid: PanicSwitchConstants.teamGroupGid), chats: chats)
+        m.start()
+        _ = await eventually { m.config != nil }
+        try? await Task.sleep(for: .milliseconds(250))
+        XCTAssertNil(m.account, "no settings page")
+        XCTAssertFalse(m.petArmed)
+        m.stop()
+    }
+
     /// Someone on the right ZenTao but not in the team's group (a manager trying the app) gets nothing of the switch.
     func testStaysOffAndOutOfSightForSomeoneNotInTheTeamsGroup() async {
         let chats = FakeChatGateway(), apps = FakeAppSwitcher()
@@ -117,15 +131,15 @@ final class PanicSwitchModelTests: XCTestCase {
         m.stop()
     }
 
-    func testPicksTheTeamGroupByNameUntilOneIsSet() async {
-        let chats = FakeChatGateway()
-        chats.chatList = [PanicChatRef(gid: "g7", kind: .group, name: "VN Mobile+Tester")]
+    func testPicksTheTeamGroupByItsIdUntilOneIsSet() async {
+        let chats = FakeChatGateway(), team = PanicSwitchConstants.teamGroupGid
+        chats.chatList = [PanicChatRef(gid: "g7", kind: .group, name: "VN Mobile+Tester"), PanicChatRef(gid: team, kind: .group, name: "Renamed")]
         let repository = MemoryConfigRepository()
         let m = model(PanicSwitchConfig(), chats: chats, repository: repository)
         m.start()
-        let picked = await eventually { m.config?.chatGid == "g7" }
+        let picked = await eventually { m.config?.chatGid == team }
         XCTAssertTrue(picked)
-        XCTAssertEqual(repository.current.chatGid, "g7")
+        XCTAssertEqual(repository.current.chatGid, team)
         m.stop()
     }
 

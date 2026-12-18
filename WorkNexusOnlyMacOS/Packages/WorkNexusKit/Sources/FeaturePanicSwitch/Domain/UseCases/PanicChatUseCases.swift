@@ -20,32 +20,24 @@ public struct FindPanicSwitchAccount: Sendable {
     }
 }
 
-/// Not in the Flutter app: whether the user is in the team's group (`PanicSwitchConstants.defaultGroupName`) among
-/// their chats, which is who the switch is offered to. A group they have hidden still counts: they are in it.
+/// Whether the user is in the team's group (`PanicSwitchConstants.teamGroupGid`), which is who the switch is offered to.
+/// A group they have hidden still counts: they are in it.
 public struct IsInPanicTeam: Sendable {
     public init() {}
     public func callAsFunction(_ conversations: [PanicChatRef]) -> Bool { PickDefaultPanicGroup()(conversations) != nil }
 }
 
 /// Ported from: lib/features/panic_switch/domain/usecases/pick_default_panic_group.dart
-/// The group to use before the user picks one: the one named `PanicSwitchConstants.defaultGroupName`, when the account is
-/// in it. Only letters and digits are compared — the team's group is "VN Mobile+Tester".
+/// The team's group - `PanicSwitchConstants.teamGroupGid` - when the account is in it, else nil. The feature is only
+/// offered to its members, and it is the group used before the user picks one. A group named like it does not count,
+/// and a rename keeps it.
 public struct PickDefaultPanicGroup: Sendable {
     public init() {}
 
     public func callAsFunction(_ conversations: [PanicChatRef]) -> String? {
-        let wanted = Self.key(PanicSwitchConstants.defaultGroupName)
-        return conversations.first { $0.kind == .group && Self.key($0.name) == wanted }?.gid
-    }
-
-    static func key(_ name: String) -> String {
-        String(String.UnicodeScalarView(name.lowercased().unicodeScalars.filter { s in
-            switch s.properties.generalCategory {
-            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
-                 .decimalNumber, .letterNumber, .otherNumber: true
-            default: false
-            }
-        }))
+        // Leaving or being removed archives a group. It is also archived when the user archives it on another client -
+        // taken as having left.
+        conversations.first { $0.gid == PanicSwitchConstants.teamGroupGid && $0.kind == .group && !$0.archived }?.gid
     }
 }
 

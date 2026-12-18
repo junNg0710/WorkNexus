@@ -14,12 +14,16 @@ public struct PanicChatRef: Hashable, Sendable, Identifiable {
     /// The one-to-one chat with yourself ("My Cloud").
     public var isMyCloud: Bool
     public var hidden: Bool
+    /// Off the chat list: the user left or was removed, the group was dismissed, or it was archived from another client.
+    /// Chat keeps the row, so this is how leaving shows.
+    public var archived: Bool
 
     public var id: String { gid }
 
-    public init(gid: String, kind: Kind, name: String, peerUserId: Int? = nil, isMyCloud: Bool = false, hidden: Bool = false) {
+    public init(gid: String, kind: Kind, name: String, peerUserId: Int? = nil, isMyCloud: Bool = false, hidden: Bool = false,
+                archived: Bool = false) {
         self.gid = gid; self.kind = kind; self.name = name; self.peerUserId = peerUserId; self.isMyCloud = isMyCloud
-        self.hidden = hidden
+        self.hidden = hidden; self.archived = archived
     }
 }
 

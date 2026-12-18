@@ -15,7 +15,7 @@ public struct PanicSwitchConfig: Hashable, Sendable {
     public var enabled: Bool
     /// The pet sets it off (the setting the Flutter app keeps for its floating button).
     public var overlayVisible: Bool
-    /// The team's group: where the official sticker is sent and listened for; picked by name (`PickDefaultPanicGroup`),
+    /// The team's group: where the official sticker is sent and listened for; picked by its id (`PickDefaultPanicGroup`),
     /// nil until found.
     public var chatGid: String?
     /// Demo mode: a second trigger, beside the team's group, that sends and listens for the demo sticker in `demoChatGid`.

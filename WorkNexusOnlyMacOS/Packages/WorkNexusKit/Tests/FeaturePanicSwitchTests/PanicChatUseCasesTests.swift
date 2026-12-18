@@ -33,11 +33,13 @@ final class PanicChatUseCasesTests: XCTestCase {
         XCTAssertTrue(chats.sent.isEmpty)
     }
 
-    func testPickDefaultPanicGroupFindsTheTeamGroupByName() {
-        let pick = PickDefaultPanicGroup()
-        XCTAssertEqual(pick([chat("dm", "VN Mobile Tester", .direct), chat("g2", " vn mobile tester ", .group)]), "g2")
-        XCTAssertEqual(pick([chat("g3", "VN Mobile+Tester", .group)]), "g3")
-        XCTAssertNil(pick([chat("g1", "Other", .group)]))
+    func testPickDefaultPanicGroupFindsTheTeamGroupByItsId() {
+        let pick = PickDefaultPanicGroup(), team = PanicSwitchConstants.teamGroupGid
+        XCTAssertEqual(pick([chat("g1", "Other", .group), chat(team, "VN Mobile+Tester", .group)]), team)
+        XCTAssertEqual(pick([chat(team, "Renamed since", .group)]), team, "a rename keeps it")
+        XCTAssertNil(pick([chat("g3", "VN Mobile+Tester", .group)]), "a group named like it does not count")
+        XCTAssertNil(pick([chat(team, "VN Mobile+Tester", .direct)]), "only a group counts")
+        XCTAssertNil(pick([PanicChatRef(gid: team, kind: .group, name: "VN Mobile+Tester", archived: true)]), "left or removed")
     }
 
     func testShouldSendPanicNeedsAChatAndRespectsTheDebounce() {
@@ -95,10 +97,12 @@ final class PanicChatUseCasesTests: XCTestCase {
     }
 
     func testTheTeamIsWhoeverHasTheTeamsGroupAmongTheirChats() {
-        XCTAssertTrue(IsInPanicTeam()([PanicChatRef(gid: "g", kind: .group, name: "VN Mobile+Tester")]))
-        XCTAssertTrue(IsInPanicTeam()([PanicChatRef(gid: "g", kind: .group, name: "vn mobile + tester", hidden: true)]), "hidden still counts")
-        XCTAssertFalse(IsInPanicTeam()([PanicChatRef(gid: "g", kind: .group, name: "VN Mobile Team")]))
-        XCTAssertFalse(IsInPanicTeam()([PanicChatRef(gid: "d", kind: .direct, name: "VN Mobile+Tester")]), "only a group counts")
+        let team = PanicSwitchConstants.teamGroupGid
+        XCTAssertTrue(IsInPanicTeam()([PanicChatRef(gid: team, kind: .group, name: "VN Mobile+Tester")]))
+        XCTAssertTrue(IsInPanicTeam()([PanicChatRef(gid: team, kind: .group, name: "VN Mobile+Tester", hidden: true)]), "hidden still counts")
+        XCTAssertFalse(IsInPanicTeam()([PanicChatRef(gid: team, kind: .group, name: "VN Mobile+Tester", archived: true)]), "left the group")
+        XCTAssertFalse(IsInPanicTeam()([PanicChatRef(gid: "g", kind: .group, name: "VN Mobile+Tester")]), "named like it only")
+        XCTAssertFalse(IsInPanicTeam()([PanicChatRef(gid: team, kind: .direct, name: "VN Mobile+Tester")]), "only a group counts")
         XCTAssertFalse(IsInPanicTeam()([]))
     }
 }

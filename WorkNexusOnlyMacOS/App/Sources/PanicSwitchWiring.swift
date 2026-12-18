@@ -44,7 +44,7 @@ struct ChatPanicGateway: PanicChatGateway {
             list.map { c in
                 let kind: PanicChatRef.Kind = switch c.type { case .group: .group; case .one2one: .direct; default: .other }
                 return PanicChatRef(gid: c.gid, kind: kind, name: c.name, peerUserId: c.peerUserId, isMyCloud: c.isMyCloud,
-                                    hidden: c.hidden)
+                                    hidden: c.hidden, archived: c.archived)
             }
         }
     }
