@@ -124,7 +124,7 @@ void main() {
     await getIt.reset();
     getIt.registerSingleton<ZenTaoViewPages>(pages);
     when(
-      () => pages.rereadTickets(any()),
+      () => pages.rereadTickets(any(), boardLabel: any(named: 'boardLabel')),
     ).thenAnswer((_) async => const Ok(null));
     // Product A's pages never come: it shows what the database holds.
     when(
@@ -204,8 +204,16 @@ void main() {
     expect(shown.last, {'8', '7'});
     // Bug 9 is stored as open, but the page passed it over: its row is read
     // again, so the database says what ZenTao lists.
-    final reread = verify(() => pages.rereadTickets(captureAny())).captured;
-    expect(reread.single, [cached[2]]);
+    final reread = verify(
+      () => pages.rereadTickets(
+        captureAny(),
+        boardLabel: captureAny(named: 'boardLabel'),
+      ),
+    ).captured;
+    expect(reread, [
+      [cached[2]],
+      zentaoProductLabel('2'),
+    ]);
   });
 
   test('the task board never empties while the new execution loads', () async {

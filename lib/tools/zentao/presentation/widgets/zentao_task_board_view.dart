@@ -63,8 +63,12 @@ class _TaskColumn extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
-    final more = ref.watch(
-      zentaoTaskColumnStreamProvider(column.column).select((s) => s.showsMore),
+    // "+" only for what the server said; the footer also while the view can
+    // still load (its first page, by itself) or shows a failure to retry.
+    final (:more, :footer) = ref.watch(
+      zentaoTaskColumnStreamProvider(column.column).select(
+        (s) => (more: s.showsMore, footer: s.hasMore || s.failure != null),
+      ),
     );
     final (label, color) = taskColumnVisual(context, column.column);
     final badge = PagedColumnCount(column.count, more: more, plain: true);
@@ -104,7 +108,7 @@ class _TaskColumn extends ConsumerWidget {
           ZenTaoTaskColumn.doneVerify => l.boardSideToVerify,
           _ => '',
         },
-        itemCount: column.tickets.length + (more ? 1 : 0),
+        itemCount: column.tickets.length + (footer ? 1 : 0),
         itemBuilder: (context, i) => i == column.tickets.length
             ? ZenTaoTaskColumnFooter(
                 column: column.column,

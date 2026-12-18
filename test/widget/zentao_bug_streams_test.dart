@@ -306,6 +306,62 @@ void main() {
     },
   );
 
+  test(
+    'on the All tab a refresh loads Closed over too, with the rest',
+    () async {
+      serveOne('unconfirmed', 1);
+      serveOne('unresolved', 2);
+      serveOne('toclosed', 3);
+      serveOne('all', 4);
+      final container = open();
+      container
+          .read(zentaoBugTabProvider.notifier)
+          .set(ZenTaoBugBrowseType.all);
+      await pumpEventQueue();
+      final controller = container.read(zentaoBugStreamsProvider.notifier);
+      // Closed's column asks for its view once it shows.
+      await controller.loadMore(ZenTaoBugStream.all);
+
+      serveOne('all', 14);
+      await controller.refresh();
+
+      final closed = container.read(
+        zentaoBugStreamsProvider,
+      )[ZenTaoBugStream.all];
+      expect(closed?.ids, {'zentao:bug:14'});
+      expect(closed?.loading, isFalse);
+    },
+  );
+
+  test('a page still loading when Refresh is pressed is loaded over, so its '
+      'view never stays loading', () async {
+    serveOne('unconfirmed', 1);
+    serveOne('unresolved', 2);
+    serveOne('toclosed', 3);
+    final container = open();
+    await pumpEventQueue();
+    final controller = container.read(zentaoBugStreamsProvider.notifier);
+
+    // Closed's first page is on its way…
+    serveOne('all', 4, until: Completer<void>().future);
+    unawaited(controller.loadMore(ZenTaoBugStream.all));
+    await pumpEventQueue();
+    expect(
+      container.read(zentaoBugStreamsProvider)[ZenTaoBugStream.all]?.loading,
+      isTrue,
+    );
+
+    // …when the board is refreshed.
+    serveOne('all', 14);
+    await controller.refresh();
+
+    final closed = container.read(
+      zentaoBugStreamsProvider,
+    )[ZenTaoBugStream.all];
+    expect(closed?.loading, isFalse);
+    expect(closed?.ids, {'zentao:bug:14'});
+  });
+
   test('a failed view keeps the board up while the rest are empty', () async {
     when(
       () => sync.syncProductBugsPage(

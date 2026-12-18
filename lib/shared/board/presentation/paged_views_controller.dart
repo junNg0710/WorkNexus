@@ -80,18 +80,23 @@ abstract class PagedViewsController<V>
     };
   }
 
-  /// Loads the opening views over from their first page. What they loaded
-  /// stays shown until every first page is in; then they change together,
-  /// so the board moves only the cards that really changed, once. A view
-  /// whose page fails keeps what it had, with the failure to retry.
+  /// Loads the views over from their first page: the opening ones, and any
+  /// other a column has started or is loading (Closed on the All tab). What
+  /// they loaded stays shown until every first page is in; then they change
+  /// together, so the board moves only the cards that really changed, once.
+  /// A view whose page fails keeps what it had, with the failure to retry.
   Future<void> refresh() {
     if (_opening.isEmpty) return Future.value();
-    // Pages still loading belong to what is being replaced.
+    // Pages still loading belong to what is being replaced: their views are
+    // loaded over with the rest, so none stays loading.
     _generation++;
     _cancel.cancel();
     final cancel = _cancel = CancelSignal();
     ref.onDispose(cancel.cancel);
-    return _reload(_opening);
+    return _reload([
+      for (final MapEntry(:key, :value) in state.entries)
+        if (_opening.contains(key) || value.started || value.loading) key,
+    ]);
   }
 
   /// Fetches the first page of each of [views] side by side and folds them

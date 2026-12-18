@@ -47,7 +47,11 @@ const _account = Account(
   credentialsRef: 'secret:zt',
 );
 
-Ticket _bug(int id, {String status = 'active'}) => Ticket(
+final _board = zentaoProductLabel('1');
+
+/// Bug [id] as stored for product 1's board, or as a detail answers it
+/// ([labels] empty: the detail knows nothing of boards).
+Ticket _bug(int id, {String status = 'active', List<String>? labels}) => Ticket(
   id: 'zt:bug:$id',
   accountId: 'zt',
   projectId: 'zt:p',
@@ -60,11 +64,12 @@ Ticket _bug(int id, {String status = 'active'}) => Ticket(
   status: status == 'closed' ? UnifiedStatus.done : UnifiedStatus.inbox,
   providerStatus: status,
   sourceHash: '$id-$status',
-  labels: [zentaoProductLabel('1')],
+  labels: labels ?? [_board],
 );
 
-/// A stored bug a view showed to be out of date is read again from its
-/// detail and stored as ZenTao has it now — once a session.
+/// A stored bug that a board's list left out is read again from its detail:
+/// stored as ZenTao has it now, or taken off that board when ZenTao still has
+/// it where the row said — read once a session.
 void main() {
   late AppDatabase db;
   late _Registry registry;
@@ -88,43 +93,76 @@ void main() {
     )..where((t) => t.id.equals('zt:bug:$id'))).getSingle(),
   );
 
-  test('stores what the detail says, keeping the board labels', () async {
-    // The detail knows nothing of the product board the row was stored for.
-    when(() => registry.adapter.getTicket(any())).thenAnswer(
-      (_) async => Ok(_bug(1, status: 'closed').copyWith(labels: const [])),
+  void answer(Result<Ticket> Function(String id) detail) =>
+      when(() => registry.adapter.getTicket(any())).thenAnswer(
+        (call) async =>
+            detail((call.positionalArguments.single as Ticket).externalKey),
+      );
+
+  test(
+    'a bug closed on the server is stored closed, still on its board',
+    () async {
+      answer((_) => Ok(_bug(1, status: 'closed', labels: const [])));
+
+      expect(
+        await service.rereadTickets([_bug(1)], boardLabel: _board),
+        isA<Ok<void>>(),
+      );
+
+      final row = await stored(1);
+      expect(row.providerStatus, 'closed');
+      expect(row.labels, contains(_board));
+    },
+  );
+
+  test('a bug ZenTao still has as stored left the board some other way '
+      '(moved to another product): it comes off that board', () async {
+    answer(
+      (_) => Ok(
+        _bug(1, labels: const []).copyWith(labels: [zentaoProductLabel('4')]),
+      ),
     );
 
-    expect(await service.rereadTickets([_bug(1)]), isA<Ok<void>>());
+    await service.rereadTickets([_bug(1)], boardLabel: _board);
 
     final row = await stored(1);
-    expect(row.providerStatus, 'closed');
-    expect(row.labels, contains(zentaoProductLabel('1')));
+    expect(row.providerStatus, 'active');
+    expect(row.labels, isNot(contains(_board)));
+    expect(row.labels, contains(zentaoProductLabel('4')));
   });
 
-  test('reads each bug at most once a session', () async {
-    when(
-      () => registry.adapter.getTicket(any()),
-    ).thenAnswer((_) async => Ok(_bug(1, status: 'closed')));
+  test(
+    'a bug the server no longer has comes off the board; its row stays',
+    () async {
+      answer(
+        (id) => id == '1'
+            ? const Err(NotFoundFailure('gone'))
+            : Ok(_bug(2, status: 'closed', labels: const [])),
+      );
 
-    await service.rereadTickets([_bug(1)]);
-    await service.rereadTickets([_bug(1)]);
+      final res = await service.rereadTickets([
+        _bug(1),
+        _bug(2),
+      ], boardLabel: _board);
 
-    verify(() => registry.adapter.getTicket(any())).called(1);
-  });
+      expect(res, isA<Err<void>>());
+      final gone = await stored(1);
+      expect(gone.providerStatus, 'active');
+      expect(gone.labels, isNot(contains(_board)));
+      expect((await stored(2)).providerStatus, 'closed');
+    },
+  );
 
-  test('a bug the server no longer has keeps its row; the others are '
-      'stored', () async {
-    when(() => registry.adapter.getTicket(any())).thenAnswer(
-      (call) async =>
-          (call.positionalArguments.single as Ticket).externalKey == '1'
-          ? const Err(NotFoundFailure('gone'))
-          : Ok(_bug(2, status: 'closed')),
-    );
+  test('reads each bug once a session, unless the read failed', () async {
+    answer((_) => const Err(NetworkFailure('offline')));
+    await service.rereadTickets([_bug(1)], boardLabel: _board);
+    expect((await stored(1)).labels, contains(_board));
 
-    final res = await service.rereadTickets([_bug(1), _bug(2)]);
+    answer((_) => Ok(_bug(1, status: 'closed', labels: const [])));
+    await service.rereadTickets([_bug(1)], boardLabel: _board);
+    await service.rereadTickets([_bug(1)], boardLabel: _board);
 
-    expect(res, isA<Err<void>>());
-    expect((await stored(1)).providerStatus, 'active');
-    expect((await stored(2)).providerStatus, 'closed');
+    verify(() => registry.adapter.getTicket(any())).called(2);
+    expect((await stored(1)).providerStatus, 'closed');
   });
 }

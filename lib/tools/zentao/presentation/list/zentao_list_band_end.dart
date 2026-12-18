@@ -39,7 +39,10 @@ class ZenTaoListBandEnd extends ConsumerWidget {
       final ZenTaoTaskColumn col => _taskPaging(ref, col),
       _ => (const PagedViewState(hasMore: false), () {}, () {}),
     };
-    if (!stream.hasMore) return const SizedBox.shrink();
+    // A failed refresh of a view that had every page still offers its retry.
+    if (!stream.hasMore && stream.failure == null) {
+      return const SizedBox.shrink();
+    }
     final l = AppL10n.of(context);
     final s = context.spacing;
     final c = context.colors;

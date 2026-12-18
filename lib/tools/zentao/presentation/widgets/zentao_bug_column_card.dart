@@ -53,8 +53,12 @@ class _ZenTaoBugColumnCardState extends ConsumerState<ZenTaoBugColumnCard> {
   @override
   Widget build(BuildContext context) {
     final col = widget.column;
-    final more = ref.watch(
-      zentaoBugColumnStreamProvider(col.column).select((s) => s.showsMore),
+    // "+" only for what the server said; the footer also while the view can
+    // still load (its first page, by itself) or shows a failure to retry.
+    final (:more, :footer) = ref.watch(
+      zentaoBugColumnStreamProvider(col.column).select(
+        (s) => (more: s.showsMore, footer: s.hasMore || s.failure != null),
+      ),
     );
     final (label, color) = bugColumnVisual(context, col.column);
     final l = AppL10n.of(context);
@@ -93,7 +97,7 @@ class _ZenTaoBugColumnCardState extends ConsumerState<ZenTaoBugColumnCard> {
                 dot: BoardColumnDot(color, size: context.sizes.boardColumnDot),
                 label: label,
                 badge: PagedColumnCount(col.count, more: more, plain: true),
-                itemCount: col.tickets.length + (more ? 1 : 0),
+                itemCount: col.tickets.length + (footer ? 1 : 0),
                 itemBuilder: (context, i) {
                   if (i == col.tickets.length) {
                     return ZenTaoBugColumnFooter(column: col.column);

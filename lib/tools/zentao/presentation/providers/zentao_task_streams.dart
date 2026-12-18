@@ -99,7 +99,14 @@ class ZenTaoTaskStreamsController
     // A row that cannot be read keeps what it had; the board leaves it out
     // whenever its view has loaded, as before.
     if (left.isNotEmpty) {
-      unawaited(ref.read(zentaoViewPagesProvider).rereadTickets(left));
+      unawaited(
+        ref
+            .read(zentaoViewPagesProvider)
+            .rereadTickets(
+              left,
+              boardLabel: zentaoExecutionLabel(execution.executionId),
+            ),
+      );
     }
   }
 }

@@ -98,7 +98,10 @@ class _Server implements ZenTaoViewPages {
   /// Records what was sent; the rows stay as stored (as for a bug the
   /// server no longer has).
   @override
-  Future<Result<void>> rereadTickets(List<Ticket> tickets) async {
+  Future<Result<void>> rereadTickets(
+    List<Ticket> tickets, {
+    required String boardLabel,
+  }) async {
     reread.add(tickets);
     return const Ok(null);
   }

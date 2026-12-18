@@ -34,8 +34,14 @@ abstract interface class ZenTaoViewPages {
   });
 
   /// Reads stored [tickets] again, each from its own detail, and stores what
-  /// changed: rows a view's pages showed to be out of date (the ticket left
-  /// the view on the server after it was last read). Each is read at most
-  /// once a session; one the server no longer has keeps its row.
-  Future<Result<void>> rereadTickets(List<Ticket> tickets);
+  /// ZenTao says: rows a board's views showed to be out of date (their lists
+  /// left the ticket out). One the server still has where its row said —
+  /// so it left the board some other way (moved to another product or
+  /// execution, or deleted) — or no longer has at all, loses the board's
+  /// marker [boardLabel] and stays stored for wherever else it shows. Each
+  /// is read once a session, unless reading it failed.
+  Future<Result<void>> rereadTickets(
+    List<Ticket> tickets, {
+    required String boardLabel,
+  });
 }

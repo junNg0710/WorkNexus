@@ -17,8 +17,8 @@ class ZenTaoBoardRefreshButton extends ConsumerWidget {
     loading: bugs
         ? ref.watch(zentaoBugSliceProvider).isLoading
         : ref.watch(zentaoTaskSliceProvider).isLoading,
-    onPressed: bugs
-        ? ref.read(zentaoBugStreamsProvider.notifier).refresh
-        : ref.read(zentaoTaskStreamsProvider.notifier).refresh,
+    onPressed: () => bugs
+        ? ref.read(zentaoBugStreamsProvider.notifier).refresh()
+        : ref.read(zentaoTaskStreamsProvider.notifier).refresh(),
   );
 }
