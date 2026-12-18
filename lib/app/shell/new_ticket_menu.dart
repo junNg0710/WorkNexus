@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -58,12 +57,12 @@ final newTicketChoicesProvider = Provider<List<NewTicketChoice>>((ref) {
   ];
 });
 
-/// The "+" menu's controller, so the keyboard shortcut can open it too.
+/// The "+" menu's controller.
 final newTicketMenuProvider = Provider<MenuController>(
   (ref) => MenuController(),
 );
 
-/// ⌘N on macOS, Ctrl+N elsewhere.
+/// ⌘N on macOS, Ctrl+N elsewhere, in the button's label.
 bool get _isMac => defaultTargetPlatform == TargetPlatform.macOS;
 
 /// The "+" rail button (the rail's accent-filled primary action, with a
@@ -123,30 +122,6 @@ class NewTicketRailButton extends ConsumerWidget {
         // Sets the action apart from the destinations under it.
         const AppRailDivider(),
       ],
-    );
-  }
-}
-
-/// Opens the "+" menu on ⌘N / Ctrl+N from anywhere in [child].
-class NewTicketShortcut extends ConsumerWidget {
-  const NewTicketShortcut({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return CallbackShortcuts(
-      bindings: {
-        SingleActivator(
-          LogicalKeyboardKey.keyN,
-          meta: _isMac,
-          control: !_isMac,
-        ): () {
-          if (ref.read(newTicketChoicesProvider).isEmpty) return;
-          ref.read(newTicketMenuProvider).open();
-        },
-      },
-      child: Focus(autofocus: true, child: child),
     );
   }
 }

@@ -15,6 +15,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../util/dropped_files.dart';
 import 'app_snack.dart';
+import 'editor_app_keys.dart';
 import 'editor_image_embed.dart';
 import 'editor_toolbar_buttons.dart';
 import 'file_drop_target.dart';
@@ -164,6 +165,7 @@ class _RichTextEditorState extends State<RichTextEditor> {
         placeholder: widget.placeholder,
         customStyles: _bodyStyles(context),
         embedBuilders: [EditorImageEmbedBuilder(loader: widget.imageLoader)],
+        onKeyPressed: (event, _) => keepAppKeysFromEditor(event),
       ),
     );
     return FileDropTarget(

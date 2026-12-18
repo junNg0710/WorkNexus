@@ -30,7 +30,6 @@ import '../../tools/zentao/presentation/spotlight/zentao_spotlight_shortcut.dart
 import 'account_sync_at_launch.dart';
 import 'app_nav_rail.dart';
 import 'chat_at_launch.dart';
-import 'new_ticket_menu.dart';
 import 'title_bar.dart';
 import 'tool_pane_host.dart';
 import 'viewport.dart';
@@ -97,7 +96,10 @@ class AppShell extends ConsumerWidget {
                       child: StickerImportListener(
                         child: Scaffold(
                           backgroundColor: c.background,
-                          body: NewTicketShortcut(
+                          // A focused node from the start, so keys reach the
+                          // shortcuts of the focus tree before a click.
+                          body: Focus(
+                            autofocus: true,
                             child: Column(
                               children: [
                                 TitleBar(assignedCount: assigned),

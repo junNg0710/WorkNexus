@@ -3441,6 +3441,14 @@
     }
   },
   "chatSearchInChat": "Search in conversation",
+  "chatSearchInChatShortcut": "Search in conversation ({shortcut})",
+  "@chatSearchInChatShortcut": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
   "chatComposerTo": "Message {name}",
   "@chatComposerTo": {
     "placeholders": {
@@ -3575,7 +3583,14 @@
   "ticketNoComments": "No comments yet",
   "ticketHoursValue": "{hours} h",
   "@ticketHoursValue": {"placeholders": {"hours": {"type": "String"}}},
-  "ticketFindHint": "Filter by title or #ID",
+  "ticketFindHint": "Filter by title or #ID ({shortcut})",
+  "@ticketFindHint": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
   "ticketFindHintShort": "Title or #ID",
   "ticketOpenCount": "{count} open",
   "@ticketOpenCount": {"placeholders": {"count": {"type": "int"}}},

@@ -648,6 +648,9 @@ final waitingFiles = find.descendant(
   matching: find.byType(Wrap),
 );
 
+/// The search button's tooltip, which names its shortcut too.
+final _searchTooltip = RegExp('^Search in conversation');
+
 void main() {
   late _FakeChatRepository repo;
 
@@ -665,6 +668,7 @@ void main() {
     String search = '',
     bool previewTrust = false,
     bool typingDebugButton = false,
+    bool onScreen = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -705,7 +709,10 @@ void main() {
               children: [
                 // It lives in the title bar, outside the chat view.
                 if (typingDebugButton) const ChatTypingDebugButton(),
-                const Expanded(child: ChatPage()),
+                // The viewport keeps a place it left mounted, not ticking.
+                Expanded(
+                  child: TickerMode(enabled: onScreen, child: const ChatPage()),
+                ),
               ],
             ),
           ),
@@ -775,7 +782,7 @@ void main() {
         ProviderScope.containerOf(tester.element(find.byType(ChatPage)));
 
     Future<void> search(WidgetTester tester, String text) async {
-      await tester.tap(find.byTooltip('Search in conversation').first);
+      await tester.tap(find.byTooltip(_searchTooltip).first);
       await tester.pumpAndSettle();
       await tester.enterText(field, text);
       await tester.pumpAndSettle();
@@ -835,7 +842,7 @@ void main() {
       }
       expect(marked(tester), [('hi', c.searchHit)]);
 
-      await tester.tap(find.byTooltip('Search in conversation').first);
+      await tester.tap(find.byTooltip(_searchTooltip).first);
       await tester.pumpAndSettle();
       expect(marked(tester), isEmpty);
     });
@@ -908,7 +915,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 40));
       expect(find.byType(ChatSearchPanel), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Search in conversation').first);
+      await tester.tap(find.byTooltip(_searchTooltip).first);
       await tester.pumpAndSettle();
       final box = tester.widget<EditableText>(
         find.descendant(of: field, matching: find.byType(EditableText)),
@@ -1426,6 +1433,95 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
     });
   });
+
+  group('⌘F', () {
+    final mac = TargetPlatformVariant.only(TargetPlatform.macOS);
+
+    Future<void> find_(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pumpAndSettle();
+    }
+
+    bool focusedIn(Finder finder) {
+      final context = FocusManager.instance.primaryFocus?.context;
+      if (context == null) return false;
+      var inside = false;
+      context.visitAncestorElements((e) {
+        inside = finder.evaluate().contains(e);
+        return !inside;
+      });
+      return inside;
+    }
+
+    Finder composerField() => find.descendant(
+      of: find.byType(ChatComposerField).last,
+      matching: find.byType(TextField),
+    );
+
+    testWidgets('from the message input, searches the open chat', (
+      tester,
+    ) async {
+      await pumpChat(tester);
+      await openTeamChat(tester);
+      await tester.tap(composerField());
+      await tester.pump();
+      expect(find.byType(ChatSearchPanel), findsNothing);
+
+      await find_(tester);
+      expect(find.byType(ChatSearchPanel), findsOneWidget);
+      expect(focusedIn(find.byType(ChatSearchPanel)), isTrue);
+
+      // Back in the input, again: the search stays, the caret goes back.
+      await tester.tap(composerField());
+      await tester.pump();
+      expect(focusedIn(find.byType(ChatSearchPanel)), isFalse);
+      await find_(tester);
+      expect(find.byType(ChatSearchPanel), findsOneWidget);
+      expect(focusedIn(find.byType(ChatSearchPanel)), isTrue);
+    }, variant: mac);
+
+    testWidgets('with no chat open, puts the caret in the list search', (
+      tester,
+    ) async {
+      await pumpChat(tester);
+      expect(focusedIn(find.byType(ChatSearchField)), isFalse);
+
+      await find_(tester);
+      expect(focusedIn(find.byType(ChatSearchField)), isTrue);
+    }, variant: mac);
+
+    testWidgets('does nothing while the chat is not on screen', (tester) async {
+      await pumpChat(tester, onScreen: false);
+      await find_(tester);
+      expect(focusedIn(find.byType(ChatSearchField)), isFalse);
+    }, variant: mac);
+  });
+
+  testWidgets('⌘⇧X in the message input turns Markdown on', (tester) async {
+    await pumpChat(tester);
+    await openTeamChat(tester);
+    final composer = find.byType(ChatComposerField).last;
+    await tester.tap(
+      find.descendant(of: composer, matching: find.byType(TextField)),
+    );
+    await tester.pump();
+    expect(tester.widget<ChatComposerField>(composer).markdown, isFalse);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<ChatComposerField>(find.byType(ChatComposerField).last)
+          .markdown,
+      isTrue,
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('Enter sends, Shift+Enter does not', (tester) async {
     await pumpChat(tester);

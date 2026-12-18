@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart'
-    show FlutterQuillLocalizations;
+    show FlutterQuillLocalizations, QuillEditor;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
@@ -55,4 +56,47 @@ void main() {
     }
     expect(find.byIcon(Icons.format_bold), findsNothing);
   });
+
+  testWidgets('⌘1–9 and ⌘F stay the app\'s: no heading, no search dialog', (
+    tester,
+  ) async {
+    final controller = HtmlEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(
+          variant: AppThemeVariant.light,
+          surface: SurfaceStyle.outline,
+          density: AppDensity.comfortable,
+        ),
+        localizationsDelegates: const [
+          ...AppL10n.localizationsDelegates,
+          FlutterQuillLocalizations.delegate,
+        ],
+        supportedLocales: AppL10n.supportedLocales,
+        home: Scaffold(body: RichTextEditor(controller: controller)),
+      ),
+    );
+    tester
+        .widget<QuillEditor>(find.byType(QuillEditor))
+        .focusNode
+        .requestFocus();
+    controller.quill.replaceText(0, 0, 'Steps', null);
+    await tester.pump();
+
+    // Quill picks ⌘ or Ctrl once, by the platform it first runs on.
+    for (final held in [
+      LogicalKeyboardKey.metaLeft,
+      LogicalKeyboardKey.controlLeft,
+    ]) {
+      for (final key in [LogicalKeyboardKey.digit1, LogicalKeyboardKey.keyF]) {
+        await tester.sendKeyDownEvent(held);
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyUpEvent(held);
+        await tester.pumpAndSettle();
+        expect(controller.html, isNot(contains('<h1')), reason: '$held $key');
+        expect(find.byType(Dialog), findsNothing, reason: '$held $key');
+      }
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

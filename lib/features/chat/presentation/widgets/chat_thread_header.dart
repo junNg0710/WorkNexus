@@ -8,6 +8,7 @@ import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/chat_colors.dart';
+import '../../../../core/util/command_shortcuts.dart';
 import '../../../../core/widgets/app_icon_button.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -72,7 +73,9 @@ class ChatThreadHeader extends ConsumerWidget {
               SizedBox(width: s.md),
               AppIconButton(
                 icon: LucideIcons.search300,
-                tooltip: AppL10n.of(context).chatSearchInChat,
+                tooltip: AppL10n.of(
+                  context,
+                ).chatSearchInChatShortcut(commandShortcutLabel('F')),
                 selected: searching,
                 onPressed: () => toggleChatSearch(context, ref, thread),
               ),

@@ -70,6 +70,15 @@ class _ChatSearchPanelState extends ConsumerState<ChatSearchPanel> {
       _text.clear();
       _takeFocus();
     });
+    // ⌘/Ctrl+F again: back to the field, ready for other words.
+    ref.listen(chatFindRequestProvider, (_, request) {
+      if (!request.inChat) return;
+      _text.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _text.text.length,
+      );
+      _takeFocus();
+    });
     // A click on a result is no reason to leave the field: the keys go on
     // stepping from there.
     return TextFieldTapRegion(

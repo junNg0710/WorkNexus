@@ -14,12 +14,36 @@ void toggleChatSearch(BuildContext context, WidgetRef ref, ChatThreadKey chat) {
   if (ref.read(chatThreadSearchProvider(chat)).isOpen) {
     return closeChatSearch(context, ref, chat);
   }
+  _openChatSearch(ref, chat);
+}
+
+void _openChatSearch(WidgetRef ref, ChatThreadKey chat) {
   final thread = ref.read(openReplyThreadProvider(chat).notifier);
   ref
       .read(chatThreadSearchProvider(chat).notifier)
       .open(replyThread: thread.state);
   // The results would be under it.
   thread.state = null;
+}
+
+/// ⌘/Ctrl+F in the chat of [accountId]: the caret goes to the open chat's
+/// search, opening it (or bringing its results back) first; with no chat
+/// open, to the chat list's search.
+void findInChat(WidgetRef ref, String accountId) {
+  final request = ref.read(chatFindRequestProvider.notifier);
+  final gid = ref.read(selectedChatGidProvider(accountId));
+  if (gid == null) {
+    request.state = (inChat: false, press: request.state.press + 1);
+    return;
+  }
+  final chat = (accountId: accountId, chatGid: gid);
+  final search = ref.read(chatThreadSearchProvider(chat));
+  // Opening, the search takes the caret by itself.
+  if (!search.isOpen) return _openChatSearch(ref, chat);
+  if (search.isListAway) {
+    ref.read(chatThreadSearchProvider(chat).notifier).showList(shown: true);
+  }
+  request.state = (inChat: true, press: request.state.press + 1);
 }
 
 /// Ends the search of chat [chat]: beside it is what was there before. With

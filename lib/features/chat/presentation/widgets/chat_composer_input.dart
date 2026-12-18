@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/editor_app_keys.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'chat_composer_controller.dart';
 import 'chat_editor_styles.dart';
@@ -56,11 +57,11 @@ class _ChatComposerInputState extends State<ChatComposerInput> {
 
   KeyEventResult? _key(KeyEvent event, Node? _) {
     if (widget.onKey?.call(event) case final result?) return result;
+    if (keepAppKeysFromEditor(event) case final result?) return result;
     final keys = HardwareKeyboard.instance;
     if (!keys.isControlPressed && !keys.isMetaPressed) return null;
-    final key = event.logicalKey;
-    // The editor's search and image dialogs have no place in a message.
-    if (key == LogicalKeyboardKey.keyF || key == LogicalKeyboardKey.keyG) {
+    // The editor's image dialog has no place in a message.
+    if (event.logicalKey == LogicalKeyboardKey.keyG) {
       return KeyEventResult.handled;
     }
     return null;

@@ -12,6 +12,7 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/util/command_shortcuts.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/usecases/search_local_tickets.dart';
 import '../providers/board_providers.dart';
@@ -20,7 +21,7 @@ import 'search_results_overlay.dart';
 import 'search_trailing_affordance.dart';
 
 /// Contextual ticket search in a board's toolbar (design §7, specs S2.3).
-/// Features 150ms debounce, Ctrl/Cmd+K global focus, contextual placeholder,
+/// Features 150ms debounce, Ctrl/Cmd+F or K global focus, contextual placeholder,
 /// keyboard navigation (↑/↓/Enter/Esc), and anchors [SearchResultsOverlay].
 class ContextualSearchField extends ConsumerStatefulWidget {
   const ContextualSearchField({super.key, this.scope});
@@ -65,10 +66,11 @@ class _ContextualSearchFieldState extends ConsumerState<ContextualSearchField> {
     // Boards the viewport keeps mounted off screen hold a field too: only
     // the one on screen takes Ctrl/Cmd+K.
     if (!mounted || !TickerMode.valuesOf(context).enabled) return false;
-    final isMetaOrControl =
-        HardwareKeyboard.instance.isMetaPressed ||
-        HardwareKeyboard.instance.isControlPressed;
-    if (isMetaOrControl && event.logicalKey == LogicalKeyboardKey.keyK) {
+    // ⌘/Ctrl+F finds on the page, as in other apps; ⌘/Ctrl+K as before.
+    if (isCommandKeyDown(event, const [
+      LogicalKeyboardKey.keyF,
+      LogicalKeyboardKey.keyK,
+    ])) {
       _focusNode.requestFocus();
       _controller.selection = TextSelection(
         baseOffset: 0,

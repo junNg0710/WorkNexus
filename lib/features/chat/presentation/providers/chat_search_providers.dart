@@ -20,6 +20,13 @@ typedef ChatSearchResults = ({List<ChatMessage> messages, bool hasMore});
 
 const _noResults = (messages: <ChatMessage>[], hasMore: false);
 
+/// The last ⌘/Ctrl+F in the chat: whether it sent the caret to the open
+/// chat's search ([inChat]) or to the chat list's. [press] counts the
+/// presses, so pressing again with the caret elsewhere still moves it.
+final chatFindRequestProvider = StateProvider<({bool inChat, int press})>(
+  (ref) => (inChat: false, press: 0),
+);
+
 /// How far back searches of an account look, in whichever chat.
 final chatSearchPeriodProvider = StateProvider.family<ChatSearchPeriod, String>(
   (ref, accountId) => ChatSearchPeriod.all,
