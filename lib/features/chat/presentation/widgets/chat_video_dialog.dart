@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../core/error/result.dart';
 import '../../../../core/platform/desktop_window_service.dart';
-import '../../../../core/platform/open_external.dart';
 import '../../../../core/platform/video_playback_hold.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -14,17 +12,19 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
 import '../providers/chat_video_playback.dart';
+import '../providers/chat_viewer_providers.dart';
 import 'attachment_download.dart';
-import 'chat_labels.dart';
 import 'chat_media_source.dart';
 import 'chat_media_strip.dart';
 import 'chat_media_switch.dart';
-import 'chat_media_viewer_bar.dart';
 import 'chat_media_viewer_frame.dart';
 import 'chat_video_controls.dart';
 import 'chat_video_overlays.dart';
+import 'chat_video_viewer_bar.dart';
 
-/// Player for a video sent in chat, in the image viewer's dark style. The file is played from the local cache: the platform player
+/// Player for a video sent in chat, in the image viewer's dark style: a
+/// smaller window over the app, or the whole window (Expand); a tap outside
+/// the smaller one closes it. The file is played from the local cache: the platform player
 /// cannot trust xxd's pinned self-signed certificate. Click toggles play;
 /// keys: Space, ←/→ (±10 s), ↑/↓ (volume), M (mute), F (full screen), Esc.
 class ChatVideoDialog extends ConsumerStatefulWidget {
@@ -91,6 +91,12 @@ class _ChatVideoDialogState extends ConsumerState<ChatVideoDialog> {
   Future<void> _toggleFullScreen() async {
     setState(() => _fullScreen = !_fullScreen);
     await _window.toggleFullScreen();
+  }
+
+  /// Expand / Restore, for this viewer and the next one.
+  void _toggleWindow() {
+    final full = ref.read(chatViewerFullWindowProvider.notifier);
+    full.state = !full.state;
   }
 
   /// A strip pick: the photo or video opens in this viewer's place.
@@ -191,10 +197,8 @@ class _ChatVideoDialogState extends ConsumerState<ChatVideoDialog> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final l = AppL10n.of(context);
     final player = _player;
-    final path = _path;
-    final size = player?.value.size;
+    final full = ref.watch(chatViewerFullWindowProvider);
     final thread = switch (widget.chatGid) {
       final gid? => (accountId: widget.accountId, chatGid: gid),
       null => null,
@@ -223,31 +227,20 @@ class _ChatVideoDialogState extends ConsumerState<ChatVideoDialog> {
         autofocus: true,
         child: ChatMediaViewerFrame(
           expanded: _fullScreen,
+          // Full screen fills the screen from either size.
+          windowed: !full && !_fullScreen,
+          onTapOutside: () => Navigator.of(context).pop(),
           child: Column(
             children: [
-              ChatMediaViewerBar(
-                title: source?.title ?? widget.video.name,
-                details: [
-                  if (source != null) widget.video.name,
-                  if (widget.video.size > 0) formatFileSize(widget.video.size),
-                  if (size != null && size.width > 0)
-                    '${size.width.round()}×${size.height.round()}',
-                  if (player != null) formatVideoTime(player.value.duration),
-                ],
-                onViewInChat: source?.viewInChat,
+              ChatVideoViewerBar(
+                video: widget.video,
+                player: player,
+                source: source,
+                path: _path,
+                onSave: _save,
                 onClose: () => Navigator.of(context).pop(),
-                actions: [
-                  ChatViewerButton(
-                    icon: LucideIcons.download300,
-                    tooltip: l.chatSaveAs,
-                    onPressed: player == null ? null : _save,
-                  ),
-                  ChatViewerButton(
-                    icon: LucideIcons.squareArrowOutUpRight300,
-                    tooltip: l.chatOpenWith,
-                    onPressed: path == null ? null : () => openExternally(path),
-                  ),
-                ],
+                fullWindow: full || _fullScreen,
+                onToggleFullWindow: _fullScreen ? null : _toggleWindow,
               ),
               Expanded(
                 child: Padding(

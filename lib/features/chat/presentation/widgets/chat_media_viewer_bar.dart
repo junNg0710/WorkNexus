@@ -138,6 +138,36 @@ class ChatViewerButton extends StatelessWidget {
   }
 }
 
+/// Expand / Restore: the viewer fills the window or is a smaller window over
+/// the app. The image and video viewers share it, after a divider.
+class ChatViewerWindowButton extends StatelessWidget {
+  const ChatViewerWindowButton({
+    super.key,
+    required this.fullWindow,
+    required this.onPressed,
+  });
+
+  /// Whether the viewer fills the window now.
+  final bool fullWindow;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const ChatViewerDivider(),
+        ChatViewerButton(
+          icon: fullWindow ? LucideIcons.minimize300 : LucideIcons.maximize300,
+          tooltip: fullWindow ? l.chatViewerRestore : l.chatViewerExpand,
+          onPressed: onPressed,
+        ),
+      ],
+    );
+  }
+}
+
 /// A short vertical rule between groups of viewer buttons.
 class ChatViewerDivider extends StatelessWidget {
   const ChatViewerDivider({super.key});

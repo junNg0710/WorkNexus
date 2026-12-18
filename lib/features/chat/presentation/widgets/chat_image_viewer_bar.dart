@@ -142,16 +142,8 @@ class ChatImageViewerBar extends StatelessWidget {
           tooltip: l.chatOpenWith,
           onPressed: onOpenExternally,
         ),
-        if (onToggleFullWindow case final toggle?) ...[
-          const ChatViewerDivider(),
-          ChatViewerButton(
-            icon: fullWindow
-                ? LucideIcons.minimize300
-                : LucideIcons.maximize300,
-            tooltip: fullWindow ? l.chatViewerRestore : l.chatViewerExpand,
-            onPressed: toggle,
-          ),
-        ],
+        if (onToggleFullWindow case final toggle?)
+          ChatViewerWindowButton(fullWindow: fullWindow, onPressed: toggle),
       ],
     );
   }
