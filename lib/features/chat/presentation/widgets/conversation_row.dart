@@ -77,15 +77,16 @@ class ConversationRow extends ConsumerWidget {
     );
   }
 
-  /// Whether the last message, still unread, names the user. Earlier unread
-  /// ones are not looked at: a listed chat knows only its last message.
+  /// Whether the last message, still unread, names the user or, in a group,
+  /// calls everyone (`@all`). Earlier unread ones are not looked at: a
+  /// listed chat knows only its last message.
   bool _mentioned(WidgetRef ref) {
     final last = chat.lastMessage;
     final self = ref.watch(chatSelfUserIdProvider(accountId)).value;
     return chat.unreadCount > 0 &&
         last != null &&
         self != null &&
-        const MentionsUser()(last, self);
+        const MentionsUser()(last, self, group: chat.type == ChatType.group);
   }
 }
 
