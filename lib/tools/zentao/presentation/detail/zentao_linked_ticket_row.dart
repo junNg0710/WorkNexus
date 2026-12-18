@@ -10,6 +10,7 @@ import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/semantic.dart';
+import '../../../../core/util/labels.dart';
 import '../../../../core/util/ticket_flow_labels.dart';
 import '../../../../core/widgets/tinted_pill.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -89,7 +90,7 @@ class ZenTaoLinkedTicketRow extends ConsumerWidget {
               ),
             ),
             if ((severity, hue) case (final level?, final hue?))
-              TintedPill(color: hue, label: 'S$level'),
+              TintedPill(color: hue, label: severityCode(level)),
             PersonFace(
               accountId: ticket.accountId,
               who: ticket.assignee,

@@ -53,7 +53,12 @@ class _ZenTaoDetailsCardState extends ConsumerState<ZenTaoDetailsCard> {
     final facts = const ListZenTaoTicketFacts()(ticket);
     final more = facts.groups.fold(0, (n, g) => n + g.$2.length);
     final severity = ticket.severity;
+    final severityName = zentaoSeverityLabel(severity);
     final level = ticket.priority.level + 1;
+    final priorityFull = l.ticketPriorityName(
+      level,
+      priorityName(l, ticket.priority),
+    );
     final type = switch (entity) {
       ZenTaoBugEntity(:final bugType) => zentaoBugTypeLabel(bugType),
       ZenTaoTaskEntity(:final taskType) => zentaoTaskTypeLabel(taskType),
@@ -71,7 +76,13 @@ class _ZenTaoDetailsCardState extends ConsumerState<ZenTaoDetailsCard> {
               if (entity is ZenTaoBugEntity)
                 ZenTaoDetailFieldRow(
                   label: l.fieldSeverity,
-                  text: zentaoSeverityLabel(severity) ?? l.none,
+                  // S1…S4 as in the List; the name in the tooltip.
+                  text: severityName == null || severity == null
+                      ? l.none
+                      : severityCode(severity),
+                  tooltip: severityName == null || severity == null
+                      ? null
+                      : l.ticketSeverityName(severity, severityName),
                   lead: switch (severityColor(c, severity)) {
                     final hue? => Container(
                       width: context.sizes.severityDot,
@@ -86,17 +97,13 @@ class _ZenTaoDetailsCardState extends ConsumerState<ZenTaoDetailsCard> {
                 ),
               ZenTaoDetailFieldRow(
                 label: l.priority,
+                // P1…P4 as in the List; the name in the tooltip.
                 text: hasExplicitPriority(ticket)
-                    ? priorityName(l, ticket.priority)
+                    ? priorityCode(ticket.priority)
                     : l.none,
+                tooltip: hasExplicitPriority(ticket) ? priorityFull : null,
                 lead: hasExplicitPriority(ticket)
-                    ? PriorityBars(
-                        ticket.priority,
-                        label: l.ticketPriorityName(
-                          level,
-                          priorityName(l, ticket.priority),
-                        ),
-                      )
+                    ? PriorityBars(ticket.priority, label: priorityFull)
                     : null,
               ),
               _DueRow(ticket: ticket),

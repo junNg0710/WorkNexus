@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../domain/value_objects/priority.dart';
 import '../domain/value_objects/provider_type.dart';
 import '../domain/value_objects/unified_status.dart';
+import '../util/labels.dart';
 import 'app_colors.dart';
 import 'app_radii.dart';
 
@@ -50,7 +51,7 @@ String priorityLabel(ProviderType prov, Priority p) {
     ProviderType.github => 'P$lv',
     ProviderType.gitlab => 'priority::${lv + 1}',
     ProviderType.jira => '◆ ${const ['Highest', 'High', 'Medium', 'Low'][lv]}',
-    ProviderType.zentao => 'Pri ${lv + 1}',
+    ProviderType.zentao => priorityCode(p),
   };
 }
 

@@ -6,6 +6,7 @@ import '../theme/app_radii.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../theme/semantic.dart';
+import '../util/labels.dart';
 import '../util/zentao_labels.dart';
 
 /// A compact tinted pill (optional leading icon + label), tinted from [color].
@@ -83,6 +84,10 @@ class SeverityTag extends StatelessWidget {
     final color = severityColor(c, severity);
     final name = zentaoSeverityLabel(severity);
     if (color == null || name == null) return const SizedBox.shrink();
-    return TintedPill(color: color, label: 'S$severity · $name', large: large);
+    return TintedPill(
+      color: color,
+      label: '${severityCode(severity ?? 0)} · $name',
+      large: large,
+    );
   }
 }

@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/navigation/person_chip.dart';
-
 import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/semantic.dart';
+import '../../../../core/util/labels.dart';
 import '../../../../core/util/zentao_labels.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -23,7 +23,7 @@ class SeverityTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final color = severityColor(c, severity) ?? c.textTertiary;
-    final label = zentaoSeverityLabel(severity) ?? 'S$severity';
+    final label = zentaoSeverityLabel(severity) ?? severityCode(severity);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: context.spacing.sm,

@@ -60,7 +60,7 @@ class ZenTaoCardTopLine extends ConsumerWidget {
               waitDuration: const Duration(milliseconds: 400),
               child: TintedPill(
                 color: severityColor(c, level) ?? c.textTertiary,
-                label: 'S$level',
+                label: severityCode(level),
                 bordered: false,
               ),
             ),

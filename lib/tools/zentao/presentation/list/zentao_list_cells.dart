@@ -93,7 +93,11 @@ class _SeverityCell extends StatelessWidget {
       child: Tooltip(
         message: AppL10n.of(context).ticketSeverityName(level, name),
         waitDuration: const Duration(milliseconds: 400),
-        child: TintedPill(color: color, label: 'S$level', bordered: false),
+        child: TintedPill(
+          color: color,
+          label: severityCode(level),
+          bordered: false,
+        ),
       ),
     );
   }
@@ -115,7 +119,7 @@ class _PriorityCell extends StatelessWidget {
       children: [
         PriorityBars(ticket.priority, label: name),
         Text(
-          'P$level',
+          priorityCode(ticket.priority),
           style: context.typography.listCell.copyWith(
             color: context.colors.textSecondary,
           ),
