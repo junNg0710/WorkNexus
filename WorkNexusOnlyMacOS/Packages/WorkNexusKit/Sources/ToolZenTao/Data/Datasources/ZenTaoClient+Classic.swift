@@ -167,14 +167,15 @@ extension ZenTaoClient {
 
     /// POSTs `body` - a field map (form-urlencoded; list values are sent as repeated `key=` pairs, so name array
     /// fields `key[]`) or multipart (files) - to classic action `actionPath`.
-    func classicPost(_ actionPath: String, _ body: ZenTaoBody) async throws -> ZenTaoResponse {
+    /// A write by default, so it waits `ZenTaoRequest.writeTimeout`; a read sent as a form (the search) passes its own.
+    func classicPost(_ actionPath: String, _ body: ZenTaoBody, timeout: TimeInterval = ZenTaoRequest.writeTimeout) async throws -> ZenTaoResponse {
         let token = try await ensureToken()
         return try await perform(ZenTaoRequest(
             method: "POST",
             url: try url("\(baseUrl)/\(actionPath).json", query: [("zentaosid", token)]),
             headers: classicHeaders(token),
             // A picture uploaded for a text is kept only if the text names it as ZenTao does (`zentaoOwnImageLinks`).
-            body: body.withOwnImageLinks(baseUrl: baseUrl)))
+            body: body.withOwnImageLinks(baseUrl: baseUrl), timeout: timeout))
     }
 
     /// GETs classic page `path` as JSON (`{base}/{path}.json`).

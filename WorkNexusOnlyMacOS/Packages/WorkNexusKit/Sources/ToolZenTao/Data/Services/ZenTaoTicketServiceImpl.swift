@@ -21,7 +21,13 @@ public final class ZenTaoTicketServiceImpl: ZenTaoTicketService, ZenTaoViewPages
     }
 
     public func fetchZenTaoTicket(host: String, type: String, id: String) async -> Outcome<String> {
-        let account = await accounts.zentaoAccounts().first { URL(string: $0.baseUrl ?? "")?.host == host }
+        await fetchZenTaoTicket(host: host, type: type, id: id, accountId: nil)
+    }
+
+    public func fetchZenTaoTicket(host: String, type: String, id: String, accountId: String?) async -> Outcome<String> {
+        let account = await accounts.zentaoAccounts().first { a in
+            accountId.map { a.id == $0 } ?? (URL(string: a.baseUrl ?? "")?.host == host)
+        }
         guard let account, account.credentialsRef != nil else { return .failure(.notFound("No ZenTao account for this link")) }
         guard let adapter = await adapters.adapter(accountId: account.id) else { return .failure(.auth("ZenTao account is not signed in")) }
         let stub = Ticket(

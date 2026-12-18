@@ -23,7 +23,7 @@ extension ZenTaoClient {
         var form = ZenTaoForm()
         form.put("words", words)
         form.put("type[]", list: types)
-        let res = try await classicPost("search-index-0-\(page)", .form(form))
+        let res = try await classicPost("search-index-0-\(page)", .form(form), timeout: 30)
         guard let view = classicView(res) else { return [] }
         return listOrMapValues(view["results"]).compactMap(asMap).compactMap { hit in
             guard let type = str(hit["objectType"]), let id = zentaoInt(hit["objectID"]), id > 0 else { return nil }

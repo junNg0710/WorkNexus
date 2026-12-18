@@ -463,6 +463,32 @@ final class ZenTaoLocalTests: XCTestCase {
         XCTAssertEqual(tickets.stored.first?.title, "Linked")
         let unknown = await service.fetchZenTaoTicket(host: "other.example", type: "bug", id: "1")
         XCTAssertEqual(unknown.failure, .notFound("No ZenTao account for this link"))
+        // Asked through an account by name, that account is the one used, whatever the host says.
+        let own = try await service.fetchZenTaoTicket(host: "other.example", type: "bug", id: "6492", accountId: account.id).get()
+        XCTAssertEqual(own, id)
+        let other = await service.fetchZenTaoTicket(host: "zt.example", type: "bug", id: "6492", accountId: "someone-else")
+        XCTAssertEqual(other.failure, .notFound("No ZenTao account for this link"))
+    }
+
+    /// Once ZenTao answered the new id the bug or task is saved: a refresh that failed used to report it unsaved, and
+    /// saving again created it twice.
+    func testASavedTicketWhoseRefreshFailedStillAnswersItsId() {
+        XCTAssertEqual(ZenTaoTicketEditorService.saved(.success("zt:bug:7"), accountId: "zt", type: "bug", id: "7"), "zt:bug:7")
+        XCTAssertEqual(ZenTaoTicketEditorService.saved(.failure(.network("down")), accountId: "zt", type: "task", id: "9"),
+                       zenTaoTicketId(accountId: "zt", type: "task", id: "9"))
+    }
+
+    func testACreateThatTimedOutSaysItMayAlreadyExist() {
+        let late = ZenTaoError.timedOut("The request timed out.")
+        XCTAssertEqual(ZenTaoTicketEditorService.failure(of: late, creating: "bug"),
+                       .network("ZenTao did not answer in time - the bug may have been created. Check ZenTao before saving again."))
+        XCTAssertEqual(ZenTaoTicketEditorService.failure(of: late), .network("The request timed out."), "an edit can be saved again")
+        XCTAssertEqual(ZenTaoTicketEditorService.failure(of: .connection("offline"), creating: "task"), .network("offline"))
+        XCTAssertEqual(ZenTaoTicketEditorService.failure(of: .format("x"), creating: "task"), .parse("ZenTao sent an unreadable form"))
+        XCTAssertEqual(zentaoFailure(late), .network("ZenTao request failed [receiveTimeout]: The request timed out."))
+        // A classic write waits longer than a read: ZenTao goes on after the app stops waiting.
+        XCTAssertEqual(ZenTaoRequest(url: URL(string: "https://z.example")!).timeout, 30)
+        XCTAssertEqual(ZenTaoRequest.writeTimeout, 120)
     }
 
     func testTaskBugsAreReadOnceWhileTheirCoverageIsFresh() async throws {

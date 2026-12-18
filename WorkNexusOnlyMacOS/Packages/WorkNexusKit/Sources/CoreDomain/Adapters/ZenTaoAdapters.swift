@@ -63,6 +63,8 @@ public protocol ZenTaoTicketService: Sendable {
     /// Fetches bug/task/story `id` of `type` from the connected ZenTao account on `host`, stores it and returns
     /// its WorkNexus ticket id.
     func fetchZenTaoTicket(host: String, type: String, id: String) async -> Outcome<String>
+    /// The same through account `accountId` rather than the first one on `host` (nil: the first one).
+    func fetchZenTaoTicket(host: String, type: String, id: String, accountId: String?) async -> Outcome<String>
     func listProducts(accountId: String) async -> Outcome<[ProviderProduct]>
     func cachedProducts(accountId: String) async -> [ProviderProduct]?
     func listProjects(accountId: String) async -> Outcome<[ProviderProject]>
@@ -71,6 +73,12 @@ public protocol ZenTaoTicketService: Sendable {
     func fetchZenTaoMessages(accountId: String) async -> Outcome<ZenTaoRawReply>
     func zenTaoMessageAction(accountId: String, action: String) async -> Outcome<Void>
     func fetchZenTaoUserInfo(accountId: String, fields: String, limit: Int) async -> Outcome<ZenTaoRawReply>
+}
+
+public extension ZenTaoTicketService {
+    func fetchZenTaoTicket(host: String, type: String, id: String, accountId: String?) async -> Outcome<String> {
+        await fetchZenTaoTicket(host: host, type: type, id: id)
+    }
 }
 
 /// Ported from: lib/tools/zentao/domain/repositories/zentao_team_members.dart

@@ -59,7 +59,7 @@ extension ZenTaoError {
             if hasResponse && code < 400 { return .validation(message) }
             return .network(message)
         case .cancelled: return .network("ZenTao request failed")
-        case .connection(let m), .format(let m): return .network(m)
+        case .connection(let m), .timedOut(let m), .format(let m): return .network(m)
         }
     }
 }

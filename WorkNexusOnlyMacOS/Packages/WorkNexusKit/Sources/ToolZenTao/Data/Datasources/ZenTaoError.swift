@@ -10,13 +10,15 @@ public enum ZenTaoError: Error, Sendable, Equatable {
     case http(status: Int?, message: String, hasResponse: Bool)
     case cancelled
     case connection(String)
+    /// The server did not answer in time (Dio's `receiveTimeout`): the request may well have reached it.
+    case timedOut(String)
     /// A `FormatException`: a reply that is not the JSON it should be.
     case format(String)
 
     public var statusCode: Int? { if case .http(let s, _, _) = self { return s } else { return nil } }
     public var message: String {
         switch self {
-        case .http(_, let m, _), .connection(let m), .format(let m): return m
+        case .http(_, let m, _), .connection(let m), .timedOut(let m), .format(let m): return m
         case .cancelled: return "cancelled"
         }
     }
@@ -31,6 +33,7 @@ func zentaoFailure(_ error: Error) -> Failure {
         if status == 401 || status == 403 { return .auth("ZenTao authentication failed") }
         return .network("ZenTao request failed [badResponse]: \(message)")
     case ZenTaoError.connection(let m): return .network("ZenTao request failed [connectionError]: \(m)")
+    case ZenTaoError.timedOut(let m): return .network("ZenTao request failed [receiveTimeout]: \(m)")
     case ZenTaoError.format(let m): return .parse("ZenTao response could not be parsed: \(m)")
     case is CancellationError: return .cancelled("ZenTao request cancelled")
     default: return .parse("ZenTao response could not be parsed: \(error)")

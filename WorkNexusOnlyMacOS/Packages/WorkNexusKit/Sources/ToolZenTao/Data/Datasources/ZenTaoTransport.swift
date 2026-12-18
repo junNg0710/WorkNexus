@@ -45,6 +45,11 @@ struct ZenTaoRequest {
     var followRedirects = true
     /// Bytes mode: the body is never JSON-decoded.
     var rawBytes = false
+    /// Seconds waited for the reply (Dart: receiveTimeout 30 s; a classic write waits `writeTimeout`).
+    var timeout: TimeInterval = 30
+    /// A write keeps going server-side after we stop waiting (uploads, CC mail sent before ZenTao answers), so it is
+    /// given up later than a read.
+    static let writeTimeout: TimeInterval = 120
 
     var isAuthCall: Bool { url.path.hasSuffix("/tokens") }
 }
@@ -159,7 +164,8 @@ final class ZenTaoTransport: @unchecked Sendable {
     func send(_ request: ZenTaoRequest) async throws -> ZenTaoResponse {
         var req = URLRequest(url: request.url)
         req.httpMethod = request.method
-        req.timeoutInterval = 30
+        // The request's own wait is the one URLSession keeps (measured: it wins over the session's).
+        req.timeoutInterval = request.timeout
         req.httpShouldHandleCookies = false
         req.cachePolicy = .reloadIgnoringLocalCacheData
         for (k, v) in request.headers { req.setValue(v, forHTTPHeaderField: k) }
@@ -187,6 +193,8 @@ final class ZenTaoTransport: @unchecked Sendable {
             throw ZenTaoError.cancelled
         } catch let e as URLError where e.code == .cancelled {
             throw ZenTaoError.cancelled
+        } catch let e as URLError where e.code == .timedOut {
+            throw ZenTaoError.timedOut(e.localizedDescription)
         } catch let e as URLError {
             throw ZenTaoError.connection(e.localizedDescription)
         } catch {

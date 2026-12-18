@@ -10,21 +10,42 @@ public struct ZenTaoTicketEditorService: ZenTaoTicketEditor {
 
     public init(clients: ZenTaoClientProvider, tickets: ZenTaoTicketService) { self.clients = clients; self.tickets = tickets }
 
-    private func run<T>(_ accountId: String, _ body: (ZenTaoTicketForms) async throws -> T) async -> Outcome<T> {
+    /// - Parameter creating: "bug" or "task" when `body` creates one (see `failure(of:creating:)`).
+    private func run<T>(_ accountId: String, creating: String? = nil, _ body: (ZenTaoTicketForms) async throws -> T) async -> Outcome<T> {
         guard let client = await clients.zenTaoClient(accountId: accountId) else { return .failure(.auth("ZenTao account is not signed in")) }
         do { return .success(try await body(ZenTaoTicketForms(client: client))) }
         catch let f as Failure { return .failure(f) }
-        catch let e as ZenTaoError {
-            if case .format = e { return .failure(.parse("ZenTao sent an unreadable form")) }
-            return .failure(.network(e.message.isEmpty ? "ZenTao request failed" : e.message))
-        } catch { return .failure(.parse("ZenTao sent an unreadable form")) }
+        catch let e as ZenTaoError { return .failure(Self.failure(of: e, creating: creating)) }
+        catch { return .failure(.parse("ZenTao sent an unreadable form")) }
     }
 
-    /// Stores ZenTao `type` `id` (just saved) and returns its ticket id.
+    /// What a failed form request is reported as. A create that timed out waiting for ZenTao's reply reached ZenTao,
+    /// which may well have created it: saving again blindly would duplicate it, so the message says to look first.
+    static func failure(of error: ZenTaoError, creating: String? = nil) -> Failure {
+        switch error {
+        case .format: return .parse("ZenTao sent an unreadable form")
+        case .timedOut:
+            if let creating {
+                return .network("ZenTao did not answer in time - the \(creating) may have been created. Check ZenTao before saving again.")
+            }
+            fallthrough
+        default: return .network(error.message.isEmpty ? "ZenTao request failed" : error.message)
+        }
+    }
+
+    /// Stores ZenTao `type` `id` (just saved) and returns its ticket id. The bug or task is already in ZenTao here, so a
+    /// failed refresh still answers its id: reporting it as not saved had the user save again and create it twice. The
+    /// next sync stores it instead. The refresh reads through the editor's own account, not the first one on its host.
     private func store(_ accountId: String, _ type: String, _ id: String) async -> Outcome<String> {
         let client = await clients.zenTaoClient(accountId: accountId)
         let host = client.flatMap { URL(string: $0.baseUrl)?.host } ?? ""
-        return await tickets.fetchZenTaoTicket(host: host, type: type, id: id)
+        let refreshed = await tickets.fetchZenTaoTicket(host: host, type: type, id: id, accountId: accountId)
+        return .success(Self.saved(refreshed, accountId: accountId, type: type, id: id))
+    }
+
+    static func saved(_ refreshed: Outcome<String>, accountId: String, type: String, id: String) -> String {
+        if case .success(let ticketId) = refreshed { return ticketId }
+        return zenTaoTicketId(accountId: accountId, type: type, id: id)
     }
 
     public func newBugForm(accountId: String, productId: String, copyOf: String?, executionId: String?, taskId: String?) async -> Outcome<BugForm> {
@@ -44,7 +65,7 @@ public struct ZenTaoTicketEditorService: ZenTaoTicketEditor {
     }
 
     public func saveBug(accountId: String, form: BugForm, draft: BugDraft, uid: String) async -> Outcome<String> {
-        switch await run(accountId, { try await $0.saveBug(form, draft, uid: uid) }) {
+        switch await run(accountId, creating: draft.id == nil ? "bug" : nil, { try await $0.saveBug(form, draft, uid: uid) }) {
         case .success(let id): return await store(accountId, "bug", id)
         case .failure(let f): return .failure(f)
         }
@@ -63,7 +84,7 @@ public struct ZenTaoTicketEditorService: ZenTaoTicketEditor {
     }
 
     public func saveTask(accountId: String, form: TaskForm, draft: TaskDraft, uid: String) async -> Outcome<String> {
-        switch await run(accountId, { try await $0.saveTask(form, draft, uid: uid) }) {
+        switch await run(accountId, creating: draft.id == nil ? "task" : nil, { try await $0.saveTask(form, draft, uid: uid) }) {
         case .success(let id): return await store(accountId, "task", id)
         case .failure(let f): return .failure(f)
         }
