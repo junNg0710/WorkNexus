@@ -31,7 +31,8 @@ final class BundledStickerPacksTests: XCTestCase {
     }
 
     /// The WorkNexus work stickers, with "Ko Cần Biết!", "Gửi cái tên ai làm", "Ko quan tâm" and "Thầy vô" (drawn for macOS
-    /// first, upstream now) and "Có làm được không?" among them, drawn like the rest (256 × 256).
+    /// first, upstream now) and "Có làm được không?" among them, drawn like the rest: 128 × 128, the size the
+    /// other clients show a sticker at (it is sent as it is, so 256 showed twice as large there).
     func testTheWorkNexusPackHasTheMacOSOnlyStickers() async throws {
         let repo = LocalStickerRepository(bundleRoot: stickersRoot, directory: FileManager.default.temporaryDirectory.appendingPathComponent("st_\(UUID().uuidString)"))
         let pack = try await repo.stickers().get().filter { $0.pack == "WorkNexus" }
@@ -40,7 +41,7 @@ final class BundledStickerPacksTests: XCTestCase {
             let sticker = try XCTUnwrap(pack.first { $0.name == name }, name)
             let source = try XCTUnwrap(CGImageSourceCreateWithURL(URL(fileURLWithPath: sticker.location) as CFURL, nil))
             let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
-            XCTAssertEqual(image.width, 256); XCTAssertEqual(image.height, 256)
+            XCTAssertEqual(image.width, 128); XCTAssertEqual(image.height, 128)
         }
     }
 

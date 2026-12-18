@@ -17,13 +17,15 @@ public enum ChatMediaItem: Hashable, Sendable {
     }
 }
 
-/// Whether a picture message is a sticker: a Telegram sticker (tgs), a sticker-sized WebP / GIF (512 px at most), or a
-/// picture named like one of the stickers this Mac knows (the bundled packs, the user's own) at sticker size.
+/// Whether a picture message is a sticker: one sent under the sticker mark (`StickerFileName`, whatever its size), a
+/// Telegram sticker (tgs), a sticker-sized WebP / GIF (512 px at most), or a picture named like one of the stickers this
+/// Mac knows (the bundled packs, the user's own) at sticker size.
 public struct IsStickerImage: Sendable {
     public static let maxSide = 512
     public init() {}
 
     public func callAsFunction(_ image: ImageContent, knownNames: Set<String> = []) -> Bool {
+        if StickerFileName.isMarked(image.name) { return true }
         let ext = (image.name as NSString).pathExtension.lowercased()
         if ext == "tgs" { return true }
         guard let w = image.width, let h = image.height, max(w, h) <= Self.maxSide else { return false }

@@ -59,7 +59,7 @@ struct ChatImageViewer: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ChatImageViewerBar(name: item.name, facts: facts, note: note, zoom: scale, actions: actions)
+            ChatImageViewerBar(name: StickerFileName.shown(item.name), facts: facts, note: note, zoom: scale, actions: actions)
             ZStack {
                 theme.colors.scrim.opacity(0.92)
                 if case .video(let file) = item {
@@ -153,7 +153,7 @@ struct ChatImageViewer: View {
     private func saveAs() {
         guard let repo = services?.chat else { return }
         Task {
-            switch await AttachmentActions.saveAs(TransferKey(accountId: accountId, content: content), name: item.name, repo) {
+            switch await AttachmentActions.saveAs(TransferKey(accountId: accountId, content: content), name: StickerFileName.shown(item.name), repo) {
             case .success?: say(appString("chatSaved", "Saved"))
             case .failure(let f)?: say(f.message)
             case nil: break

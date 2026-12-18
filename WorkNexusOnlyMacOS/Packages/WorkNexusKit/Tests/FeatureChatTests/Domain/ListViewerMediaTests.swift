@@ -19,6 +19,19 @@ final class ListViewerMediaTests: XCTestCase {
         XCTAssertFalse(isSticker(image("ko_can_biet.png", 2000, 2000), knownNames: ["ko_can_biet.png"]))
     }
 
+    func testAStickerSentUnderTheMarkIsOneWhateverItsSizeOrKind() {
+        let isSticker = IsStickerImage()
+        XCTAssertTrue(isSticker(image("wn-sticker_cam_on.png", 128, 128)), "a PNG no pack on this Mac names")
+        XCTAssertTrue(isSticker(image("WN-Sticker_IMG_3403.JPG", 2000, 1500)), "somebody's own sticker, any letter case")
+        XCTAssertTrue(isSticker(ImageContent(fileId: 1, name: "wn-sticker_x.png", size: 10, time: 0)), "no size recorded")
+        XCTAssertFalse(isSticker(image("my wn-sticker_x.png", 128, 128)), "the mark leads the name")
+        XCTAssertEqual(StickerFileName.of("cam_on.png"), "wn-sticker_cam_on.png")
+        XCTAssertEqual(StickerFileName.of("wn-sticker_cam_on.png"), "wn-sticker_cam_on.png", "marked once")
+        XCTAssertEqual(StickerFileName.shown("wn-sticker_cam_on.png"), "cam_on.png")
+        XCTAssertEqual(StickerFileName.shown("photo.png"), "photo.png")
+        XCTAssertFalse(StickerFileName.isMarked("wn-"))
+    }
+
     func testTheViewerListsPicturesAndVideosButNoStickers() {
         let photo = image("shot.png", 2880, 1800), gif = image("fun.gif", 800, 600), sticker = image("028.webp", 256, 256)
         let named = image("gap.png", 256, 256)

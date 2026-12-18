@@ -80,8 +80,10 @@ public struct SaveImageAsSticker: Sendable {
     public init(_ chats: ChatRepository, _ stickers: StickerRepository) { self.chats = chats; self.stickers = stickers }
     public func callAsFunction(accountId: String, content: MessageContent) async -> Outcome<ChatSticker> {
         guard case .image(let img) = content else { return .failure(.unexpected("Only images can become stickers")) }
+        // A received sticker is kept under its own name, not the mark it travelled with: sending it marks it again.
+        let name = StickerFileName.shown(img.name)
         switch await chats.loadAttachment(accountId: accountId, content: content, thumbnail: false) {
-        case .success(let bytes): return await stickers.add(bytes: bytes, name: img.name.isEmpty ? "sticker.png" : img.name)
+        case .success(let bytes): return await stickers.add(bytes: bytes, name: name.isEmpty ? "sticker.png" : name)
         case .failure(let f): return .failure(f)
         }
     }

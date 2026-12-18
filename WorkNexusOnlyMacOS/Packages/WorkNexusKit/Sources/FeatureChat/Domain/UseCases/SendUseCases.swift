@@ -47,13 +47,14 @@ public struct SendChatFile: Sendable {
 }
 
 /// Ported from: lib/features/chat/domain/usecases/send_sticker.dart
+/// Its file name is marked (`StickerFileName`) so every client can keep stickers out of a chat's shared photos.
 public struct SendSticker: Sendable {
     private let chats: ChatRepository, stickers: StickerRepository
     public init(_ chats: ChatRepository, _ stickers: StickerRepository) { self.chats = chats; self.stickers = stickers }
 
     public func callAsFunction(accountId: String, chatGid: String, sticker: ChatSticker, replyToId: Int? = nil) async -> Outcome<Void> {
         switch await stickers.bytes(sticker) {
-        case .success(let bytes): return await chats.sendFile(accountId: accountId, chatGid: chatGid, name: sticker.name, bytes: bytes, mimeType: nil, replyToId: replyToId)
+        case .success(let bytes): return await chats.sendFile(accountId: accountId, chatGid: chatGid, name: StickerFileName.of(sticker.name), bytes: bytes, mimeType: nil, replyToId: replyToId)
         case .failure(let f): return .failure(f)
         }
     }
