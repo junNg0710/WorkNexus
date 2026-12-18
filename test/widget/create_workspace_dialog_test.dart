@@ -67,4 +67,31 @@ void main() {
     // The dialog stays, ready to try again.
     expect(find.text('Create & Join'), findsOneWidget);
   });
+
+  testWidgets('the dialog speaks Vietnamese', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          supportedLocales: AppL10n.supportedLocales,
+          theme: buildAppTheme(
+            variant: AppThemeVariant.light,
+            surface: SurfaceStyle.outline,
+            density: AppDensity.comfortable,
+          ),
+          home: const Scaffold(body: CreateWorkspaceDialog()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tạo không gian làm việc'), findsOneWidget);
+    expect(find.text('Tên'), findsOneWidget);
+    expect(find.text('Hủy'), findsOneWidget);
+
+    await tester.tap(find.text('Tạo và mở'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập tên'), findsOneWidget);
+  });
 }

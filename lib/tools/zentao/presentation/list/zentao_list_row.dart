@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/navigation/navigation_providers.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/chat_colors.dart';
@@ -51,7 +52,9 @@ class ZenTaoListRow extends ConsumerWidget {
     void open() {
       final keys = HardwareKeyboard.instance;
       if (keys.isMetaPressed || keys.isControlPressed) return toggle();
-      ref.read(appNavProvider.notifier).openTicket(ticket.id);
+      ref
+          .read(appNavProvider.notifier)
+          .openTicket(ticket.id, among: TicketSequence.of(context));
     }
 
     final base = ticked || current

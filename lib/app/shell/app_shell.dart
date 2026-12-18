@@ -25,6 +25,7 @@ import '../../features/notifications/presentation/widgets/notifications_panel.da
 import '../../features/panic_switch/presentation/widgets/panic_switch_listener.dart';
 import '../../shared/board/presentation/widgets/board_filter_keep_alive.dart';
 import '../../shared/detail/presentation/detail_overlay.dart';
+import '../../shared/detail/presentation/detail_placement.dart';
 import '../../tools/zentao/presentation/spotlight/zentao_spotlight_shortcut.dart';
 import 'account_sync_at_launch.dart';
 import 'app_nav_rail.dart';
@@ -119,6 +120,7 @@ class AppShell extends ConsumerWidget {
                                                 miniAppOnScreen,
                                           ),
                                           const Expanded(child: Viewport()),
+                                          const PinnedDetailSpace(),
                                         ],
                                       ),
                                       NotificationsPanel(

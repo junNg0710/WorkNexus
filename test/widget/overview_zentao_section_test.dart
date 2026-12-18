@@ -20,9 +20,8 @@ import 'package:work_nexus/features/workspace_overview/domain/entities/zentao_da
 import 'package:work_nexus/features/workspace_overview/presentation/pages/overview_page.dart';
 import 'package:work_nexus/features/workspace_overview/presentation/widgets/assigned_work_list.dart';
 import 'package:work_nexus/features/workspace_overview/presentation/widgets/dashboard_card.dart';
-import 'package:work_nexus/features/workspace_overview/presentation/widgets/dashboard_queue.dart';
 import 'package:work_nexus/features/workspace_overview/presentation/widgets/dashboard_work_view.dart';
-import 'package:work_nexus/features/workspace_overview/presentation/widgets/tool_card.dart';
+import 'package:work_nexus/features/workspace_overview/presentation/widgets/tool_strip.dart';
 import 'package:work_nexus/features/workspace_overview/presentation/widgets/zentao_overview_section.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 
@@ -115,7 +114,6 @@ void main() {
           ticketsProvider.overrideWith(
             (ref) => Stream.value([
               _ticket('1', 'Task', 'Wire up push'),
-              // More bugs than tasks: the cards' natural heights differ.
               for (var i = 2; i <= 5; i++) _ticket('$i', 'Bug', 'Bug no $i'),
             ]),
           ),
@@ -140,66 +138,16 @@ void main() {
   Finder card(String title) =>
       find.ancestor(of: find.text(title), matching: find.byType(DashboardCard));
 
-  Finder queue(String title) => find.ancestor(
-    of: find.text(title),
-    matching: find.byType(DashboardQueue),
-  );
-
-  testWidgets('the tool cards fill the row, ZenTao included; its section '
-      'follows, then the assigned work', (tester) async {
+  testWidgets('the work comes first, then the ZenTao section', (tester) async {
     await pump(tester, accounts: [_zentao, _github]);
 
-    final row = tester.getRect(find.byType(AssignedWorkList));
-    final cards = find.byType(ToolCard);
-    expect(cards, findsNWidgets(2));
-    // Two tools, two equal columns spanning the content width.
-    expect(tester.getRect(cards.first).left, closeTo(row.left, 1));
-    expect(tester.getRect(cards.last).right, closeTo(row.right, 1));
-    expect(
-      tester.getSize(cards.first).width,
-      closeTo(tester.getSize(cards.last).width, 1),
-    );
-    // ZenTao's card keeps the account-wide numbers.
-    expect(
-      find.descendant(of: cards.first, matching: find.text('My open tasks')),
-      findsOneWidget,
-    );
-
+    expect(find.byType(ToolChip), findsNWidgets(2));
+    final work = tester.getRect(find.byType(AssignedWorkList));
     final section = tester.getRect(find.byType(ZenTaoOverviewSection));
-    expect(section.top, greaterThan(tester.getRect(cards.first).bottom));
-    expect(row.top, greaterThan(section.bottom));
+    expect(section.top, greaterThan(work.bottom));
     expect(find.text('ZenTao · alice'), findsOneWidget);
-    expect(find.text('My tasks'), findsOneWidget);
-    expect(find.text('My bugs'), findsOneWidget);
-  });
-
-  testWidgets('a single tool fills the row', (tester) async {
-    await pump(tester, accounts: [_github]);
-
-    final row = tester.getRect(find.byType(AssignedWorkList));
-    final card = tester.getRect(find.byType(ToolCard));
-    expect(card.width, closeTo(row.width, 1));
-  });
-
-  testWidgets('"Show all" sits at the trailing edge of its card header and '
-      'My tasks matches My bugs in height', (tester) async {
-    await pump(tester, accounts: [_zentao, _github]);
-
-    for (final title in ['My tasks', 'My bugs']) {
-      final box = tester.getRect(queue(title));
-      final showAll = tester.getRect(
-        find.descendant(of: queue(title), matching: find.text('Show all')),
-      );
-      expect(box.right - showAll.right, lessThan(box.width * 0.1));
-    }
-    expect(
-      tester.getSize(queue('My tasks')).height,
-      tester.getSize(queue('My bugs')).height,
-    );
-    expect(
-      tester.getTopLeft(queue('My tasks')).dy,
-      tester.getTopLeft(queue('My bugs')).dy,
-    );
+    // Listed once, above: the section does not repeat the open work.
+    expect(find.text('Wire up push'), findsOneWidget);
   });
 
   testWidgets('executions and activity are capped, side by side at one '
@@ -229,8 +177,7 @@ void main() {
     await pump(tester, accounts: [_github, _gitlab]);
 
     expect(find.byType(ZenTaoOverviewSection), findsNothing);
-    expect(find.text('My tasks'), findsNothing);
-    expect(find.byType(ToolCard), findsNWidgets(2));
+    expect(find.byType(ToolChip), findsNWidgets(2));
     expect(find.byType(AssignedWorkList), findsOneWidget);
   });
 
@@ -244,7 +191,7 @@ void main() {
     );
 
     expect(find.byType(ZenTaoOverviewSection), findsNWidgets(2));
-    expect(find.byType(ToolCard), findsNWidgets(2));
+    expect(find.byType(ToolChip), findsNWidgets(2));
   });
 
   for (final width in [1400.0, 900.0, 420.0]) {
@@ -256,20 +203,18 @@ void main() {
       if (width < 900) {
         // Narrow: every card stacks.
         expect(
-          tester.getTopLeft(queue('My bugs')).dy,
-          greaterThan(tester.getBottomLeft(queue('My tasks')).dy - 1),
+          tester.getTopLeft(card('Recent activity')).dy,
+          greaterThan(tester.getBottomLeft(card('Executions')).dy - 1),
         );
       }
     });
   }
 
-  testWidgets('"Show all" opens the full list in the Overview\'s place and '
+  testWidgets('the full list opens in the Overview\'s place and '
       'back returns to it', (tester) async {
     await pump(tester, accounts: [_zentao, _github]);
 
-    await tester.tap(
-      find.descendant(of: queue('My bugs'), matching: find.text('Show all')),
-    );
+    await tester.tap(find.text('All tasks and bugs'));
     await tester.pumpAndSettle();
     expect(find.byType(DashboardWorkView), findsOneWidget);
     expect(find.byType(ZenTaoOverviewSection), findsNothing);

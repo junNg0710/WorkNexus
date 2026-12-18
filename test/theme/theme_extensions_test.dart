@@ -161,4 +161,14 @@ void main() {
       );
     });
   });
+
+  test('only code and references are set in the mono font', () {
+    const t = AppTypography();
+    for (final words in [t.badge, t.badgeSm, t.badgeLg, t.badgeXl, t.count]) {
+      expect(words.fontFamily, isNull);
+    }
+    for (final code in [t.mono, t.monoSm, t.monoXs]) {
+      expect(code.fontFamily, kMonoFont);
+    }
+  });
 }

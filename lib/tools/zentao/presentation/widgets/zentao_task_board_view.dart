@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/value_objects/zentao_task_column.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/board/presentation/widgets/board_column_frame.dart';
@@ -85,32 +86,35 @@ class _TaskColumn extends ConsumerWidget {
         _ => sum,
       },
     );
-    return BoardColumnFrame(
-      flat: true,
-      width: width,
-      onFold: onFold,
-      dot: dot,
-      label: label,
-      badge: badge,
-      side: switch (column.column) {
-        ZenTaoTaskColumn.notStarted ||
-        ZenTaoTaskColumn.inProgress ||
-        ZenTaoTaskColumn.paused when left > 0 => l.taskHoursLeft(
-          '${_hours(left)}${more ? '+' : ''}',
-        ),
-        ZenTaoTaskColumn.doneVerify => l.boardSideToVerify,
-        _ => '',
-      },
-      itemCount: column.tickets.length + (more ? 1 : 0),
-      itemBuilder: (context, i) => i == column.tickets.length
-          ? ZenTaoTaskColumnFooter(
-              column: column.column,
-              visible: column.tickets.length,
-            )
-          : ZenTaoBoardCard(
-              column.tickets[i],
-              key: ValueKey(column.tickets[i].id),
-            ),
+    return TicketSequence(
+      ids: [for (final t in column.tickets) t.id],
+      child: BoardColumnFrame(
+        flat: true,
+        width: width,
+        onFold: onFold,
+        dot: dot,
+        label: label,
+        badge: badge,
+        side: switch (column.column) {
+          ZenTaoTaskColumn.notStarted ||
+          ZenTaoTaskColumn.inProgress ||
+          ZenTaoTaskColumn.paused when left > 0 => l.taskHoursLeft(
+            '${_hours(left)}${more ? '+' : ''}',
+          ),
+          ZenTaoTaskColumn.doneVerify => l.boardSideToVerify,
+          _ => '',
+        },
+        itemCount: column.tickets.length + (more ? 1 : 0),
+        itemBuilder: (context, i) => i == column.tickets.length
+            ? ZenTaoTaskColumnFooter(
+                column: column.column,
+                visible: column.tickets.length,
+              )
+            : ZenTaoBoardCard(
+                column.tickets[i],
+                key: ValueKey(column.tickets[i].id),
+              ),
+      ),
     );
   }
 

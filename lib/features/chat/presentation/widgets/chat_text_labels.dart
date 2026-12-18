@@ -7,6 +7,7 @@ import '../../domain/entities/chat_message_reaction.dart';
 import '../../domain/usecases/preview_message_text.dart';
 import '../../domain/usecases/strip_markdown.dart';
 import '../../domain/value_objects/message_content.dart';
+import '../../domain/value_objects/ticket_reference.dart';
 import '../../domain/value_objects/web_links.dart';
 
 export '../../domain/value_objects/web_links.dart';
@@ -17,10 +18,11 @@ export '../../domain/value_objects/web_links.dart';
 /// `[@Display Name](@#userId)` — how xxd encodes a mention inside text.
 final chatMentionPattern = RegExp(r'\[@([^\]]+)\]\(@#(\d+)\)');
 
-/// A mention (group `mention` = the name) or a web address, for rendering
-/// plain text.
+/// A mention (group `mention` = the name), a web address or a ticket named in
+/// the text (see [ticketReferenceOf]), for rendering plain text.
 final chatTokenPattern = RegExp(
-  r'\[@(?<mention>[^\]]+)\]\(@#(?<mentionId>\d+)\)|' + kWebLinkPattern,
+  r'\[@(?<mention>[^\]]+)\]\(@#(?<mentionId>\d+)\)|'
+  '$kWebLinkPattern|$ticketReferencePattern',
 );
 
 /// The user id of a mention link target (`@#24`), else null.

@@ -88,7 +88,7 @@ class AssigneeChip extends ConsumerWidget {
           SizedBox(width: context.spacing.xs),
           Text(
             l.unassigned,
-            style: context.typography.monoXs.copyWith(color: c.textTertiary),
+            style: context.typography.caption.copyWith(color: c.textTertiary),
           ),
         ],
       );

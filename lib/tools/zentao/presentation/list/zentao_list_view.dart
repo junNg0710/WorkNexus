@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_state_view.dart';
@@ -129,7 +130,13 @@ class ZenTaoListView extends ConsumerWidget {
                     rows: open,
                   ),
                 ),
-                Expanded(child: CustomScrollView(slivers: slivers)),
+                Expanded(
+                  // Previous / Next on a row's page go through the rows shown.
+                  child: TicketSequence(
+                    ids: [for (final t in open) t.id],
+                    child: CustomScrollView(slivers: slivers),
+                  ),
+                ),
               ],
             ),
           );

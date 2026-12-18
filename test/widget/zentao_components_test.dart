@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:work_nexus/core/domain/entities/provider_entity.dart';
 import 'package:work_nexus/core/domain/entities/ticket.dart';
 import 'package:work_nexus/core/domain/value_objects/priority.dart';
 import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
@@ -93,15 +94,47 @@ void main() {
       expect(formatted, '2026-11-20');
     });
 
-    test('calcDelayText computes overdue days accurately', () {
-      final pastDate = DateTime.now().subtract(const Duration(days: 5));
-      final delayText = ZenTaoFormatters.calcDelayText(pastDate);
-      expect(delayText, startsWith('Delay'));
-      expect(delayText, contains('days'));
+    test('daysLate counts the calendar days after the deadline', () {
+      final now = DateTime(2026, 12, 16, 9);
+      int? late(DateTime? deadline) =>
+          ZenTaoFormatters.daysLate(deadline, now: now);
 
-      final futureDate = DateTime.now().add(const Duration(days: 5));
-      expect(ZenTaoFormatters.calcDelayText(futureDate), isNull);
-      expect(ZenTaoFormatters.calcDelayText(null), isNull);
+      expect(late(DateTime(2026, 12, 11)), 5);
+      expect(late(DateTime(2026, 12, 15)), 1);
+      expect(
+        late(DateTime(2026, 12, 15, 23, 59)),
+        1,
+        reason: 'days, not 24-hour spans',
+      );
+      expect(late(DateTime(2026, 12, 21)), isNull);
+      expect(late(null), isNull);
+    });
+
+    test('daysLate: a ticket is not late on the day it is due', () {
+      final due = DateTime(2026, 12, 16);
+      expect(
+        ZenTaoFormatters.daysLate(due, now: DateTime(2026, 12, 16, 23, 59)),
+        isNull,
+      );
+      expect(ZenTaoFormatters.daysLate(due, now: DateTime(2026, 12, 17)), 1);
+    });
+
+    test("extractDeadline reads ZenTao's 0000-00-00 as no deadline", () {
+      const ticket = Ticket(
+        id: 'b1',
+        accountId: 'acc1',
+        projectId: 'p1',
+        providerType: ProviderType.zentao,
+        externalKey: '101',
+        title: 'Bug 1',
+        body: '',
+        status: UnifiedStatus.todo,
+        providerStatus: 'active',
+        priority: Priority.medium,
+        sourceHash: 'hash',
+        providerEntity: ZenTaoBugEntity(deadline: '0000-00-00'),
+      );
+      expect(ZenTaoFormatters.extractDeadline(ticket), isNull);
     });
   });
 

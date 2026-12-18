@@ -7,6 +7,7 @@ import '../domain/entities/account.dart';
 import '../domain/entities/ticket.dart';
 import '../domain/value_objects/provider_type.dart';
 import '../navigation/app_nav_state.dart';
+import '../widgets/app_context_menu.dart';
 import 'ticket_action.dart';
 
 export '../navigation/nav_ids.dart' show SectionId, ViewModeId;
@@ -149,6 +150,14 @@ abstract class ToolModule {
   /// What can be done to [ticket] right where it is shown (its card in a
   /// chat), in the order to offer it; none by default.
   List<ToolTicketAction> ticketActions(AppL10n l, Ticket ticket) => const [];
+
+  /// What [ticket] adds to the "⋯" menu of its standard detail, below the
+  /// actions every ticket has. Built when the menu opens.
+  List<AppMenuAction> detailMenu(
+    BuildContext context,
+    WidgetRef ref,
+    Ticket ticket,
+  ) => const [];
 
   /// Builds extra header actions or badges (e.g. ZenTao ParentTaskLink), or null if none.
   Widget? buildDetailHeaderExtras(BuildContext context, Ticket ticket) => null;

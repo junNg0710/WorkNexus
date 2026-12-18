@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_typography.dart';
+import '../../domain/value_objects/ticket_reference.dart';
 import 'chat_bubble_theme.dart';
 import 'chat_labels.dart';
 import 'chat_links.dart';
@@ -11,8 +12,9 @@ import 'chat_style.dart';
 import 'chat_user_profile_dialog.dart';
 import 'message_text_selection.dart';
 
-/// Plain message text: `[@Name](@#id)` mentions as highlighted `@Name`, and
-/// web addresses as tappable links. Colours and size follow the bubble.
+/// Plain message text: `[@Name](@#id)` mentions as highlighted `@Name`, web
+/// addresses and named tickets ("Bug 1092") as tappable links. Colours and
+/// size follow the bubble.
 class MentionText extends ConsumerStatefulWidget {
   const MentionText(this.text, {super.key, required this.accountId});
 
@@ -79,11 +81,19 @@ class _MentionTextState extends ConsumerState<MentionText> {
           TextSpan(text: '@$name', style: mention, recognizer: recognizer),
         );
       } else {
-        final url = m[0]!;
+        final target = m[0]!;
+        final ticket = ticketReferenceOf(m);
         final recognizer = TapGestureRecognizer()
-          ..onTap = () => openChatLink(ref, url);
+          ..onTap = () => ticket == null
+              ? openChatLink(ref, target)
+              : openChatTicket(
+                  context,
+                  ref,
+                  accountId: widget.accountId,
+                  ticket: ticket,
+                );
         _recognizers.add(recognizer);
-        spans.add(TextSpan(text: url, style: link, recognizer: recognizer));
+        spans.add(TextSpan(text: target, style: link, recognizer: recognizer));
       }
       at = m.end;
     }

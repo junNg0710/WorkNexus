@@ -122,7 +122,7 @@ class WorkspaceTag extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: context.typography.mono.copyWith(
+              style: context.typography.captionStrong.copyWith(
                 fontWeight: FontWeight.w600,
                 color: color,
               ),
@@ -197,13 +197,15 @@ class StatusDot extends StatelessWidget {
   };
 }
 
-/// A 7px translation dot for the board card.
+/// A 7px translation dot for the board card; nothing while the ticket has no
+/// translation, as most never will.
 class TranslationDot extends StatelessWidget {
   const TranslationDot(this.state, {super.key});
   final TranslationState state;
 
   @override
   Widget build(BuildContext context) {
+    if (state == TranslationState.none) return const SizedBox.shrink();
     final v = translationVisual(context.colors, state);
     return Container(
       width: 7,

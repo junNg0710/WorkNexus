@@ -9,7 +9,6 @@ import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
 import '../../domain/entities/zentao_dashboard.dart';
 import '../../domain/repositories/dashboard_repository.dart';
-import '../../domain/usecases/build_work_queue.dart';
 import '../../domain/usecases/filter_my_work.dart';
 import '../../domain/usecases/refresh_dashboard.dart';
 import '../../domain/value_objects/dashboard_item_kind.dart';
@@ -134,19 +133,3 @@ class MyWorkSyncController extends AsyncNotifier<void> {
     if (res case Err(:final failure)) throw DashboardRefreshException(failure);
   }
 }
-
-/// The user's open tasks or bugs of an account, in progress first, then not
-/// started.
-final myWorkQueueProvider = Provider.autoDispose
-    .family<WorkQueue, ({Account account, DashboardItemKind kind})>(
-      (ref, key) => const BuildWorkQueue()(
-        ref.watch(
-          myWorkProvider((
-            accountId: key.account.id,
-            user: key.account.handle,
-            kind: key.kind,
-            openOnly: true,
-          )),
-        ),
-      ),
-    );

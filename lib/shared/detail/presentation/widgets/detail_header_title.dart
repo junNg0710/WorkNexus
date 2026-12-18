@@ -6,9 +6,13 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/semantic.dart';
 
 /// The title as it is shared: `#6534 [Discover] Live Stream: …`.
-String ticketTitleWithRef(Ticket ticket) =>
-    '${ticketShortRef(ticket.providerType, ticket.externalKey)} '
-    '${ticket.title}';
+String ticketTitleWithRef(Ticket ticket) => '${_refOf(ticket)} ${ticket.title}';
+
+String _refOf(Ticket ticket) => ticketShortRef(
+  ticket.providerType,
+  ticket.externalKey,
+  ticket.externalType,
+);
 
 /// The detail header's title, led by the ticket's `#id` and selectable, so a
 /// drag-select copies it the same way the "Copy title" menu item does.
@@ -27,7 +31,7 @@ class DetailHeaderTitle extends StatelessWidget {
         children: [
           // Quieter than the title: it identifies, the title says what.
           TextSpan(
-            text: ticketShortRef(ticket.providerType, ticket.externalKey),
+            text: _refOf(ticket),
             style: style.copyWith(color: c.textTertiary),
           ),
           TextSpan(text: ' ${ticket.title}'),

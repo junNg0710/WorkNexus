@@ -211,6 +211,10 @@ Ticket normalizeGitLabMergeRequest(
         for (final a in e.assignees)
           if (a.username case final login? when login.isNotEmpty) login,
       ],
+      reviewerLogins: [
+        for (final r in e.reviewers)
+          if (r.username case final login? when login.isNotEmpty) login,
+      ],
       userAvatarUrls: avatarUrls,
     ),
     sourceHash: contentHash(title, body),

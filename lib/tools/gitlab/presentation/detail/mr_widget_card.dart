@@ -36,11 +36,13 @@ class MrWidgetCard extends StatelessWidget {
     final s = context.spacing;
     final tint = this.tint;
     final details = this.details;
+    // In line with the region cards it sits between.
+    final inset = EdgeInsets.symmetric(horizontal: s.xl2, vertical: s.lg);
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(context.radii.md),
+        borderRadius: BorderRadius.circular(context.radii.lg),
         border: Border.all(color: c.border),
       ),
       child: Column(
@@ -48,7 +50,7 @@ class MrWidgetCard extends StatelessWidget {
         children: [
           Container(
             color: tint == null ? null : c.mixT(tint, 0.08),
-            padding: EdgeInsets.all(s.lg),
+            padding: inset,
             child: Row(
               children: [
                 Icon(icon, size: context.sizes.iconLg, color: iconColor),
@@ -70,9 +72,8 @@ class MrWidgetCard extends StatelessWidget {
           ),
           if (details != null)
             Container(
-              padding: EdgeInsets.all(s.lg),
+              padding: inset,
               decoration: BoxDecoration(
-                color: c.surfaceSubtle,
                 border: Border(top: context.hairlineSide),
               ),
               child: DefaultTextStyle.merge(

@@ -195,7 +195,7 @@
   "assign": "Giao",
   "resolve": "Xử lý",
   "activate": "Kích hoạt lại",
-  "zentaoCopyBug": "Sao chép",
+  "zentaoCopyBug": "Nhân bản bug",
   "zentaoAddSubtask": "Thêm subtask",
   "zentaoReportBug": "Báo bug",
   "zentaoNewTicket": "Tạo bug hoặc task ({shortcut})",
@@ -936,7 +936,7 @@
   "chatMuteChat": "Tắt thông báo đoạn chat",
   "chatUnmuteChat": "Bật thông báo đoạn chat",
   "chatTabAll": "Tất cả",
-  "chatTabDirect": "Tin nhắn riêng",
+  "chatTabDirect": "Riêng",
   "chatTabGroups": "Nhóm",
   "chatTabBots": "Bot",
   "chatMrLoading": "Đang tải trạng thái…",
@@ -1240,8 +1240,6 @@
   "dashboardBugCount": "{count} bug",
   "dashboardTaskCount": "{count} task",
   "dashboardAllClear": "không còn việc nào chờ bạn.",
-  "dashboardInProgress": "Đang làm",
-  "dashboardNotStarted": "Chưa bắt đầu",
   "dashboardFullList": "Xem toàn bộ danh sách",
   "dashboardSprints": "Bản thực thi",
   "myWorkStatusUnconfirmed": "Chưa xác nhận",
@@ -1276,8 +1274,6 @@
   "notificationsToday": "Hôm nay",
   "notificationsYesterday": "Hôm qua",
   "dashboardMyWork": "Việc của tôi",
-  "dashboardMyTasks": "Task của tôi",
-  "dashboardMyBugs": "Bug của tôi",
   "zentaoMyOpenTasks": "Task đang mở của tôi",
   "zentaoMyOpenBugs": "Bug đang mở của tôi",
   "dashboardShowAll": "Xem tất cả",
@@ -1773,22 +1769,34 @@
   "pipelines": "Pipelines",
   "draft": "Bản nháp",
   "inReview": "Đang review",
+  "ticketPrevious": "Ticket trước (K)",
+  "ticketNext": "Ticket sau (J)",
+  "detailPin": "Ghim cạnh danh sách",
+  "detailUnpin": "Bỏ ghim",
+  "overviewYourWork": "Việc của bạn",
+  "overviewAllTasksAndBugs": "Tất cả task và bug",
+  "workGroupOverdue": "Quá hạn",
+  "workGroupToday": "Hôm nay",
+  "workGroupReview": "Chờ bạn review",
+  "workGroupNext": "Tiếp theo",
+  "workSummaryOverdue": "{count} việc quá hạn",
+  "workSummaryToday": "{count} việc đến hạn hôm nay",
+  "workSummaryReview": "{count} mục chờ bạn review",
+  "workSummaryNothingUrgent": "Hiện không có việc nào gấp",
+  "workDueToday": "Đến hạn hôm nay",
+  "workShowMore": "Xem thêm {count} việc",
+  "workShowLess": "Thu gọn",
+  "noMergeRequestsInView": "Không có merge request nào ở đây",
+  "noPullRequestsInView": "Không có pull request nào ở đây",
+  "noIssuesInView": "Không có issue nào ở đây",
+  "ticketDaysLate": "Trễ {days} ngày",
+  "zentaoPickerMine": "Của tôi",
+  "zentaoPickerOthers": "Khác",
+  "zentaoPickerNoProducts": "Không tìm thấy product nào",
+  "zentaoPickerNoProjects": "Không tìm thấy project nào",
   "allOpen": "Tất cả đang mở",
-  "overviewSubtitle": "{count, plural, =1{1 công cụ đã kết nối với {workspace}. Chọn một công cụ để làm việc.} other{{count} công cụ đã kết nối với {workspace}. Chọn một công cụ để làm việc.}}",
-  "@overviewSubtitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "workspace": {
-        "type": "String"
-      }
-    }
-  },
   "manageIntegrations": "Quản lý kết nối",
   "connectATool": "Kết nối công cụ",
-  "assignedToYou": "Giao cho bạn",
-  "fromAllTools": "từ tất cả công cụ",
   "connectedWithCount": "Đã kết nối · {count}",
   "@connectedWithCount": {
     "placeholders": {
@@ -1802,14 +1810,6 @@
   "@connectionsSharedByEveryone": {
     "placeholders": {
       "workspace": {
-        "type": "String"
-      }
-    }
-  },
-  "openToolAction": "Mở {tool} →",
-  "@openToolAction": {
-    "placeholders": {
-      "tool": {
         "type": "String"
       }
     }
@@ -1833,27 +1833,11 @@
   "accountManage": "Quản lý",
   "members": "Thành viên",
   "settings": "Cài đặt",
-  "showAllWithCount": "Xem tất cả {count}",
-  "@showAllWithCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "noAssignedWork": "Không có công việc nào được giao cho bạn",
   "noConnectedAccounts": "Chưa có công cụ nào được kết nối",
   "noConnectedAccountsDesc": "Kết nối một công cụ để bắt đầu theo dõi công việc trên các dự án của bạn.",
   "dueRelative": "Hạn {date}",
   "@dueRelative": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "overdueRelative": "Quá hạn {date}",
-  "@overdueRelative": {
     "placeholders": {
       "date": {
         "type": "String"
@@ -1888,6 +1872,9 @@
   "taskAfterSaveList": "Quay lại danh sách",
   "taskFormModeSimple": "Rút gọn",
   "taskFormModeFull": "Đầy đủ",
+  "workspaceCreateAndJoin": "Tạo và mở",
+  "workspaceCreateNameHint": "vd Công ty Acme, Nhóm Frontend",
+  "workspaceCreateCodeHint": "vd ACM",
   "workspaceCreateFailed": "Không tạo được workspace: {error}",
   "zentaoModulesGroup": "Module",
   "zentaoAllModules": "Tất cả module",

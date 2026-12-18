@@ -11,6 +11,10 @@ const double kDetailDocMaxWidth = 768;
 /// Fixed width of the metadata sidebar in the two-pane layout.
 const double kDetailMetaPaneWidth = 320;
 
+/// Below this panel width (a pinned detail, a small window) the two panes
+/// would squeeze each other, so the body reads as one column.
+const double kTwoPaneBreakpoint = 680;
+
 /// Scrolls a detail tab's body and arranges it per the active [DetailLayout],
 /// on a tinted ground with [content] and [activity] each in a
 /// [DetailRegionCard]. The [sidebar] brings its own cards, as it may split
@@ -19,7 +23,11 @@ const double kDetailMetaPaneWidth = 320;
 /// - [DetailLayout.twoPane]: [content] fills the remaining width beside a
 ///   fixed-width [sidebar] pane (when provided).
 /// - [DetailLayout.document]: a centered column capped at [kDetailDocMaxWidth],
-///   reading [content] → [sidebar] → [activity].
+///   reading [content] → [sidebar] → [activity]. Also what two-pane falls back
+///   to below [kTwoPaneBreakpoint].
+///
+/// [panels] (a merge request's approvals and merge state) bring their own
+/// cards and follow [content].
 ///
 /// [activity] (comments, timeline, composer) closes the main column in
 /// two-pane. In document it is split off so the metadata sits right after the
@@ -27,75 +35,103 @@ const double kDetailMetaPaneWidth = 320;
 ///
 /// Tabs with no metadata pane pass [sidebar] as null; they still get the
 /// document layout's centered, capped column.
-class DetailScrollBody extends StatelessWidget {
+class DetailScrollBody extends StatefulWidget {
   const DetailScrollBody({
     super.key,
     required this.layout,
     required this.content,
+    this.panels = const [],
     this.sidebar,
     this.activity,
   });
 
   final DetailLayout layout;
   final Widget content;
+  final List<Widget> panels;
+  final Widget? sidebar;
+  final Widget? activity;
+
+  @override
+  State<DetailScrollBody> createState() => _DetailScrollBodyState();
+}
+
+class _DetailScrollBodyState extends State<DetailScrollBody> {
+  /// Carries the thread between the two arrangements, so pinning the detail
+  /// or switching layout keeps a half-written comment.
+  final _activityKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.spacing;
+    final activity = widget.activity;
+    return ColoredBox(
+      // The board's canvas grey: dark enough that the white region cards
+      // stand off it in light mode (and lighter cards still do in dark).
+      color: context.colors.background,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(s.xl2, s.xl2, s.xl2, s.xl4),
+          child: _Arrangement(
+            twoPane:
+                widget.layout == DetailLayout.twoPane &&
+                constraints.maxWidth >= kTwoPaneBreakpoint,
+            lead: [
+              DetailRegionCard(child: widget.content),
+              ...widget.panels,
+            ],
+            sidebar: widget.sidebar,
+            activity: activity == null
+                ? null
+                : DetailRegionCard(key: _activityKey, child: activity),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The regions side by side or in one column, evenly spaced.
+class _Arrangement extends StatelessWidget {
+  const _Arrangement({
+    required this.twoPane,
+    required this.lead,
+    required this.sidebar,
+    required this.activity,
+  });
+
+  final bool twoPane;
+  final List<Widget> lead;
   final Widget? sidebar;
   final Widget? activity;
 
   @override
   Widget build(BuildContext context) {
-    final s = context.spacing;
-    final sb = sidebar;
-    final act = switch (activity) {
-      final a? => DetailRegionCard(child: a),
-      null => null,
-    };
-    final content = DetailRegionCard(child: this.content);
-
-    final Widget body;
-    if (layout == DetailLayout.twoPane) {
-      final main = act == null
-          ? content
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                content,
-                SizedBox(height: s.xl),
-                act,
-              ],
-            );
-      body = sb == null
-          ? main
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: main),
-                SizedBox(width: s.xl),
-                SizedBox(width: kDetailMetaPaneWidth, child: sb),
-              ],
-            );
-    } else {
-      body = Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: kDetailDocMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              content,
-              if (sb != null) ...[SizedBox(height: s.xl), sb],
-              if (act != null) ...[SizedBox(height: s.xl), act],
-            ],
-          ),
-        ),
+    final gap = context.spacing.xl;
+    final sidebar = this.sidebar;
+    if (twoPane) {
+      final main = Column(
+        spacing: gap,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [...lead, ?activity],
+      );
+      if (sidebar == null) return main;
+      return Row(
+        spacing: gap,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: main),
+          SizedBox(width: kDetailMetaPaneWidth, child: sidebar),
+        ],
       );
     }
-
-    return ColoredBox(
-      // The board's canvas grey: dark enough that the white region cards
-      // stand off it in light mode (and lighter cards still do in dark).
-      color: context.colors.background,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(s.xl2, s.xl2, s.xl2, s.xl4),
-        child: body,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: kDetailDocMaxWidth),
+        child: Column(
+          spacing: gap,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [...lead, ?sidebar, ?activity],
+        ),
       ),
     );
   }

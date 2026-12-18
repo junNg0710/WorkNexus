@@ -120,19 +120,20 @@ class _CreateWorkspaceDialogState extends ConsumerState<CreateWorkspaceDialog> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = context.spacing;
+    final l = AppL10n.of(context);
     final fieldLabel = context.typography.captionStrong.copyWith(
       color: c.textSecondary,
     );
 
     return AppDialogFrame(
-      title: 'Create Workspace',
+      title: l.createWorkspace,
       maxWidth: context.sizes.dialogMd,
       actions: [
         const Spacer(),
         AppButton.textNeutral(
           size: AppButtonSize.small,
           onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l.cancel),
         ),
         AppButton.filled(
           size: AppButtonSize.small,
@@ -143,7 +144,7 @@ class _CreateWorkspaceDialogState extends ConsumerState<CreateWorkspaceDialog> {
                   height: 14,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Create & Join'),
+              : Text(l.workspaceCreateAndJoin),
         ),
       ],
       child: Form(
@@ -171,14 +172,14 @@ class _CreateWorkspaceDialogState extends ConsumerState<CreateWorkspaceDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Workspace Name', style: fieldLabel),
+                        Text(l.workspaceNameLabel, style: fieldLabel),
                         SizedBox(height: s.xs),
                         TextFormField(
                           controller: _nameCtrl,
                           autofocus: true,
                           style: context.typography.body,
                           decoration: InputDecoration(
-                            hintText: 'e.g. Acme Corporation, Frontend Team',
+                            hintText: l.workspaceCreateNameHint,
                             hintStyle: context.typography.body.copyWith(
                               color: c.textTertiary,
                             ),
@@ -197,7 +198,7 @@ class _CreateWorkspaceDialogState extends ConsumerState<CreateWorkspaceDialog> {
                           ),
                           onChanged: _onNameChanged,
                           validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Name is required'
+                              ? l.workspaceNameRequired
                               : null,
                         ),
                       ],
@@ -206,14 +207,14 @@ class _CreateWorkspaceDialogState extends ConsumerState<CreateWorkspaceDialog> {
                 ],
               ),
               SizedBox(height: s.lg),
-              Text('Short Code (2-4 characters)', style: fieldLabel),
+              Text(l.workspaceCodeLabel, style: fieldLabel),
               SizedBox(height: s.xs),
               TextFormField(
                 controller: _codeCtrl,
                 style: context.typography.monoSm,
                 maxLength: 4,
                 decoration: InputDecoration(
-                  hintText: 'e.g. ACM',
+                  hintText: l.workspaceCreateCodeHint,
                   hintStyle: context.typography.monoSm.copyWith(
                     color: c.textTertiary,
                   ),
@@ -232,7 +233,7 @@ class _CreateWorkspaceDialogState extends ConsumerState<CreateWorkspaceDialog> {
                 onChanged: (_) => setState(() {}),
               ),
               SizedBox(height: s.lg),
-              Text('Workspace Color', style: fieldLabel),
+              Text(l.connectionsColor, style: fieldLabel),
               SizedBox(height: s.sm),
               Wrap(
                 spacing: s.sm,
@@ -247,7 +248,7 @@ class _CreateWorkspaceDialogState extends ConsumerState<CreateWorkspaceDialog> {
                 ],
               ),
               SizedBox(height: s.lg),
-              Text('Icon Type', style: fieldLabel),
+              Text(l.connectionsIcon, style: fieldLabel),
               SizedBox(height: s.sm),
               Wrap(
                 spacing: s.sm,

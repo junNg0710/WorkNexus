@@ -163,7 +163,7 @@ class PagedColumnCount extends StatelessWidget {
         AppCountBadge(count),
         Text(
           '+',
-          style: context.typography.monoXs.copyWith(
+          style: context.typography.count.copyWith(
             color: context.colors.textTertiary,
             fontWeight: FontWeight.w600,
           ),

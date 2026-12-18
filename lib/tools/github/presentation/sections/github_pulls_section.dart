@@ -9,6 +9,7 @@ import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/provider_type.dart';
 import '../../../../core/domain/value_objects/unified_status.dart';
 import '../../../../core/navigation/navigation_providers.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -141,16 +142,20 @@ class GithubPullsSection extends ConsumerWidget {
       if (filteredByState.isEmpty) {
         body = Center(
           child: Text(
-            'No pull requests in this view',
+            l.noPullRequestsInView,
             style: context.typography.caption.copyWith(color: c.textSecondary),
           ),
         );
       } else {
-        body = ListView.separated(
-          padding: EdgeInsets.all(s.md),
-          itemCount: filteredByState.length,
-          separatorBuilder: (_, _) => SizedBox(height: s.xs),
-          itemBuilder: (context, i) => GitHubPrRow(ticket: filteredByState[i]),
+        body = TicketSequence(
+          ids: [for (final t in filteredByState) t.id],
+          child: ListView.separated(
+            padding: EdgeInsets.all(s.md),
+            itemCount: filteredByState.length,
+            separatorBuilder: (_, _) => SizedBox(height: s.xs),
+            itemBuilder: (context, i) =>
+                GitHubPrRow(ticket: filteredByState[i]),
+          ),
         );
       }
     }

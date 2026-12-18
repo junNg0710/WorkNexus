@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/domain/entities/account.dart';
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
@@ -60,11 +61,17 @@ class DashboardWorkColumn extends ConsumerWidget {
         ],
         Expanded(
           child: groups.isNotEmpty
-              ? ListView.separated(
-                  key: PageStorageKey('dashboard-work-${kind.name}'),
-                  itemCount: groups.length,
-                  separatorBuilder: (_, _) => SizedBox(height: s.xl4),
-                  itemBuilder: (_, i) => _Section(group: groups[i], bug: bug),
+              ? TicketSequence(
+                  ids: [
+                    for (final g in groups)
+                      for (final t in g.tickets) t.id,
+                  ],
+                  child: ListView.separated(
+                    key: PageStorageKey('dashboard-work-${kind.name}'),
+                    itemCount: groups.length,
+                    separatorBuilder: (_, _) => SizedBox(height: s.xl4),
+                    itemBuilder: (_, i) => _Section(group: groups[i], bug: bug),
+                  ),
                 )
               : sync.isLoading
               ? const AppStateView.loading()

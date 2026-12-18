@@ -1,28 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/di/providers.dart';
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/provider_type.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/navigation/ticket_editor_route.dart';
-import '../../../../core/platform/open_external.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/semantic.dart';
-import '../../../../core/widgets/app_icon_button.dart';
 import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/ticket_kind_icon.dart';
 import '../../../../l10n/app_localizations.dart';
-import 'detail_back_button.dart';
-import 'detail_header_more_button.dart';
+import 'detail_top_bar.dart';
 
-/// The detail header's first row: where the ticket lives (workspace / ref) on
-/// the left as quiet context, the panel actions on the right — edit, open in
-/// browser, the "⋯" menu, close.
+/// The standard detail's first row (see [DetailTopBar]): a ticket placed by its
+/// workspace and ref, edited in the app when it is a ZenTao bug or task.
 class DetailHeaderTopBar extends ConsumerWidget {
   const DetailHeaderTopBar({
     super.key,
@@ -42,75 +37,44 @@ class DetailHeaderTopBar extends ConsumerWidget {
     final lookups = ref.watch(lookupsProvider);
     final account = lookups.accounts[ticket.accountId];
     final ws = account == null ? null : lookups.workspaces[account.workspaceId];
-    final url = ticket.url ?? '';
     final quiet = context.typography.bodySm.copyWith(color: c.textTertiary);
-    return Row(
-      children: [
-        const DetailBackButton(),
-        Expanded(
-          child: Row(
-            children: [
-              WorkspaceBadge(
-                wsColor,
-                ws?.shortCode ?? '?',
-                iconKey: ws?.iconKey,
-              ),
-              SizedBox(width: context.spacing.sm),
-              Flexible(
-                child: Text(
-                  ws?.isPersonal == true ? l.personal : (ws?.name ?? ''),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: quiet.copyWith(color: c.textSecondary),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: context.spacing.sm),
-                child: Text('/', style: quiet),
-              ),
-              TicketKindIcon(ticket.externalType, size: context.sizes.iconSm),
-              SizedBox(width: context.spacing.sm),
-              Text(
-                ticketRef(
-                  ticket.providerType,
-                  ticket.externalKey,
-                  ticket.externalType,
-                ),
-                style: context.typography.mono.copyWith(color: c.textTertiary),
-              ),
-            ],
+    return DetailTopBar(
+      ticket: ticket,
+      onClose: onClose,
+      onEdit: switch (_editRoute(ticket)) {
+        // The editor takes the screen; the detail returns when it closes.
+        final route? =>
+          () => ref.read(appNavProvider.notifier).openEditor(route),
+        null => null,
+      },
+      place: Row(
+        children: [
+          WorkspaceBadge(wsColor, ws?.shortCode ?? '?', iconKey: ws?.iconKey),
+          SizedBox(width: context.spacing.sm),
+          Flexible(
+            child: Text(
+              ws?.isPersonal == true ? l.personal : (ws?.name ?? ''),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: quiet.copyWith(color: c.textSecondary),
+            ),
           ),
-        ),
-        SizedBox(width: context.spacing.lg),
-        if (_editRoute(ticket) case final route?) ...[
-          AppIconButton(
-            outlined: true,
-            icon: LucideIcons.pencil300,
-            tooltip: l.edit,
-            // The editor takes the screen; the detail returns when it closes.
-            onPressed: () =>
-                ref.read(appNavProvider.notifier).openEditor(route),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: context.spacing.sm),
+            child: Text('/', style: quiet),
           ),
-          SizedBox(width: context.spacing.md),
+          TicketKindIcon(ticket.externalType, size: context.sizes.iconSm),
+          SizedBox(width: context.spacing.sm),
+          Text(
+            ticketRef(
+              ticket.providerType,
+              ticket.externalKey,
+              ticket.externalType,
+            ),
+            style: context.typography.mono.copyWith(color: c.textTertiary),
+          ),
         ],
-        if (url.isNotEmpty) ...[
-          AppIconButton(
-            outlined: true,
-            icon: LucideIcons.squareArrowOutUpRight300,
-            tooltip: l.openInBrowser,
-            onPressed: () => openLinkExternally(url, inApp: false),
-          ),
-          SizedBox(width: context.spacing.md),
-        ],
-        DetailHeaderMoreButton(ticket: ticket),
-        SizedBox(width: context.spacing.md),
-        AppIconButton(
-          outlined: true,
-          icon: LucideIcons.x300,
-          tooltip: l.close,
-          onPressed: onClose,
-        ),
-      ],
+      ),
     );
   }
 }

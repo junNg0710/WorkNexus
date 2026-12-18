@@ -6,6 +6,7 @@ import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/unified_status.dart';
 import '../../../../core/navigation/navigation_providers.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -55,7 +56,9 @@ class GitHubPrRow extends ConsumerWidget {
     final subtitle = '#${ticket.externalKey} · $repo$branchPart';
 
     return HoverSurface(
-      onTap: () => ref.read(appNavProvider.notifier).openTicket(ticket.id),
+      onTap: () => ref
+          .read(appNavProvider.notifier)
+          .openTicket(ticket.id, among: TicketSequence.of(context)),
       selected: isSelected,
       borderRadius: BorderRadius.circular(context.radii.sm),
       padding: EdgeInsets.symmetric(horizontal: s.md, vertical: s.sm),

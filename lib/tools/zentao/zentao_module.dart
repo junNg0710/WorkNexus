@@ -9,6 +9,7 @@ import '../../core/domain/entities/ticket.dart';
 import '../../core/domain/value_objects/provider_type.dart';
 import '../../core/navigation/app_nav_state.dart';
 import '../../core/tools/tool_module.dart';
+import '../../core/widgets/app_context_menu.dart';
 import '../../l10n/app_localizations.dart';
 import 'presentation/detail/bug_attachments.dart';
 import 'presentation/detail/bug_detail_sections.dart';
@@ -19,6 +20,7 @@ import 'presentation/detail/task_detail_sections.dart';
 import 'presentation/detail/task_effort_bar.dart';
 import 'presentation/detail/zentao_card_actions.dart';
 import 'presentation/detail/zentao_detail.dart';
+import 'presentation/detail/zentao_detail_menu.dart';
 import 'presentation/detail/zentao_ticket_actions.dart';
 import 'presentation/nav/zentao_nav_pane.dart';
 import 'presentation/providers/zentao_metrics_providers.dart';
@@ -168,6 +170,13 @@ class ZentaoModule extends ToolModule {
     }
     return ZenTaoDetail(ticket: ticket, onClose: onClose);
   }
+
+  @override
+  List<AppMenuAction> detailMenu(
+    BuildContext context,
+    WidgetRef ref,
+    Ticket ticket,
+  ) => zenTaoDetailMenu(context, ref, ticket);
 
   @override
   Widget? buildActions(BuildContext context, Ticket ticket) {

@@ -159,7 +159,7 @@ void main() {
 
       expect(find.byType(OverviewPage), findsOneWidget);
       expect(find.text('Overview'), findsWidgets);
-      expect(find.text('Assigned to you'), findsOneWidget);
+      expect(find.text('Your work'), findsOneWidget);
 
       // 3. Capture navigation state
       final savedState = container.read(appNavProvider);
@@ -180,7 +180,7 @@ void main() {
     },
   );
 
-  testWidgets('Workspace Overview shows tool cards when workspace selected', (
+  testWidgets('Workspace Overview shows its tools when workspace selected', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 900);

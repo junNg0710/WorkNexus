@@ -8,6 +8,7 @@ import '../../../../core/widgets/code_block.dart';
 import '../../../../core/widgets/markdown_text.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_message.dart';
+import '../../domain/usecases/link_ticket_references.dart';
 import '../../domain/value_objects/message_content.dart';
 import 'chat_bubble_theme.dart';
 import 'chat_file_body.dart';
@@ -185,7 +186,7 @@ class ChatTextBody extends ConsumerWidget {
           // Selectable like plain text (see `MentionText`).
           MessageTextSelection(
             child: MarkdownText(
-              text,
+              const LinkTicketReferences()(text),
               fontSize: ink.fontSize,
               height: 1.5,
               color: ink.text,
@@ -199,7 +200,15 @@ class ChatTextBody extends ConsumerWidget {
                   accountId: accountId,
                   userId: userId,
                 ),
-                null => openChatLink(ref, link),
+                null => switch (LinkTicketReferences.parse(link)) {
+                  final ticket? => openChatTicket(
+                    context,
+                    ref,
+                    accountId: accountId,
+                    ticket: ticket,
+                  ),
+                  null => openChatLink(ref, link),
+                },
               },
             ),
           )

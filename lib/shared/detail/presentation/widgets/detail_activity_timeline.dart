@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/domain/entities/activity_event.dart';
 import '../../../../core/domain/entities/comment.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'comment_box.dart';
 import 'comment_tile.dart';
 import 'detail_section_title.dart';
 
@@ -73,7 +73,7 @@ class _DetailActivityTimelineState extends State<DetailActivityTimeline> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DetailSectionTitle(l.activity),
+        DetailSectionTitle('${l.comments} & ${l.activity}'),
         if (entries.isEmpty)
           Padding(
             padding: EdgeInsets.only(bottom: context.spacing.md),
@@ -100,82 +100,18 @@ class _DetailActivityTimelineState extends State<DetailActivityTimeline> {
               _ => const SizedBox.shrink(),
             },
         SizedBox(height: context.spacing.xl),
-        _Composer(
-          controller: _controller,
+        CommentBox(
+          field: PlainCommentField(controller: _controller),
           posting: _posting,
           onPost: _post,
-          onCloseItem: widget.onCloseItem,
-          canClose: widget.canClose,
-          onReopenItem: widget.onReopenItem,
-        ),
-      ],
-    );
-  }
-}
-
-class _Composer extends StatelessWidget {
-  const _Composer({
-    required this.controller,
-    required this.posting,
-    required this.onPost,
-    required this.onCloseItem,
-    required this.canClose,
-    required this.onReopenItem,
-  });
-
-  final TextEditingController controller;
-  final bool posting;
-  final VoidCallback onPost;
-  final VoidCallback onCloseItem;
-  final bool canClose;
-  final VoidCallback? onReopenItem;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final l = AppL10n.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: c.card,
-            borderRadius: BorderRadius.circular(context.radii.md),
-            border: Border.all(color: c.borderStrong),
-          ),
-          child: TextField(
-            controller: controller,
-            minLines: 4,
-            maxLines: 8,
-            style: context.typography.body.copyWith(color: c.textPrimary),
-            decoration: InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.all(context.spacing.lg),
-              hintText: l.writeCommentHint,
-              hintStyle: context.typography.body.copyWith(
-                color: c.textTertiary,
-              ),
-            ),
-          ),
-        ),
-        SizedBox(height: context.spacing.lg),
-        Wrap(
-          spacing: context.spacing.md,
-          runSpacing: context.spacing.md,
-          children: [
-            AppButton.filled(
-              size: AppButtonSize.small,
-              isLoading: posting,
-              onPressed: posting ? null : onPost,
-              child: Text(l.commentAction),
-            ),
-            if (canClose)
+          actions: [
+            if (widget.canClose)
               AppButton.outlinedNeutral(
                 size: AppButtonSize.small,
-                onPressed: onCloseItem,
+                onPressed: widget.onCloseItem,
                 child: Text(l.close),
               ),
-            if (onReopenItem case final reopen?)
+            if (widget.onReopenItem case final reopen?)
               AppButton.outlinedNeutral(
                 size: AppButtonSize.small,
                 onPressed: reopen,

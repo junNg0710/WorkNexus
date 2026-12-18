@@ -112,13 +112,13 @@ class _ZenTaoProductPopoverState extends ConsumerState<ZenTaoProductPopover> {
               child: Row(
                 children: [
                   ZenTaoPopoverTabButton(
-                    label: 'Mine',
+                    label: l.zentaoPickerMine,
                     active: _tab == 0,
                     onTap: () => setState(() => _tab = 0),
                   ),
                   const SizedBox(width: 12),
                   ZenTaoPopoverTabButton(
-                    label: 'Others',
+                    label: l.zentaoPickerOthers,
                     active: _tab == 1,
                     onTap: () => setState(() => _tab = 1),
                   ),

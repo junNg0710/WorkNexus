@@ -94,7 +94,7 @@ class ZenTaoExecutionRow extends ConsumerWidget {
                 child: Text(
                   execution.name,
                   overflow: TextOverflow.ellipsis,
-                  style: context.typography.mono.copyWith(
+                  style: context.typography.bodySm.copyWith(
                     fontWeight: active ? FontWeight.w500 : FontWeight.w400,
                     color: c.textPrimary,
                   ),

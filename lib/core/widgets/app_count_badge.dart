@@ -28,7 +28,7 @@ class AppCountBadge extends StatelessWidget {
       ),
       child: Text(
         count > 999 ? '999+' : '$count',
-        style: context.typography.monoXs.copyWith(
+        style: context.typography.count.copyWith(
           color: active ? c.accent : c.textSecondary,
           fontWeight: FontWeight.w600,
           height: 1.2,

@@ -4,7 +4,6 @@ import '../../../../core/domain/entities/activity_event.dart';
 import '../../../../core/domain/entities/comment.dart';
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../shared/detail/presentation/widgets/changed_files_section.dart';
 import '../../../../shared/detail/presentation/widgets/commits_section.dart';
 import '../../../../shared/detail/presentation/widgets/detail_activity_timeline.dart';
@@ -31,7 +30,6 @@ class GitLabMrOverview extends StatelessWidget {
     required this.entity,
     required this.isSyncing,
     required this.onClose,
-    required this.onSync,
     required this.onComment,
     required this.commands,
     required this.commitsLoader,
@@ -50,7 +48,6 @@ class GitLabMrOverview extends StatelessWidget {
   final GitLabItemEntity entity;
   final bool isSyncing;
   final VoidCallback onClose;
-  final VoidCallback onSync;
   final Future<bool> Function(String body) onComment;
   final GitLabMrCommands commands;
   final CommitsLoader commitsLoader;
@@ -74,21 +71,17 @@ class GitLabMrOverview extends StatelessWidget {
         ticket: ticket,
         entity: entity,
         onClose: onClose,
-        onSync: onSync,
         commands: commands,
       ),
-      overviewSections: [
-        ItemDescription(ticket: ticket),
-        SizedBox(height: context.spacing.xl5),
-        if (GitLabMrApprovalPanel.shows(ticket, entity)) ...[
+      description: ItemDescription(ticket: ticket),
+      panels: [
+        if (GitLabMrApprovalPanel.shows(ticket, entity))
           GitLabMrApprovalPanel(
             ticket: ticket,
             entity: entity,
             commands: commands,
             avatarLoader: avatarLoader,
           ),
-          SizedBox(height: context.spacing.md),
-        ],
         if (open)
           GitLabMrMergePanel(ticket: ticket, entity: entity, commands: commands)
         else
@@ -97,16 +90,15 @@ class GitLabMrOverview extends StatelessWidget {
             entity: entity,
             commands: commands,
           ),
-        SizedBox(height: context.spacing.xl5),
-        DetailActivityTimeline(
-          comments: comments,
-          activity: activity,
-          onComment: onComment,
-          onCloseItem: commands.close,
-          canClose: open,
-          onReopenItem: phase == GitLabMrPhase.closed ? commands.reopen : null,
-        ),
       ],
+      activity: DetailActivityTimeline(
+        comments: comments,
+        activity: activity,
+        onComment: onComment,
+        onCloseItem: commands.close,
+        canClose: open,
+        onReopenItem: phase == GitLabMrPhase.closed ? commands.reopen : null,
+      ),
       sidebar: GitLabMrSidebar(
         ticket: ticket,
         entity: entity,

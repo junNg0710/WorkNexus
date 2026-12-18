@@ -33,7 +33,20 @@ class AppMenuEntry {
 
   /// A hairline separates this row from the one above.
   final bool dividerBefore;
+
+  /// The same row starting a new section.
+  AppMenuEntry withDivider() => AppMenuEntry(
+    icon: icon,
+    label: label,
+    destructive: destructive,
+    dividerBefore: true,
+    iconColor: iconColor,
+    checked: checked,
+  );
 }
+
+/// A menu row and what picking it does.
+typedef AppMenuAction = ({AppMenuEntry entry, VoidCallback run});
 
 /// Opens a desktop context menu with its top-left corner at [at] (global),
 /// flipped to stay on screen, and resolves to the picked entry's index, or

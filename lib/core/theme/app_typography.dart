@@ -15,8 +15,8 @@ import 'fonts.dart';
 /// (`*Strong`, `subtitle`), 600 for titles and small uppercase labels; 700 is
 /// left to Markdown bold.
 ///
-/// Nothing a person reads is set below 11px (`captionSm`, `monoSm`); 10–10.5px
-/// is reserved for uppercase labels and mono badges, which read larger.
+/// Nothing a person reads is set below 11px (`captionSm`, `monoSm`); 10.5px is
+/// reserved for uppercase labels, counts and one-letter badges.
 ///
 /// The ramp is identical across theme variants, so [lerp]/[copyWith] are no-ops.
 @immutable
@@ -119,46 +119,33 @@ class AppTypography extends ThemeExtension<AppTypography> {
     letterSpacing: 1.1,
   );
 
-  // ---- Mono (code, refs, ids, timestamps) ----
+  // ---- Mono (code and what is copied as code: refs, hashes, branches, paths) ----
+  // Not for words: names, statuses and dates are set in the UI font.
   TextStyle get mono => const TextStyle(fontSize: 11, fontFamily: kMonoFont);
   TextStyle get monoSm => const TextStyle(fontSize: 11, fontFamily: kMonoFont);
   TextStyle get monoXs =>
       const TextStyle(fontSize: 10.5, fontFamily: kMonoFont);
-  TextStyle get monoStrong => const TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w600,
-    fontFamily: kMonoFont,
+
+  // ---- Counts ----
+  /// A number beside a label (unread, assigned, items in a column), its digits
+  /// of one width so it does not shift as it changes.
+  TextStyle get count => const TextStyle(
+    fontSize: 10.5,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
 
-  // ---- Badges (mono, tight line height) ----
-  TextStyle get badge => const TextStyle(
-    fontSize: 10,
-    fontWeight: FontWeight.w500,
-    fontFamily: kMonoFont,
-    height: 1,
-  );
-  TextStyle get badgeLg => const TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w700,
-    fontFamily: kMonoFont,
-    height: 1,
-  );
+  // ---- Badges (tight line height) ----
+  TextStyle get badge =>
+      const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1);
+  TextStyle get badgeLg =>
+      const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1);
 
   /// A badge in a prominent spot (the detail header), sized to sit beside a
   /// ticket ref instead of inside a dense card.
-  TextStyle get badgeXl => const TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    fontFamily: kMonoFont,
-    height: 1,
-  );
-  TextStyle get badgeSm => const TextStyle(
-    fontSize: 10,
-    fontWeight: FontWeight.w700,
-    fontFamily: kMonoFont,
-    letterSpacing: 0.2,
-    height: 1,
-  );
+  TextStyle get badgeXl =>
+      const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, height: 1);
+  TextStyle get badgeSm =>
+      const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, height: 1);
 
   @override
   AppTypography copyWith() => const AppTypography();

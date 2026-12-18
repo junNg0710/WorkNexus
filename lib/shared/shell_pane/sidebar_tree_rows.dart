@@ -14,7 +14,7 @@ import 'sidebar_primitives.dart';
 /// Tasks, Projects, Repositories), so every group reads at the same level.
 TextStyle sidebarGroupLabelStyle(BuildContext context) => context
     .typography
-    .mono
+    .bodySm
     .copyWith(fontWeight: FontWeight.w600, color: context.colors.textSecondary);
 
 /// A collapsible group row in the sources tree: a chevron, an optional
@@ -137,7 +137,7 @@ class SidebarStatusRow extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.typography.mono.copyWith(
+              style: context.typography.bodySm.copyWith(
                 fontWeight: FontWeight.w500,
                 color: ink,
               ),

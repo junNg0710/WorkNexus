@@ -84,7 +84,7 @@ class _GitLabProjectTreeNodeState extends ConsumerState<GitLabProjectTreeNode> {
                   shortName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.typography.mono.copyWith(
+                  style: context.typography.bodySm.copyWith(
                     fontWeight: widget.selected
                         ? FontWeight.w600
                         : FontWeight.w400,

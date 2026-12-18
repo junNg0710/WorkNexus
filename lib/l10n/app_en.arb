@@ -247,7 +247,7 @@
   "assign": "Assign",
   "resolve": "Resolve",
   "activate": "Activate",
-  "zentaoCopyBug": "Copy",
+  "zentaoCopyBug": "Clone bug",
   "zentaoAddSubtask": "Add subtask",
   "zentaoReportBug": "Report bug",
   "zentaoNewTicket": "New bug or task ({shortcut})",
@@ -1825,8 +1825,6 @@
     }
   },
   "dashboardAllClear": "nothing is waiting on you.",
-  "dashboardInProgress": "In progress",
-  "dashboardNotStarted": "Not started",
   "dashboardFullList": "Open the full list",
   "dashboardSprints": "Executions",
   "myWorkStatusUnconfirmed": "Unconfirmed",
@@ -1945,8 +1943,6 @@
   "notificationsToday": "Today",
   "notificationsYesterday": "Yesterday",
   "dashboardMyWork": "My work",
-  "dashboardMyTasks": "My tasks",
-  "dashboardMyBugs": "My bugs",
   "zentaoMyOpenTasks": "My open tasks",
   "zentaoMyOpenBugs": "My open bugs",
   "dashboardShowAll": "Show all",
@@ -2776,22 +2772,70 @@
   "pipelines": "Pipelines",
   "draft": "Draft",
   "inReview": "In review",
-  "allOpen": "All open",
-  "overviewSubtitle": "{count, plural, =1{1 tool connected to {workspace}. Pick a tool to work in it.} other{{count} tools connected to {workspace}. Pick a tool to work in it.}}",
-  "@overviewSubtitle": {
+  "ticketPrevious": "Previous ticket (K)",
+  "ticketNext": "Next ticket (J)",
+  "detailPin": "Pin beside the list",
+  "detailUnpin": "Unpin",
+  "overviewYourWork": "Your work",
+  "overviewAllTasksAndBugs": "All tasks and bugs",
+  "workGroupOverdue": "Overdue",
+  "workGroupToday": "Today",
+  "workGroupReview": "Waiting for your review",
+  "workGroupNext": "Up next",
+  "workSummaryOverdue": "{count} overdue",
+  "@workSummaryOverdue": {
     "placeholders": {
       "count": {
         "type": "int"
-      },
-      "workspace": {
-        "type": "String"
       }
     }
   },
+  "workSummaryToday": "{count} due today",
+  "@workSummaryToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workSummaryReview": "{count} waiting for your review",
+  "@workSummaryReview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workSummaryNothingUrgent": "Nothing is pressing right now",
+  "workDueToday": "Due today",
+  "workShowMore": "Show {count} more",
+  "@workShowMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workShowLess": "Show less",
+  "noMergeRequestsInView": "No merge requests in this view",
+  "noPullRequestsInView": "No pull requests in this view",
+  "noIssuesInView": "No issues in this view",
+  "ticketDaysLate": "{days, plural, =1{1 day late} other{{days} days late}}",
+  "@ticketDaysLate": {
+    "description": "How late a ticket past its deadline is.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "zentaoPickerMine": "Mine",
+  "zentaoPickerOthers": "Others",
+  "zentaoPickerNoProducts": "No products found",
+  "zentaoPickerNoProjects": "No projects found",
+  "allOpen": "All open",
   "manageIntegrations": "Manage integrations",
   "connectATool": "Connect a tool",
-  "assignedToYou": "Assigned to you",
-  "fromAllTools": "from all tools",
   "connectedWithCount": "Connected · {count}",
   "@connectedWithCount": {
     "placeholders": {
@@ -2805,14 +2849,6 @@
   "@connectionsSharedByEveryone": {
     "placeholders": {
       "workspace": {
-        "type": "String"
-      }
-    }
-  },
-  "openToolAction": "Open {tool} →",
-  "@openToolAction": {
-    "placeholders": {
-      "tool": {
         "type": "String"
       }
     }
@@ -2836,27 +2872,11 @@
   "accountManage": "Manage",
   "members": "Members",
   "settings": "Settings",
-  "showAllWithCount": "Show all {count}",
-  "@showAllWithCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "noAssignedWork": "No open work assigned to you",
   "noConnectedAccounts": "No tools connected yet",
   "noConnectedAccountsDesc": "Connect a tool to start tracking work across your projects.",
   "dueRelative": "Due {date}",
   "@dueRelative": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "overdueRelative": "Overdue {date}",
-  "@overdueRelative": {
     "placeholders": {
       "date": {
         "type": "String"
@@ -2891,6 +2911,9 @@
   "taskAfterSaveList": "Back to the list",
   "taskFormModeSimple": "Simple",
   "taskFormModeFull": "Full",
+  "workspaceCreateAndJoin": "Create & Join",
+  "workspaceCreateNameHint": "e.g. Acme Corporation, Frontend Team",
+  "workspaceCreateCodeHint": "e.g. ACM",
   "workspaceCreateFailed": "Couldn't create the workspace: {error}",
   "@workspaceCreateFailed": {
     "placeholders": {

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/domain/entities/account.dart';
 import '../../../../core/domain/value_objects/provider_type.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -15,14 +14,16 @@ import '../../../../core/widgets/app_page.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/dashboard_providers.dart';
 import '../providers/overview_providers.dart';
+import '../util/work_urgency_look.dart';
 import '../widgets/assigned_work_list.dart';
-import '../widgets/tool_card.dart';
+import '../widgets/tool_strip.dart';
 import '../widgets/zentao_overview_section.dart';
 import 'dashboard_work_page.dart';
 
-/// The Workspace Overview page (design §5, specs S6.1).
-/// Displays the connected tools as compact cards filling one row, then a
-/// dashboard section per ZenTao account, then the open assigned work.
+/// The Workspace Overview page: what waits for the user first — everything
+/// assigned to them or awaiting their review, the most pressing on top — with
+/// the connected tools a chip away, then a dashboard section per ZenTao
+/// account.
 class OverviewPage extends ConsumerWidget {
   const OverviewPage({super.key, this.onConnect});
 
@@ -33,9 +34,7 @@ class OverviewPage extends ConsumerWidget {
     final c = context.colors;
     final s = context.spacing;
     final l = AppL10n.of(context);
-    final activeWs = ref.watch(activeWorkspaceProvider);
     final accounts = ref.watch(workspaceAccountsProvider);
-    final wsName = activeWs?.name ?? '';
 
     if (accounts.isEmpty) {
       return ColoredBox(
@@ -107,16 +106,14 @@ class OverviewPage extends ConsumerWidget {
       return DashboardWorkPage(account: targetAccount, kind: target.kind);
     }
 
-    // Every tool has a compact card in the top row; a ZenTao account also
-    // gets its dashboard as a section below the row.
     final zentao = [
       for (final a in accounts)
         if (a.providerType == ProviderType.zentao) a,
     ];
 
     return AppPage(
-      title: l.overview,
-      subtitle: l.overviewSubtitle(accounts.length, wsName),
+      title: l.overviewYourWork,
+      subtitle: workSummary(l, ref.watch(assignedWorkGroupsProvider)),
       trailing: AppButton.text(
         onPressed: () => ref
             .read(appNavProvider.notifier)
@@ -124,49 +121,10 @@ class OverviewPage extends ConsumerWidget {
         child: Text(l.manageIntegrations),
       ),
       children: [
-        _ToolCardGrid(accounts: accounts),
-        for (final account in zentao) ZenTaoOverviewSection(account: account),
+        ToolStrip(accounts: accounts),
         const AssignedWorkList(),
+        for (final account in zentao) ZenTaoOverviewSection(account: account),
       ],
-    );
-  }
-}
-
-class _ToolCardGrid extends StatelessWidget {
-  const _ToolCardGrid({required this.accounts});
-
-  final List<Account> accounts;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.spacing;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth;
-        final int fits = availableWidth >= 840
-            ? 3
-            : availableWidth >= 560
-            ? 2
-            : 1;
-        // Fewer tools than columns: the cards share the row instead of
-        // leaving columns empty.
-        final columns = accounts.length.clamp(1, fits);
-        final totalSpacing = s.lg * (columns - 1);
-        final itemWidth = (availableWidth - totalSpacing) / columns;
-
-        return Wrap(
-          spacing: s.lg,
-          runSpacing: s.lg,
-          children: [
-            for (final account in accounts)
-              SizedBox(
-                width: itemWidth,
-                child: ToolCard(account: account),
-              ),
-          ],
-        );
-      },
     );
   }
 }

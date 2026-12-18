@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/di/providers.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_borders.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/tools/tool_registry_provider.dart';
+import '../../../core/widgets/app_icon_button.dart';
+import '../../../l10n/app_localizations.dart';
 import 'detail_providers.dart';
 import 'widgets/detail_header.dart';
+import 'widgets/detail_refresh_bar.dart';
 import 'widgets/detail_tab_bar.dart';
 import 'widgets/detail_tab_body.dart';
 import 'widgets/translation_footer.dart';
@@ -21,7 +26,7 @@ class DetailPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final ticket = ref.watch(ticketByIdProvider(ticketId));
-    if (ticket == null) return const SizedBox.shrink();
+    if (ticket == null) return _MissingTicket(onClose: onClose);
     final lookups = ref.watch(lookupsProvider);
     final account = lookups.accounts[ticket.accountId];
     final ws = account == null ? null : lookups.workspaces[account.workspaceId];
@@ -49,29 +54,9 @@ class DetailPanel extends ConsumerWidget {
           ),
           DetailTabBar(ticketId: ticketId, current: tab),
           Expanded(
-            // The refresh bar overlays the body's top edge rather than
-            // reserving a strip, which would show as a band of the panel's
-            // colour above the body's tinted ground.
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: DetailTabBody(
-                    ticket: ticket,
-                    tab: tab,
-                    layout: layout,
-                  ),
-                ),
-                if (detailLoading)
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: LinearProgressIndicator(
-                      minHeight: context.borders.thick,
-                      backgroundColor: Colors.transparent,
-                    ),
-                  ),
-              ],
+            child: DetailRefreshBar(
+              refreshing: detailLoading,
+              child: DetailTabBody(ticket: ticket, tab: tab, layout: layout),
             ),
           ),
           if (tab == DetailTab.translation)
@@ -99,6 +84,33 @@ class DetailPanel extends ConsumerWidget {
             ),
           ),
           child: body,
+        ),
+      ),
+    );
+  }
+}
+
+/// The panel while its ticket is not in the database (just fetched, or gone
+/// after a sync): empty, but closable — pinned, there is no scrim to click.
+class _MissingTicket extends StatelessWidget {
+  const _MissingTicket({required this.onClose});
+
+  final VoidCallback? onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: context.colors.card,
+      child: Align(
+        alignment: AlignmentDirectional.topEnd,
+        child: Padding(
+          padding: EdgeInsets.all(context.spacing.xl),
+          child: AppIconButton(
+            outlined: true,
+            icon: LucideIcons.x300,
+            tooltip: AppL10n.of(context).close,
+            onPressed: onClose,
+          ),
         ),
       ),
     );

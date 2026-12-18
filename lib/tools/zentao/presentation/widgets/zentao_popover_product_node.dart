@@ -62,9 +62,8 @@ class ZenTaoPopoverProductNode extends StatelessWidget {
             if (openCount > 0) ...[
               Text(
                 '$openCount',
-                style: context.typography.monoXs.copyWith(
+                style: context.typography.count.copyWith(
                   color: isCurrentFolder ? c.accent : c.textTertiary,
-                  fontSize: 10,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -80,9 +79,8 @@ class ZenTaoPopoverProductNode extends StatelessWidget {
               ),
               child: Text(
                 'Product',
-                style: context.typography.monoXs.copyWith(
+                style: context.typography.caption.copyWith(
                   color: isCurrentFolder ? c.accent : c.textTertiary,
-                  fontSize: 9.5,
                 ),
               ),
             ),

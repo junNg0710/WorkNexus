@@ -9,6 +9,7 @@ import '../../../../core/domain/value_objects/unified_status.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/board/domain/usecases/is_assigned_to_me.dart';
 import '../../../../shared/board/presentation/providers/board_providers.dart';
 import '../providers/zentao_board_providers.dart';
@@ -86,7 +87,7 @@ class ZenTaoProductPopoverList extends ConsumerWidget {
           child: filtered.isEmpty
               ? Center(
                   child: Text(
-                    'No products found',
+                    AppL10n.of(context).zentaoPickerNoProducts,
                     style: context.typography.bodySm.copyWith(
                       color: c.textSecondary,
                     ),

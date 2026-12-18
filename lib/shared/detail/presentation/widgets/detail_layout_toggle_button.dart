@@ -10,6 +10,7 @@ import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../detail_placement.dart';
 
 /// Picks the detail panel's layout as a two-segment icon control, like the
 /// view switch of a tool: both layouts in sight, the current one raised. The
@@ -20,6 +21,10 @@ class DetailLayoutToggleButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A pinned detail is too narrow for two panes; there is nothing to pick.
+    if (DetailPlacement.watch(context, ref).pinned) {
+      return const SizedBox.shrink();
+    }
     final l = AppL10n.of(context);
     final layout = ref.watch(appSettingsProvider.select((s) => s.detailLayout));
     void pick(DetailLayout next) {

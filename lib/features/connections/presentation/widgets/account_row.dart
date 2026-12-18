@@ -76,7 +76,7 @@ class AccountRow extends ConsumerWidget {
                         account.handle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.typography.monoStrong.copyWith(
+                        style: context.typography.bodySmStrong.copyWith(
                           color: c.textPrimary,
                         ),
                       ),

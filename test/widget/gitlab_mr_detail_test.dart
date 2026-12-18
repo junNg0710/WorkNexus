@@ -68,7 +68,6 @@ Widget _overview(Ticket ticket, GitLabMrCommands commands) => ProviderScope(
         entity: ticket.providerEntity! as GitLabItemEntity,
         isSyncing: false,
         onClose: () {},
-        onSync: () {},
         onComment: (_) async => true,
         commands: commands,
         commitsLoader: () async => const Ok(<RepoCommit>[]),
@@ -160,7 +159,6 @@ void main() {
               entity: ticket.providerEntity! as GitLabItemEntity,
               isSyncing: false,
               onClose: () {},
-              onSync: () {},
               onComment: (_) async => true,
               commands: _FakeCommands().commands,
               commitsLoader: () async => const Ok(<RepoCommit>[]),
@@ -180,9 +178,9 @@ void main() {
 
     expect(find.text('develop_socialfi'), findsOneWidget);
     expect(find.text('new_tbchat_develop'), findsOneWidget);
-    expect(find.text('Assignee'), findsOneWidget);
-    expect(find.text('Reviewer'), findsOneWidget);
-    expect(find.text('Labels'), findsOneWidget);
+    expect(find.text('ASSIGNEE'), findsOneWidget);
+    expect(find.text('REVIEWER'), findsOneWidget);
+    expect(find.text('LABELS'), findsOneWidget);
     expect(find.text('Release 1.0'), findsOneWidget);
     expect(find.text('Estimate 2h · Spent 1h'), findsOneWidget);
     expect(find.byType(Image), findsAtLeastNWidgets(2));
@@ -197,7 +195,7 @@ void main() {
     );
     // A need_rebase MR surfaces the blocked merge state + honest composer.
     expect(find.textContaining('Merge blocked'), findsOneWidget);
-    expect(find.text('Activity'), findsOneWidget);
+    expect(find.text('Comments & Activity'), findsOneWidget);
     expect(find.text('Write a comment…'), findsOneWidget);
     // Commits + Changed files now live on their own tabs (real, not the old
     // fake Overview/Pipelines strip).
@@ -261,7 +259,6 @@ void main() {
               entity: ticket.providerEntity! as GitLabItemEntity,
               isSyncing: false,
               onClose: () {},
-              onSync: () {},
               onComment: (_) async => true,
               commands: fake.commands,
               commitsLoader: () async => const Ok(<RepoCommit>[]),
@@ -284,7 +281,7 @@ void main() {
     expect(find.byTooltip('Open the project in the browser'), findsOneWidget);
 
     // Link actions are icon buttons with tooltips (no fake "Code" dropdown).
-    expect(find.byTooltip('Copy link'), findsOneWidget);
+    expect(find.byTooltip('Edit'), findsWidgets);
     expect(find.byTooltip('Open in browser'), findsOneWidget);
     expect(find.textContaining('Merge blocked'), findsOneWidget);
     expect(find.textContaining('95 commits behind'), findsOneWidget);
@@ -417,8 +414,15 @@ void main() {
 
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
-    expect(find.text('Close merge request'), findsOneWidget);
-    expect(find.text('Copy reference'), findsOneWidget);
+    // One menu: what every ticket offers, then the MR's own.
+    for (final label in [
+      'Refresh',
+      'Copy title',
+      'Copy reference',
+      'Close merge request',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
     await tester.tap(find.text('Mark as draft'));
     await tester.pumpAndSettle();
     expect(fake.calls, ['draft=true']);
@@ -557,7 +561,6 @@ void main() {
               entity: ticket.providerEntity! as GitLabItemEntity,
               isSyncing: false,
               onClose: () {},
-              onSync: () {},
               onComment: (_) async => true,
               commands: _FakeCommands().commands,
               commitsLoader: () async {

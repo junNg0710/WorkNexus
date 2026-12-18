@@ -50,7 +50,6 @@ class GitHubPrDetail extends ConsumerWidget {
       comments: comments,
       activity: activity,
       onClose: onClose,
-      onSync: () => ref.invalidate(ticketDetailSyncProvider(ticket.id)),
       onComment: (body) => _postComment(context, postComment, ticket, body),
       onCloseItem: () => _run(
         context,

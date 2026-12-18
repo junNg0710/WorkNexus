@@ -6,6 +6,7 @@ import '../../../../core/di/providers.dart';
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/navigation/navigation_providers.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -82,7 +83,9 @@ class ZenTaoBoardCard extends ConsumerWidget {
     void open() {
       final keys = HardwareKeyboard.instance;
       if (keys.isMetaPressed || keys.isControlPressed) return toggle();
-      ref.read(appNavProvider.notifier).openTicket(ticket.id);
+      ref
+          .read(appNavProvider.notifier)
+          .openTicket(ticket.id, among: TicketSequence.of(context));
     }
 
     final style = context.typography.boardCardTitle;

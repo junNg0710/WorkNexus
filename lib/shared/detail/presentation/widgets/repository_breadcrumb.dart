@@ -9,32 +9,32 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../l10n/app_localizations.dart';
 
-/// The repository an MR belongs to, above its title as on GitLab:
+/// The repository a merge or pull request belongs to, in its detail's top bar:
 /// "group / project › !42". The path opens the project in the browser.
-class GitLabMrBreadcrumb extends StatelessWidget {
-  const GitLabMrBreadcrumb({
+class RepositoryBreadcrumb extends StatelessWidget {
+  const RepositoryBreadcrumb({
     super.key,
-    required this.projectPath,
+    required this.path,
     required this.reference,
-    this.mrUrl,
+    this.projectUrl,
   });
 
-  /// `group/sub/project`.
-  final String projectPath;
+  /// `group/sub/project` or `owner/repo`.
+  final String path;
 
-  /// The MR's iid, shown as `!42`.
+  /// The request's own reference: `!42` on GitLab, `#42` on GitHub.
   final String reference;
 
-  /// The MR's web URL; the project's is its prefix before `/-/`.
-  final String? mrUrl;
+  /// The project's web page; without it the path is plain text.
+  final String? projectUrl;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final style = context.typography.secondary.copyWith(color: c.textSecondary);
-    final projectUrl = _projectUrl(mrUrl);
-    final label = projectPath.split('/').map((s) => s.trim()).join(' / ');
-    final path = Text(
+    final projectUrl = this.projectUrl;
+    final label = path.split('/').map((s) => s.trim()).join(' / ');
+    final plain = Text(
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -50,7 +50,7 @@ class GitLabMrBreadcrumb extends StatelessWidget {
         SizedBox(width: context.spacing.sm),
         Flexible(
           child: projectUrl == null
-              ? path
+              ? plain
               : Tooltip(
                   message: AppL10n.of(context).mrOpenProject,
                   child: HoverRegion(
@@ -81,15 +81,8 @@ class GitLabMrBreadcrumb extends StatelessWidget {
             color: c.textTertiary,
           ),
         ),
-        Text('!$reference', style: style),
+        Text(reference, style: style),
       ],
     );
   }
-}
-
-/// `https://host/group/web/-/merge_requests/42` → `https://host/group/web`.
-String? _projectUrl(String? mrUrl) {
-  if (mrUrl == null) return null;
-  final cut = mrUrl.indexOf('/-/');
-  return cut > 0 ? mrUrl.substring(0, cut) : null;
 }
