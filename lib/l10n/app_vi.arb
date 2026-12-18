@@ -784,6 +784,8 @@
   "chatZoomIn": "Phóng to",
   "chatZoomOut": "Thu nhỏ",
   "chatZoomFit": "Vừa màn hình",
+  "chatViewerExpand": "Phóng to cửa sổ",
+  "chatViewerRestore": "Thu nhỏ cửa sổ",
   "chatRotate": "Xoay",
   "chatCopyImage": "Sao chép ảnh",
   "chatSaveAs": "Lưu về máy…",

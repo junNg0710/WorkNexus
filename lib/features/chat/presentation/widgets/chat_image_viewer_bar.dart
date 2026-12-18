@@ -31,6 +31,8 @@ class ChatImageViewerBar extends StatelessWidget {
     required this.onOpenExternally,
     required this.onClose,
     this.source,
+    this.fullWindow = true,
+    this.onToggleFullWindow,
   });
 
   final ImageContent image;
@@ -55,6 +57,12 @@ class ChatImageViewerBar extends StatelessWidget {
   final VoidCallback onOpenExternally;
   final VoidCallback onClose;
 
+  /// Whether the viewer fills the window, rather than a smaller window.
+  final bool fullWindow;
+
+  /// Expand / Restore, beside Close; null leaves it out.
+  final VoidCallback? onToggleFullWindow;
+
   @override
   Widget build(BuildContext context) {
     final s = context.spacing;
@@ -73,6 +81,7 @@ class ChatImageViewerBar extends StatelessWidget {
       ],
       onViewInChat: source?.viewInChat,
       onClose: onClose,
+      atWindowCorner: fullWindow,
       actions: [
         ChatViewerButton(
           icon: LucideIcons.zoomOut300,
@@ -133,6 +142,16 @@ class ChatImageViewerBar extends StatelessWidget {
           tooltip: l.chatOpenWith,
           onPressed: onOpenExternally,
         ),
+        if (onToggleFullWindow case final toggle?) ...[
+          const ChatViewerDivider(),
+          ChatViewerButton(
+            icon: fullWindow
+                ? LucideIcons.minimize300
+                : LucideIcons.maximize300,
+            tooltip: fullWindow ? l.chatViewerRestore : l.chatViewerExpand,
+            onPressed: toggle,
+          ),
+        ],
       ],
     );
   }

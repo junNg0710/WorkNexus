@@ -9,6 +9,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../../domain/value_objects/sticker_file_name.dart';
 import '../providers/chat_providers.dart';
+import '../providers/chat_viewer_providers.dart';
 import 'attachment_download.dart';
 import 'chat_image_context_menu.dart';
 import 'chat_image_load.dart';
@@ -27,7 +28,8 @@ const double _kMinScale = 0.25;
 const double _kMaxScale = 8;
 const double _kZoomStep = 1.25;
 
-/// The image viewer, over the whole window: zoom (wheel, pinch, buttons, double-click),
+/// The image viewer, a smaller window over the app (or, expanded, the whole
+/// window; a tap outside closes it): zoom (wheel, pinch, buttons, double-click),
 /// pan, rotate, previous/next through the chat's images, copy, save and
 /// open in the default app. Keys: ←/→, +/−, 0 (fit), R (rotate), Esc.
 class ChatImageViewer extends ConsumerStatefulWidget {
@@ -189,6 +191,7 @@ class _ChatImageViewerState extends ConsumerState<ChatImageViewer> {
     final index = inChat >= 0 ? inChat : _images.indexOf(_image);
     final hasPrev = index > 0;
     final hasNext = index >= 0 && index < _images.length - 1;
+    final full = ref.watch(chatViewerFullWindowProvider);
 
     return CallbackShortcuts(
       bindings: {
@@ -205,6 +208,8 @@ class _ChatImageViewerState extends ConsumerState<ChatImageViewer> {
       child: Focus(
         autofocus: true,
         child: ChatMediaViewerFrame(
+          windowed: !full,
+          onTapOutside: () => Navigator.of(context).pop(),
           child: Column(
             children: [
               ChatImageViewerBar(
@@ -232,6 +237,10 @@ class _ChatImageViewerState extends ConsumerState<ChatImageViewer> {
                     : () => _saveSticker(_image),
                 onOpenExternally: _openExternally,
                 onClose: () => Navigator.of(context).pop(),
+                fullWindow: full,
+                onToggleFullWindow: () =>
+                    ref.read(chatViewerFullWindowProvider.notifier).state =
+                        !full,
               ),
               Expanded(
                 child: LayoutBuilder(

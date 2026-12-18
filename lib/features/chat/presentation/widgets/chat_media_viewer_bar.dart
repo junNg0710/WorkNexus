@@ -18,6 +18,7 @@ class ChatMediaViewerBar extends StatelessWidget {
     required this.actions,
     required this.onClose,
     this.onViewInChat,
+    this.atWindowCorner = true,
   });
 
   final String title;
@@ -30,6 +31,10 @@ class ChatMediaViewerBar extends StatelessWidget {
   /// Goes to the message it was sent in; null when that is not known.
   final VoidCallback? onViewInChat;
 
+  /// Whether the bar starts at the window's top-left corner (the viewer fills
+  /// the window), where macOS keeps its traffic lights.
+  final bool atWindowCorner;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -38,6 +43,7 @@ class ChatMediaViewerBar extends StatelessWidget {
     final ink = c.onScrim;
     // macOS keeps its traffic lights over the window's corner.
     final isMac =
+        atWindowCorner &&
         DesktopWindowService.isDesktop &&
         !DesktopWindowService.drawsCaptionButtons;
     return Padding(

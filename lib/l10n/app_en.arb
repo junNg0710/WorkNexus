@@ -1077,6 +1077,8 @@
   "chatZoomIn": "Zoom in",
   "chatZoomOut": "Zoom out",
   "chatZoomFit": "Fit to screen",
+  "chatViewerExpand": "Expand",
+  "chatViewerRestore": "Restore",
   "chatRotate": "Rotate",
   "chatCopyImage": "Copy image",
   "chatSaveAs": "Save as…",
