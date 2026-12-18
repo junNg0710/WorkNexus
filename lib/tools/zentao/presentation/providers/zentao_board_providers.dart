@@ -4,10 +4,12 @@ import '../../../../core/di/locator.dart';
 import '../../../../core/domain/adapters/provider_adapter.dart';
 import '../../../../core/domain/adapters/zentao_ticket_service.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/settings/pinned_execution.dart';
 import '../../../../shared/board/presentation/providers/board_providers.dart';
 import '../../domain/usecases/build_zentao_bug_board.dart';
 import '../../domain/usecases/build_zentao_task_board.dart';
 import '../../domain/value_objects/zentao_bug_browse_type.dart';
+import 'zentao_recent_scopes_providers.dart';
 
 /// Which ZenTao accounts have their collapsible "Projects" group expanded.
 /// Empty by default, so every group starts collapsed.
@@ -44,16 +46,26 @@ class SelectedZenTaoProduct extends Notifier<ZenTaoProductSelection?> {
   ZenTaoProductSelection? build() => null;
 
   /// Opens [product]'s bug board; the one already open stays as it is, so its
-  /// loaded pages are kept (the toolbar's Refresh starts it over).
+  /// loaded pages are kept (the toolbar's Refresh starts it over). Both it
+  /// and the one left go to the side pane's Recent.
   void select(ProviderProduct product) {
-    if (state?.accountId == product.accountId &&
-        state?.productId == product.id) {
+    final left = state;
+    if (left?.accountId == product.accountId && left?.productId == product.id) {
       return;
     }
     state = ZenTaoProductSelection(
       accountId: product.accountId,
       productId: product.id,
       productName: product.name,
+    );
+    recordRecentProducts(
+      ref,
+      accountId: product.accountId,
+      opened: product.id,
+      left: switch (left) {
+        final l? => (accountId: l.accountId, id: l.productId),
+        null => null,
+      },
     );
   }
 
@@ -105,10 +117,12 @@ class SelectedZenTaoExecution extends Notifier<ZenTaoExecutionSelection?> {
   ZenTaoExecutionSelection? build() => null;
 
   /// Opens [execution]'s task board; the one already open stays as it is, so
-  /// its loaded pages are kept (the toolbar's Refresh starts it over).
+  /// its loaded pages are kept (the toolbar's Refresh starts it over). Both
+  /// it and the one left go to the side pane's Recent.
   void select(ProviderExecution execution) {
-    if (state?.accountId == execution.accountId &&
-        state?.executionId == execution.id) {
+    final left = state;
+    if (left?.accountId == execution.accountId &&
+        left?.executionId == execution.id) {
       return;
     }
     state = ZenTaoExecutionSelection(
@@ -116,6 +130,24 @@ class SelectedZenTaoExecution extends Notifier<ZenTaoExecutionSelection?> {
       projectId: execution.projectId,
       executionId: execution.id,
       executionName: execution.name,
+    );
+    recordRecentExecutions(
+      ref,
+      opened: PinnedExecution(
+        accountId: execution.accountId,
+        projectId: execution.projectId,
+        executionId: execution.id,
+        name: execution.name,
+      ),
+      left: switch (left) {
+        final l? => PinnedExecution(
+          accountId: l.accountId,
+          projectId: l.projectId,
+          executionId: l.executionId,
+          name: l.executionName,
+        ),
+        null => null,
+      },
     );
   }
 
