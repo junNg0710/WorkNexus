@@ -60,7 +60,7 @@ void main() {
         supportedLocales: AppL10n.supportedLocales,
         home: Scaffold(
           body: SelectionArea(
-            contextMenuBuilder: null,
+            contextMenuBuilder: noMessageSelectionMenu,
             onSelectionChanged: (content) => selected = content?.plainText,
             child: CustomScrollView(
               reverse: true,
@@ -160,4 +160,29 @@ void main() {
 
     expect(ran, ['Reply']);
   });
+
+  // On macOS a right-click on text also selects the word under it and builds
+  // the selection area's own menu: a null builder crashed the whole window.
+  testWidgets(
+    'a right-click on message text on macOS selects a word, no crash',
+    (tester) async {
+      await pumpList(tester);
+      // The list's scrollable takes in its text a frame after it is built.
+      await tester.pump();
+
+      await tester.tap(
+        find.text('older message'),
+        buttons: kSecondaryMouseButton,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(selected, isNotNull);
+      await tester.tap(find.text('Reply'));
+      await tester.pumpAndSettle();
+      expect(ran, ['Reply']);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 }

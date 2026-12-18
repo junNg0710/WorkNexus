@@ -4,11 +4,13 @@ import 'provider_adapter.dart';
 /// Loads a single ZenTao ticket on demand, or syncs ZenTao products/projects/executions.
 abstract interface class ZenTaoTicketService {
   /// Fetches bug/task/story [id] of type [type] from the connected ZenTao
-  /// account on [host], stores it and returns its WorkNexus ticket id.
+  /// account on [host], stores it and returns its WorkNexus ticket id. With
+  /// [accountId], that account is used rather than the first on [host].
   Future<Result<String>> fetchZenTaoTicket({
     required String host,
     required String type,
     required String id,
+    String? accountId,
   });
 
   Future<Result<List<ProviderProduct>>> listProducts(String accountId);

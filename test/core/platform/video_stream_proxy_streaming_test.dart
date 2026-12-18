@@ -83,20 +83,24 @@ class _Origin {
   }
 }
 
-/// Plays [uri] from the start like a player; stops once [stopAfter] bytes
-/// arrived. Returns how many arrived and the first wrong byte's offset (-1:
-/// none).
-Future<({int bytes, int firstBad})> _play(Uri uri, {int? stopAfter}) async {
+/// Plays [uri] from byte [from] like a player; stops once [stopAfter] bytes
+/// arrived. Returns how many arrived and the first wrong byte's offset in
+/// the file (-1: none).
+Future<({int bytes, int firstBad})> _play(
+  Uri uri, {
+  int from = 0,
+  int? stopAfter,
+}) async {
   final client = HttpClient();
   var got = 0;
   var bad = -1;
   try {
     final req = await client.getUrl(uri);
-    req.headers.set('range', 'bytes=0-');
+    req.headers.set('range', 'bytes=$from-');
     final res = await req.close();
     await for (final chunk in res.timeout(const Duration(seconds: 15))) {
       for (var k = 0; k < chunk.length && bad < 0; k++) {
-        if (chunk[k] != _byteAt(got + k)) bad = got + k;
+        if (chunk[k] != _byteAt(from + got + k)) bad = from + got + k;
       }
       got += chunk.length;
       if (stopAfter != null && got >= stopAfter) break;
@@ -136,6 +140,9 @@ void main() {
   });
 
   tearDownAll(() async {
+    // A download still running when the server and the cache directory go
+    // away fails and then trips over its deleted `.tmp` file.
+    await _until(() => VideoProxy.downloadManager.allTasks.isEmpty);
     await origin.close();
     if (await dir.exists()) await dir.delete(recursive: true);
   });
@@ -207,6 +214,92 @@ void main() {
         bytes: 4 * _mb,
         firstBad: -1,
       ));
+    },
+  );
+
+  test('a seek gets its new position\'s window at once', () async {
+    // Playing and still loading: the hold the player takes.
+    final release = priority.hold();
+    addTearDown(release);
+    await _play(await local('seek', 24), stopAfter: 2 * _mb);
+
+    final played = await _play(
+      await local('seek', 24),
+      from: 16 * _mb,
+      stopAfter: 2 * _mb,
+    );
+
+    expect(played.bytes, greaterThanOrEqualTo(2 * _mb));
+    expect(played.firstBad, -1);
+    // Upstream counted the old position's downloads in the window, and
+    // NSURLSession queued requests past its 6 per host: the new position got
+    // a segment at a time. Timed from the new position's first request, not
+    // from the seek, so a slow machine's proxy and socket setup doesn't count;
+    // one at a time would leave a whole segment (1 s here) between requests.
+    final atNew = [
+      for (final g in origin.gets('seek'))
+        if (g.start >= 16 * _mb) g.atMs,
+    ]..sort();
+    expect(atNew, isNotEmpty);
+    final early = atNew.where((at) => at < atNew.first + 500);
+    expect(early.length, greaterThanOrEqualTo(4));
+  });
+
+  test(
+    'a precache a player raised still completes after the player leaves',
+    () async {
+      final kept = await local('kept', 8); // starts the proxy
+      unawaited(proxy.precache(origin.uri('kept', 8), const {}));
+      await _until(
+        () =>
+            _tasksOf('kept').any((t) => t.status == DownloadStatus.DOWNLOADING),
+      );
+      // A player opens the video, raising the precache's segments, and leaves
+      // before they finish.
+      final client = HttpClient();
+      final req = await client.getUrl(kept);
+      req.headers.set('range', 'bytes=0-');
+      unawaited(req.close().then((_) {}, onError: (Object _) {}));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      client.close(force: true);
+      await _until(() => _tasksOf('kept').isEmpty);
+
+      // Cancelled after the grace period, they would be fetched again here.
+      final played = await _play(kept, stopAfter: 2 * _mb);
+      expect(played.bytes, greaterThanOrEqualTo(2 * _mb));
+      expect(played.firstBad, -1);
+      expect(origin.gets('kept').where((g) => g.start < 2 * _mb), hasLength(2));
+    },
+  );
+
+  test('a bounded request fetches nothing past its end', () async {
+    final client = HttpClient();
+    addTearDown(client.close);
+    final req = await client.getUrl(await local('probe', 8));
+    // A short read, like a player's probe before it plays.
+    req.headers.set('range', 'bytes=0-99');
+    final res = await req.close();
+    final body = await res.fold<List<int>>([], (all, c) => all..addAll(c));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    expect(body, [for (var i = 0; i < 100; i++) _byteAt(i)]);
+    // Upstream's window ran to the end of the file: 8 segments for 100 bytes.
+    expect(origin.gets('probe').map((g) => g.start), [0]);
+  });
+
+  test(
+    'a player\'s two-byte probe gets the video\'s first two bytes',
+    () async {
+      final client = HttpClient();
+      addTearDown(client.close);
+      final req = await client.getUrl(await local('twobytes', 4));
+      req.headers.set('range', 'bytes=0-1');
+      final res = await req.close();
+      final body = await res.fold<List<int>>([], (all, c) => all..addAll(c));
+
+      // Upstream cached the length where these two bytes belong and sent its
+      // first two digits ("40") instead.
+      expect(body, [_byteAt(0), _byteAt(1)]);
     },
   );
 }

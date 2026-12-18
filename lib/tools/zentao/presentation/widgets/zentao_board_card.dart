@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
@@ -9,6 +10,7 @@ import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/util/priority_labels.dart';
@@ -18,14 +20,20 @@ import '../../../../features/translation/presentation/translation_providers.dart
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/board/presentation/providers/board_providers.dart';
 import '../../../../shared/board/presentation/widgets/ticket_card_meta.dart';
+import '../providers/zentao_selection_providers.dart';
 import 'zentao_card_parent.dart';
 import 'zentao_formatters.dart';
+import 'zentao_select_cell.dart';
 
 /// A ZenTao bug's or task's card on its board, kept to what triage needs: the
 /// id, severity (bugs), priority and how long ago it changed; a subtask's
 /// parent; the title without the bracketed tags ZenTao titles start with
 /// ("[Discovery]"); how late an overdue task is; the assignee. No workspace
 /// stripe: a ZenTao board shows one product or execution of one account.
+///
+/// A tick box, in place of the age, picks the card for a bulk action: shown
+/// on hover, on a ticked card, and on every card once one is ticked.
+/// Cmd/Ctrl-click ticks it too.
 class ZenTaoBoardCard extends ConsumerWidget {
   const ZenTaoBoardCard(this.ticket, {super.key});
 
@@ -60,74 +68,101 @@ class ZenTaoBoardCard extends ConsumerWidget {
     final border = context.borders.showOutline
         ? Border.all(color: c.border)
         : null;
+    final selection = zentaoSelectionProvider(
+      (ticket.externalType ?? '').toLowerCase() == 'bug',
+    );
+    final ticked = ref.watch(
+      selection.select((ids) => ids.contains(ticket.id)),
+    );
+    final picking = ref.watch(selection.select((ids) => ids.isNotEmpty));
+    void toggle() => ref.read(selection.notifier).toggle(ticket.id);
+    void open() {
+      final keys = HardwareKeyboard.instance;
+      if (keys.isMetaPressed || keys.isControlPressed) return toggle();
+      ref.read(appNavProvider.notifier).openTicket(ticket.id);
+    }
 
     return Opacity(
       opacity: pending ? 0.48 : 1,
-      child: HoverSurface(
-        onTap: pending
-            ? null
-            : () => ref.read(appNavProvider.notifier).openTicket(ticket.id),
-        selected: selected,
-        color: selected
-            ? c.mix(c.card, wsColor, 0.16)
-            : c.tintedCard(wsColor, enabled: tint),
-        borderRadius: BorderRadius.circular(context.radii.card),
-        border: selected ? Border.all(color: c.accent) : border,
-        hoverBorder: border == null ? null : Border.all(color: c.borderStrong),
-        padding: s.cardPadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: s.sm,
-          children: [
-            _TopLine(ticket),
-            if (ticket.providerEntity case ZenTaoTaskEntity(
-              :final parentId?,
-              :final parentName,
-            ))
-              ZenTaoCardParent(
-                accountId: ticket.accountId,
-                parentId: parentId,
-                parentName: parentName,
+      child: HoverRegion(
+        builder: (context, hovered, _) => HoverSurface(
+          onTap: pending ? null : open,
+          selected: selected,
+          color: selected
+              ? c.mix(c.card, wsColor, 0.16)
+              : c.tintedCard(wsColor, enabled: tint),
+          borderRadius: BorderRadius.circular(context.radii.card),
+          border: selected ? Border.all(color: c.accent) : border,
+          hoverBorder: border == null
+              ? null
+              : Border.all(color: c.borderStrong),
+          padding: s.cardPadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: s.sm,
+            children: [
+              _TopLine(
+                ticket,
+                tick: hovered || ticked || picking
+                    ? ZenTaoSelectCell(
+                        checked: ticked,
+                        label: AppL10n.of(context).zentaoSelectRow,
+                        onTap: toggle,
+                        small: true,
+                      )
+                    : null,
               ),
-            Text(
-              title,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: context.typography.cardTitle.copyWith(
-                color: c.textPrimary,
-              ),
-            ),
-            ?switch (ZenTaoFormatters.calcDelayText(
-              ZenTaoFormatters.extractDeadline(ticket),
-            )) {
-              final late? => _DelayTag(late),
-              null => null,
-            },
-            Row(
-              spacing: s.sm,
-              children: [
-                Expanded(
-                  child: AssigneeChip(
-                    ticket.assignee,
-                    wsColor,
-                    accountId: ticket.accountId,
-                  ),
+              if (ticket.providerEntity case ZenTaoTaskEntity(
+                :final parentId?,
+                :final parentName,
+              ))
+                ZenTaoCardParent(
+                  accountId: ticket.accountId,
+                  parentId: parentId,
+                  parentName: parentName,
                 ),
-                TranslationDot(trStatus),
-              ],
-            ),
-          ],
+              Text(
+                title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: context.typography.cardTitle.copyWith(
+                  color: c.textPrimary,
+                ),
+              ),
+              ?switch (ZenTaoFormatters.calcDelayText(
+                ZenTaoFormatters.extractDeadline(ticket),
+              )) {
+                final late? => _DelayTag(late),
+                null => null,
+              },
+              Row(
+                spacing: s.sm,
+                children: [
+                  Expanded(
+                    child: AssigneeChip(
+                      ticket.assignee,
+                      wsColor,
+                      accountId: ticket.accountId,
+                    ),
+                  ),
+                  TranslationDot(trStatus),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// "#7265", severity, priority, and how long ago the bug changed.
+/// "#7265", severity, priority, and how long ago the bug changed — or, over
+/// it, the card's [tick] box.
 class _TopLine extends StatelessWidget {
-  const _TopLine(this.ticket);
+  const _TopLine(this.ticket, {this.tick});
 
   final Ticket ticket;
+  final Widget? tick;
 
   @override
   Widget build(BuildContext context) {
@@ -159,11 +194,26 @@ class _TopLine extends StatelessWidget {
             ],
           ),
         ),
-        if (age != null)
-          Text(
-            age,
-            style: context.typography.monoXs.copyWith(color: c.textTertiary),
-          ),
+        // The tick sits over the age, which keeps its place hidden, so
+        // showing it on hover neither moves nor resizes the card.
+        Stack(
+          alignment: Alignment.centerRight,
+          clipBehavior: Clip.none,
+          children: [
+            Visibility.maintain(
+              visible: tick == null,
+              child: age == null
+                  ? SizedBox.square(dimension: context.sizes.iconMd)
+                  : Text(
+                      age,
+                      style: context.typography.monoXs.copyWith(
+                        color: c.textTertiary,
+                      ),
+                    ),
+            ),
+            if (tick case final tick?) Positioned(right: 0, child: tick),
+          ],
+        ),
       ],
     );
   }

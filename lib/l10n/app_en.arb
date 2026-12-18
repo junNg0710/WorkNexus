@@ -273,6 +273,31 @@
   "zentaoPause": "Pause",
   "zentaoFinish": "Finish",
   "zentaoCancelTask": "Cancel task",
+  "zentaoDelete": "Delete",
+  "zentaoDeleteTitle": "Delete #{key}?",
+  "@zentaoDeleteTitle": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "zentaoDeleteMessage": "“{title}” is deleted on ZenTao for everyone. Only a ZenTao admin can restore it from the recycle bin.",
+  "@zentaoDeleteMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "zentaoDeleted": "Deleted #{key}",
+  "@zentaoDeleted": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
   "zentaoActionTitle": "{action} #{key}",
   "@zentaoActionTitle": {
     "placeholders": {
@@ -1326,6 +1351,8 @@
   "chatSeeAll": "See all",
   "chatFilesAndMedia": "Files & media",
   "chatNoMedia": "No photos or videos yet",
+  "chatMediaShowStickers": "Show stickers",
+  "chatMediaShowStickersHint": "Among the photos, in every chat",
   "chatNoFiles": "No files yet",
   "chatFilesLoadedHint": "From the messages loaded on this computer; scroll up in the chat to load older ones.",
   "chatPlay": "Play",
@@ -3244,5 +3271,100 @@
   "@chatProfileOpenGroup": {"placeholders": {"name": {"type": "String"}}},
   "chatProfileMembers": "{count, plural, =1{1 member} other{{count} members}}",
   "@chatProfileMembers": {"placeholders": {"count": {"type": "int"}}},
-  "chatProfileShowLess": "Show less"
+  "chatProfileShowLess": "Show less",
+  "spotlightPlaceholder": "Search ZenTao",
+  "spotlightTooltip": "Search ZenTao ({shortcut})",
+  "@spotlightTooltip": {"placeholders": {"shortcut": {"type": "String"}}},
+  "spotlightIntro": "Find bugs, tasks, people, docs, products, projects, executions and chat messages synced to this device, then ask ZenTao's server for the rest.",
+  "spotlightIntroNumber": "Type a number to open a bug, task or story by its ID.",
+  "spotlightNoResults": "No results for “{query}”",
+  "@spotlightNoResults": {"placeholders": {"query": {"type": "String"}}},
+  "spotlightGroupTickets": "Bugs & tasks",
+  "spotlightGroupLookup": "Open by ID",
+  "spotlightGroupDocs": "Docs",
+  "spotlightGroupExecutions": "Executions",
+  "spotlightGroupProducts": "Products",
+  "spotlightGroupProjects": "Projects",
+  "spotlightGroupMessages": "Messages",
+  "spotlightGroupServer": "On server",
+  "spotlightLookupBug": "Bug #{id}",
+  "@spotlightLookupBug": {"placeholders": {"id": {"type": "String"}}},
+  "spotlightLookupTask": "Task #{id}",
+  "@spotlightLookupTask": {"placeholders": {"id": {"type": "String"}}},
+  "spotlightLookupStory": "Story #{id}",
+  "@spotlightLookupStory": {"placeholders": {"id": {"type": "String"}}},
+  "spotlightLookupHint": "Open from ZenTao",
+  "spotlightLookupHintOn": "Open from ZenTao · {account}",
+  "@spotlightLookupHintOn": {"placeholders": {"account": {"type": "String"}}},
+  "spotlightOpenFailed": "Couldn't open #{id}",
+  "@spotlightOpenFailed": {"placeholders": {"id": {"type": "String"}}},
+  "spotlightPartialFailure": "Some results couldn't be loaded",
+  "spotlightChat": "Chat",
+  "spotlightKeyMove": "move",
+  "spotlightKeyOpen": "open",
+  "spotlightKeyClose": "close",
+  "spotlightTabAll": "All",
+  "spotlightKeyTab": "type",
+  "spotlightGroupPeople": "People",
+  "zentaoSelectRow": "Select",
+  "zentaoSelectAllRows": "Select all",
+  "zentaoBulkSelected": "{count} selected",
+  "@zentaoBulkSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "zentaoClearSelection": "Clear selection",
+  "zentaoBulkAssignTitle": "{count, plural, =1{Assign 1 ticket} other{Assign {count} tickets}}",
+  "@zentaoBulkAssignTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "zentaoBulkAssignSkipped": "{count, plural, =1{1 ticket is skipped: it is closed or cancelled, or a task with no hours left.} other{{count} tickets are skipped: they are closed or cancelled, or tasks with no hours left.}}",
+  "@zentaoBulkAssignSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "zentaoBulkAssignKeepsLeft": "Each task keeps its own hours left.",
+  "zentaoBulkAssignProgress": "Assigning {done} of {total}…",
+  "@zentaoBulkAssignProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "zentaoBulkAssigned": "{count, plural, =1{Assigned 1 ticket to {name}} other{Assigned {count} tickets to {name}}}",
+  "@zentaoBulkAssigned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "zentaoBulkAssignFailed": "{count, plural, =1{1 couldn't be assigned: {keys}} other{{count} couldn't be assigned: {keys}}}",
+  "@zentaoBulkAssignFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "keys": {
+        "type": "String"
+      }
+    }
+  }
 }

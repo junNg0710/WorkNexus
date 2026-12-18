@@ -6,6 +6,7 @@ import '../../../../core/error/result.dart';
 import '../../../../core/platform/open_external.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/value_objects/message_content.dart';
+import '../../domain/value_objects/sticker_file_name.dart';
 import '../providers/chat_providers.dart';
 import 'attachment_download.dart';
 import 'chat_image_context_menu.dart';
@@ -158,7 +159,7 @@ class _ChatImageViewerState extends ConsumerState<ChatImageViewer> {
       ref,
       accountId: widget.accountId,
       content: _image,
-      name: _image.name,
+      name: StickerFileName.shown(_image.name),
     ),
   );
 

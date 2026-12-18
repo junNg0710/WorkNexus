@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/ticket_sort.dart';
 import '../../../../core/domain/value_objects/zentao_bug_column.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -16,6 +17,8 @@ import '../providers/zentao_table_sort.dart';
 import 'zentao_bug_column_footer.dart';
 import 'zentao_bug_row.dart';
 import 'zentao_bug_sort_menu_button.dart';
+import 'zentao_bulk_bar.dart';
+import 'zentao_select_cell.dart';
 import 'zentao_sortable_header_cell.dart';
 
 /// The ZenTao bug list as modern interactive card rows matching the Task layout.
@@ -69,11 +72,15 @@ class ZenTaoBugTableView extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(s.xl, s.xs, s.xl, s.xs),
           child: Row(
             children: [
-              Text(
-                l.dashboardBugCount(rows.length),
-                style: context.typography.caption.copyWith(
-                  color: c.textSecondary,
-                  fontWeight: FontWeight.w600,
+              ZenTaoBulkCaption(
+                rows: rows,
+                bugs: true,
+                idle: Text(
+                  l.dashboardBugCount(rows.length),
+                  style: context.typography.caption.copyWith(
+                    color: c.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               const Spacer(),
@@ -100,6 +107,7 @@ class ZenTaoBugTableView extends ConsumerWidget {
               child: Column(
                 children: [
                   _BugTableHeader(
+                    rows: rows,
                     currentSort: currentSort,
                     onSort: (field) => ref
                         .read(zentaoBugTableSortProvider.notifier)
@@ -135,8 +143,13 @@ class ZenTaoBugTableView extends ConsumerWidget {
 }
 
 class _BugTableHeader extends StatelessWidget {
-  const _BugTableHeader({required this.currentSort, required this.onSort});
+  const _BugTableHeader({
+    required this.rows,
+    required this.currentSort,
+    required this.onSort,
+  });
 
+  final List<Ticket> rows;
   final TicketSort currentSort;
   final ValueChanged<TicketSortField> onSort;
 
@@ -155,6 +168,8 @@ class _BugTableHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          ZenTaoSelectAllCell(rows: rows, bugs: true),
+          SizedBox(width: s.md),
           ZenTaoSortableHeaderCell(
             label: l.tableColumnId,
             field: TicketSortField.id,

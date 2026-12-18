@@ -138,6 +138,10 @@ class ZenTaoExecutionsExpanded extends Notifier<Set<String>> {
     next.contains(accountId) ? next.remove(accountId) : next.add(accountId);
     state = next;
   }
+
+  void expand(String accountId) {
+    if (!state.contains(accountId)) state = {...state, accountId};
+  }
 }
 
 final zentaoExecutionsExpandedProvider =
@@ -155,6 +159,10 @@ class ZenTaoExecutionProjectsExpanded extends Notifier<Set<String>> {
     final next = Set<String>.of(state);
     next.contains(key) ? next.remove(key) : next.add(key);
     state = next;
+  }
+
+  void expand(String key) {
+    if (!state.contains(key)) state = {...state, key};
   }
 }
 

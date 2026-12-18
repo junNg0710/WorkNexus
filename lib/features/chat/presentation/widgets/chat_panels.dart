@@ -26,6 +26,23 @@ void jumpToChatMessage(WidgetRef ref, ChatThreadKey chat, int messageId) {
     ..state = messageId;
 }
 
+/// Shows chat [chatGid] of [accountId] in the chat view and, given
+/// [serverId], scrolls to that message (loading older pages if need be) and
+/// highlights it once the chat shows.
+void openChatAt(
+  WidgetRef ref, {
+  required String accountId,
+  required String chatGid,
+  int? serverId,
+}) {
+  ref.read(appNavProvider.notifier).selectChat();
+  ref.read(pickedChatAccountProvider.notifier).state = accountId;
+  ref.read(selectedChatGidProvider(accountId).notifier).state = chatGid;
+  if (serverId != null) {
+    jumpToChatMessage(ref, (accountId: accountId, chatGid: chatGid), serverId);
+  }
+}
+
 /// Whether the info panel rests beside the chat: there is room for it
 /// ([infoRoom]) and the user has not hidden it. Rebuilds on a change.
 bool watchChatInfoDocked(WidgetRef ref, {required bool infoRoom}) =>

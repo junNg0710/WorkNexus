@@ -98,7 +98,18 @@ class DownloadPool {
 
   HttpClientAdapter _createHttpClientAdapter() {
     try {
-      return NativeAdapter();
+      // [WorkNexus patch] NSURLSession opens 6 connections per host by
+      // default (4 on iOS); a larger pool's extra requests queued inside it,
+      // where priorities don't reach — after a seek, the segment the player
+      // was blocked on waited behind look-ahead downloads. Only a running
+      // task holds a connection, and at most [_poolSize] run: room for that
+      // many still closing after a cancel (a seek cancels a whole window at
+      // once) beside a full pool of new ones.
+      return NativeAdapter(
+        createCupertinoConfiguration: () =>
+            URLSessionConfiguration.defaultSessionConfiguration()
+              ..httpMaximumConnectionsPerHost = 2 * _poolSize,
+      );
     } catch (error) {
       // Some simulator/runtime combinations cannot load native_dio_adapter's
       // Objective-C dynamic library. Falling back keeps VideoProxy usable; the

@@ -18,6 +18,7 @@ import '../../features/workspace_overview/presentation/pages/overview_page.dart'
 import 'auth_expired_banner.dart';
 import 'chat_place.dart';
 import 'section_error_boundary.dart';
+import 'settings_nav_pane.dart';
 import 'workspace_settings_page.dart';
 
 /// Main viewport hosting workspace views, tool sections, or ticket editor (specs S5, S6).
@@ -134,7 +135,10 @@ class _ViewportState extends ConsumerState<Viewport> {
         context,
         nav.workspaceSection,
       ),
-      SettingsTarget() => _buildSettingsSection(context, nav.settingsSection),
+      SettingsTarget() => _buildSettingsSection(
+        context,
+        ref.watch(shownSettingsSectionProvider),
+      ),
       ChatTarget() => (
         'chat',
         const SectionErrorBoundary(

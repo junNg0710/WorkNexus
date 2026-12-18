@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../../../core/domain/adapters/zentao_ticket_editor.dart';
 import '../../../../core/domain/adapters/zentao_ticket_service.dart';
 import '../../../../core/domain/entities/zentao_ticket_form.dart';
+import '../../../../core/domain/value_objects/zentao_ticket_id.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
 import '../../../../shared/sync/data/sync_coordinator.dart';
@@ -49,6 +50,10 @@ class ZenTaoTicketEditorService implements ZenTaoTicketEditor {
   }
 
   /// Stores ZenTao [type] [id] (just saved) and returns its ticket id.
+  ///
+  /// The bug or task is already in ZenTao here, so a failed refresh still
+  /// answers its id: reporting it as not saved had the user save again and
+  /// create it twice. The next sync stores it instead.
   Future<Result<String>> _store(
     String accountId,
     String type,
@@ -56,8 +61,34 @@ class ZenTaoTicketEditorService implements ZenTaoTicketEditor {
   ) async {
     final client = await _client(accountId);
     final host = Uri.tryParse(client?.baseUrl ?? '')?.host ?? '';
-    return _ticketService.fetchZenTaoTicket(host: host, type: type, id: id);
+    final stored = await _ticketService.fetchZenTaoTicket(
+      host: host,
+      type: type,
+      id: id,
+      accountId: accountId,
+    );
+    return Ok(switch (stored) {
+      Ok(:final value) => value,
+      Err() => zenTaoTicketId(accountId, type, id),
+    });
   }
+
+  /// [saved] unchanged, unless a create timed out waiting for ZenTao's reply:
+  /// the request reached ZenTao, which may well have created it, so saving
+  /// again blindly would duplicate it.
+  Result<String> _createOutcome(Result<String> saved, String what) =>
+      switch (saved) {
+        Err(failure: NetworkFailure(:final DioException cause))
+            when cause.type == DioExceptionType.receiveTimeout =>
+          Err(
+            NetworkFailure(
+              'ZenTao did not answer in time — the $what may have been '
+              'created. Check ZenTao before saving again.',
+              cause: cause,
+            ),
+          ),
+        _ => saved,
+      };
 
   @override
   Future<Result<BugForm>> newBugForm(
@@ -105,7 +136,8 @@ class ZenTaoTicketEditorService implements ZenTaoTicketEditor {
     BugDraft draft, {
     required String uid,
   }) async {
-    final saved = await _run(accountId, (f) => f.saveBug(form, draft, uid));
+    var saved = await _run(accountId, (f) => f.saveBug(form, draft, uid));
+    if (draft.id == null) saved = _createOutcome(saved, 'bug');
     return switch (saved) {
       Ok(:final value) => _store(accountId, 'bug', value),
       Err(:final failure) => Err(failure),
@@ -140,7 +172,8 @@ class ZenTaoTicketEditorService implements ZenTaoTicketEditor {
     TaskDraft draft, {
     required String uid,
   }) async {
-    final saved = await _run(accountId, (f) => f.saveTask(form, draft, uid));
+    var saved = await _run(accountId, (f) => f.saveTask(form, draft, uid));
+    if (draft.id == null) saved = _createOutcome(saved, 'task');
     return switch (saved) {
       Ok(:final value) => _store(accountId, 'task', value),
       Err(:final failure) => Err(failure),

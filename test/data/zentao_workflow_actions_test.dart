@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:work_nexus/core/domain/entities/ticket.dart';
@@ -8,9 +12,39 @@ import 'package:work_nexus/core/domain/value_objects/zentao_action.dart';
 import 'package:work_nexus/core/domain/value_objects/zentao_task_action_input.dart';
 import 'package:work_nexus/core/error/result.dart';
 import 'package:work_nexus/shared/sync/data/sync_coordinator.dart';
+import 'package:work_nexus/tools/zentao/data/datasources/zentao_client.dart';
 import 'package:work_nexus/tools/zentao/data/services/zentao_workflow_actions.dart';
 
 class _MockSync extends Mock implements SyncCoordinator {}
+
+/// Answers every ZenTao request with [reply] (a token for `/tokens`).
+class _Fake implements HttpClientAdapter {
+  _Fake(this.reply);
+  final Map<String, Object> reply;
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => ResponseBody.fromString(
+    jsonEncode(options.path.endsWith('/tokens') ? {'token': 't'} : reply),
+    200,
+    headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    },
+  );
+}
+
+ZenTaoClient _client(Map<String, Object> reply) => ZenTaoClient(
+  baseUrl: 'https://z.example.com/zentao',
+  account: 'me',
+  password: 'pw',
+  dio: Dio()..httpClientAdapter = _Fake(reply),
+);
 
 const _task = Ticket(
   id: 'zt:12',
@@ -84,6 +118,30 @@ void main() {
             as Ticket;
     expect(ticket.providerStatus, 'closed');
     expect(ticket.status, UnifiedStatus.done);
+  });
+
+  test('a deleted ticket leaves the local database', () async {
+    when(
+      () => sync.rawClientFor('zt'),
+    ).thenAnswer((_) async => _client({'message': 'success'}));
+    when(() => sync.removeTicket(any())).thenAnswer((_) async {});
+
+    final res = await actions.deleteTicket(_task);
+
+    expect(res.isOk, isTrue);
+    verify(() => sync.removeTicket('zt:12')).called(1);
+    verifyNever(() => sync.runOptimisticAction(any(), any(), any()));
+  });
+
+  test('a refused delete keeps the ticket', () async {
+    when(
+      () => sync.rawClientFor('zt'),
+    ).thenAnswer((_) async => _client({'error': 'no permission'}));
+
+    final res = await actions.deleteTicket(_task);
+
+    expect(res.isOk, isFalse);
+    verifyNever(() => sync.removeTicket(any()));
   });
 
   test('confirm and reopen show their optimistic state', () async {

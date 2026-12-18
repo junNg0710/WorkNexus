@@ -6,8 +6,10 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/message_content.dart';
+import '../../domain/value_objects/sticker_file_name.dart';
 import 'chat_labels.dart';
 import 'chat_media_viewer_bar.dart';
+import 'chat_viewer_stickers_button.dart';
 
 /// The image viewer's top bar: name, position, size and dimensions, then
 /// one-click groups — zoom, fit and rotate; copy, save, save as sticker and
@@ -55,7 +57,7 @@ class ChatImageViewerBar extends StatelessWidget {
     final w = image.width;
     final h = image.height;
     return ChatMediaViewerBar(
-      title: image.name,
+      title: StickerFileName.shown(image.name),
       details: [
         position,
         if (image.size > 0) formatFileSize(image.size),
@@ -96,6 +98,7 @@ class ChatImageViewerBar extends StatelessWidget {
           tooltip: l.chatRotate,
           onPressed: onRotate,
         ),
+        const ChatViewerStickersButton(),
         const ChatViewerDivider(),
         ChatViewerButton(
           icon: LucideIcons.copy300,

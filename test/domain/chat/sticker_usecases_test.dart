@@ -36,7 +36,7 @@ void main() {
     stickers = _Stickers();
   });
 
-  test('a sticker is sent as an image file named after it', () async {
+  test('a sticker is sent as an image file named after it, marked', () async {
     when(() => stickers.bytes(sticker)).thenAnswer((_) async => Ok(png));
     when(
       () => chats.sendFile(
@@ -54,7 +54,9 @@ void main() {
     );
 
     expect(result, isA<Ok<void>>());
-    verify(() => chats.sendFile('acc', 'g1', name: 'ok.png', bytes: png));
+    verify(
+      () => chats.sendFile('acc', 'g1', name: 'wn-sticker_ok.png', bytes: png),
+    );
   });
 
   test('a sticker answers the message it replies to', () async {
@@ -80,7 +82,7 @@ void main() {
       () => chats.sendFile(
         'acc',
         'g1',
-        name: 'ok.png',
+        name: 'wn-sticker_ok.png',
         bytes: png,
         replyToId: 42,
       ),
@@ -146,5 +148,24 @@ void main() {
 
     expect(result, const Ok(sticker));
     verify(() => stickers.add(png, name: 'cat.png'));
+  });
+
+  test('a received sticker is kept without its mark', () async {
+    const image = MessageContent.image(
+      fileId: 7,
+      name: 'wn-sticker_001.webp',
+      size: 3,
+      time: 1,
+    );
+    when(
+      () => chats.loadAttachment('acc', image),
+    ).thenAnswer((_) async => Ok(png));
+    when(
+      () => stickers.add(any(), name: any(named: 'name')),
+    ).thenAnswer((_) async => const Ok(sticker));
+
+    await SaveImageAsSticker(chats, stickers)('acc', image);
+
+    verify(() => stickers.add(png, name: '001.webp'));
   });
 }

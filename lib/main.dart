@@ -33,10 +33,12 @@ import 'core/platform/desktop_window_service.dart';
 import 'core/platform/linux_desktop_entry.dart';
 import 'core/settings/app_settings.dart';
 import 'core/tools/tool_registry_provider.dart';
+import 'features/chat/presentation/widgets/chat_panels.dart';
 import 'features/chat/presentation/widgets/chat_person_chip.dart';
 import 'features/chat/presentation/widgets/send_to_chat_dialog.dart';
 import 'features/translation/domain/repositories/translation_api_config_repository.dart';
 import 'shared/sync/data/sync_coordinator.dart';
+import 'tools/zentao/presentation/providers/zentao_spotlight_providers.dart';
 import 'tools/zentao/presentation/util/open_execution_board.dart';
 
 Future<void> main(List<String> arguments) async {
@@ -143,6 +145,24 @@ Future<void> main(List<String> arguments) async {
         ),
         // A ticket's "Send to chat" opens chat's picker without importing it.
         sendToChatProvider.overrideWithValue(SendToChatDialog.show),
+        // A person found by ZenTao Spotlight opens a chat with them.
+        openZenTaoPersonProvider.overrideWithValue(
+          (context, ref, person) => openDirectChatWith(
+            context,
+            ref,
+            accountId: person.accountId,
+            userId: person.userId,
+          ),
+        ),
+        // A chat message found by ZenTao Spotlight opens the chat at it.
+        openZenTaoChatMessageProvider.overrideWithValue(
+          (ref, message) => openChatAt(
+            ref,
+            accountId: message.accountId,
+            chatGid: message.chatGid,
+            serverId: message.serverId,
+          ),
+        ),
         personAvatarBuilderProvider.overrideWithValue(
           (context, {required accountId, required name, required diameter}) =>
               ChatPersonAvatar(

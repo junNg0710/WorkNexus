@@ -12,12 +12,14 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/quick_settings_button.dart';
 import '../../features/chat/presentation/widgets/chat_trust_debug_button.dart';
 import '../../features/chat/presentation/widgets/chat_typing_debug_button.dart';
+import '../../tools/zentao/presentation/spotlight/zentao_spotlight_button.dart';
 import 'desktop_window_buttons.dart';
 import 'workspace_breadcrumb.dart';
 
 /// The window title bar for the unified workspace shell (design §2, §8):
 /// draggable, hosts [WorkspaceBreadcrumb] on the left and settings/window
-/// caption buttons on the right. Ticket search lives in each board's toolbar.
+/// caption buttons on the right, ZenTao Spotlight beside them. Ticket search
+/// of the board on screen lives in each board's toolbar.
 class TitleBar extends ConsumerWidget {
   const TitleBar({super.key, this.assignedCount});
 
@@ -61,6 +63,8 @@ class TitleBar extends ConsumerWidget {
           const DebugToastButton(),
           const ChatTypingDebugButton(),
           const ChatTrustDebugButton(),
+          const ZenTaoSpotlightButton(),
+          SizedBox(width: s.xs),
           const QuickSettingsButton(),
           if (drawsCaption) ...[
             SizedBox(width: s.sm),

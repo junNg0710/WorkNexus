@@ -477,6 +477,10 @@ class SyncCoordinator implements TicketDetailService, AccountSyncService {
   Future<void> rollbackTicket(Ticket ticket) =>
       optimisticallyUpdateTicket(ticket);
 
+  /// Drops ticket [ticketId] from the local database (it was deleted on the
+  /// provider), so every board and list reading it loses it at once.
+  Future<void> removeTicket(String ticketId) => _store.remove(ticketId);
+
   Future<Object?> rawClientFor(String accountId) async {
     final adapter = await adapterFor(accountId);
     return adapter?.rawClient;

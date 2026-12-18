@@ -285,6 +285,32 @@ void main() {
     );
   });
 
+  testWidgets('deleting asks first, then deletes and closes the panel', (
+    tester,
+  ) async {
+    final bug = _ticket('Bug', 'active');
+    when(
+      () => workflow.deleteTicket(any()),
+    ).thenAnswer((_) async => const Ok(null));
+    await pump(tester, bug);
+
+    await openMore(tester);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete #12?'), findsOneWidget);
+    verifyNever(() => workflow.deleteTicket(any()));
+
+    await tester.tap(find.widgetWithText(AppButton, 'Delete'));
+    await tester.pumpAndSettle();
+    verify(() => workflow.deleteTicket(bug)).called(1);
+    expect(find.text('Deleted #12'), findsOneWidget);
+  });
+
+  testWidgets('a story offers no delete', (tester) async {
+    await pump(tester, _ticket('Story', 'active'));
+    expect(find.byTooltip('More'), findsNothing);
+  });
+
   testWidgets('a bug is copied in its product', (tester) async {
     await pump(
       tester,

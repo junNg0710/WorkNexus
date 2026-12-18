@@ -18,6 +18,7 @@ import '../../../../core/network/api_paging.dart';
 import '../../../../core/util/cancel_signal.dart';
 import '../../../../core/util/synthetic_labels.dart';
 import '../datasources/zentao_client.dart';
+import '../mappers/zentao_action_mapper.dart';
 import '../mappers/zentao_normalize.dart';
 import '../models/zentao_action_result.dart';
 import '../models/zentao_models.dart';
@@ -169,7 +170,8 @@ class ZenTaoAdapter implements ProviderAdapter, ZenTaoMessagesAdapter {
         // (e.g. "activated" + a message) are shown inline on the activity row.
         if (a.actionType != 'commented') continue;
         final body = a.commentText;
-        if (body.isEmpty) continue;
+        final files = zentaoCommentFiles(a, _client.baseUrl);
+        if (body.isEmpty && files.isEmpty) continue;
         comments.add(
           Comment(
             id: '${ticket.id}:${a.id ?? comments.length}',
@@ -178,6 +180,7 @@ class ZenTaoAdapter implements ProviderAdapter, ZenTaoMessagesAdapter {
             // HTML, as written in ZenTao's editor.
             body: body,
             createdAt: parseZenTaoDate(a.date) ?? DateTime.now(),
+            attachments: files,
           ),
         );
       }

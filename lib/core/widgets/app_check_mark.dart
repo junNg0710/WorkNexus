@@ -9,17 +9,25 @@ import '../theme/app_sizes.dart';
 /// The app's checkbox mark: a small rounded square, outlined when off and
 /// filled with the accent and a tick when on, easing between the two. It only
 /// shows the state — the row around it handles the tap and the hover, so
-/// there is no Material splash. Not [enabled]: faded.
+/// there is no Material splash. Not [enabled]: faded. [small]: the size of
+/// an inline glyph, for a dense card.
 class AppCheckMark extends StatelessWidget {
-  const AppCheckMark({super.key, required this.checked, this.enabled = true});
+  const AppCheckMark({
+    super.key,
+    required this.checked,
+    this.enabled = true,
+    this.small = false,
+  });
 
   final bool checked;
   final bool enabled;
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final side = context.sizes.iconLg;
+    final sizes = context.sizes;
+    final side = small ? sizes.iconMd : sizes.iconLg;
     return AnimatedOpacity(
       opacity: enabled ? 1 : 0.45,
       duration: AppMotion.fast,
@@ -39,7 +47,7 @@ class AppCheckMark extends StatelessWidget {
           curve: AppMotion.enter,
           child: Icon(
             LucideIcons.check600,
-            size: context.sizes.iconSm,
+            size: small ? sizes.iconXs : sizes.iconSm,
             color: c.onAccent,
           ),
         ),

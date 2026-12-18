@@ -24,6 +24,7 @@ import '../../domain/value_objects/zentao_create_action.dart';
 import 'resolve_dialog.dart';
 import 'zentao_action_looks.dart';
 import 'zentao_bug_action_dialog.dart';
+import 'zentao_delete_ticket.dart';
 import 'zentao_task_action_dialog.dart';
 import 'zentao_task_assign_dialog.dart';
 
@@ -31,8 +32,8 @@ import 'zentao_task_assign_dialog.dart';
 /// Assign, the status actions ZenTao allows, "Send to chat", and the one
 /// status action that moves the ticket on as the filled main button (see
 /// `ZenTaoActionMenu.primary`). What is started from the ticket (a copy, a
-/// subtask, a bug) and cancelling a task wait in a "⋯" menu. A story offers
-/// Assign only.
+/// subtask, a bug), cancelling a task and deleting the ticket wait in a "⋯"
+/// menu. A story offers Assign only.
 class ZenTaoActions extends ConsumerWidget {
   const ZenTaoActions({super.key, required this.ticket});
   final Ticket ticket;
@@ -122,7 +123,11 @@ class ZenTaoActions extends ConsumerWidget {
                 link: url,
               ),
             ),
-        if (more.isNotEmpty) _MoreActionsButton(items: more),
+        if (bug != null || task != null)
+          _MoreActionsButton(
+            items: more,
+            onDelete: () => deleteZenTaoTicket(context, ref, ticket),
+          ),
         if (primary != null)
           AppButton.filled(
             size: AppButtonSize.small,
@@ -138,11 +143,13 @@ class ZenTaoActions extends ConsumerWidget {
 /// One ZenTao action: how it shows and what it does.
 typedef _ZenTaoItem = ({ZenTaoActionLook look, VoidCallback run});
 
-/// The "⋯" button holding the actions used now and then.
+/// The "⋯" button holding the actions used now and then, with Delete set
+/// apart at the bottom.
 class _MoreActionsButton extends StatelessWidget {
-  const _MoreActionsButton({required this.items});
+  const _MoreActionsButton({required this.items, required this.onDelete});
 
   final List<_ZenTaoItem> items;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -159,15 +166,23 @@ class _MoreActionsButton extends StatelessWidget {
     final at =
         box?.localToGlobal(Offset(0, box.size.height + context.spacing.xs)) ??
         Offset.zero;
+    final l = AppL10n.of(context);
     final picked = await showAppContextMenu(
       context,
       at: at,
       entries: [
         for (final item in items)
           AppMenuEntry(icon: item.look.icon, label: item.look.label),
+        AppMenuEntry(
+          icon: LucideIcons.trash2300,
+          label: l.zentaoDelete,
+          destructive: true,
+          dividerBefore: items.isNotEmpty,
+        ),
       ],
     );
-    if (picked != null && context.mounted) items[picked].run();
+    if (picked == null || !context.mounted) return;
+    picked < items.length ? items[picked].run() : onDelete();
   }
 }
 

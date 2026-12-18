@@ -28,6 +28,7 @@ class ZenTaoTicketServiceImpl
     required String host,
     required String type,
     required String id,
+    String? accountId,
   }) async {
     final db = _coordinator.db;
     final rows = await (db.select(
@@ -35,7 +36,11 @@ class ZenTaoTicketServiceImpl
     )..where((a) => a.providerType.equals(ProviderType.zentao.name))).get();
     final account = rows
         .map(accountFromRow)
-        .where((a) => Uri.tryParse(a.baseUrl ?? '')?.host == host)
+        .where(
+          (a) => accountId == null
+              ? Uri.tryParse(a.baseUrl ?? '')?.host == host
+              : a.id == accountId,
+        )
         .firstOrNull;
     final credRef = account?.credentialsRef;
     if (account == null || credRef == null) {

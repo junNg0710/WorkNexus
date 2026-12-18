@@ -14,6 +14,8 @@ import '../../domain/repositories/panic_chat_gateway.dart';
 import '../../domain/usecases/find_panic_switch_account.dart';
 import '../../domain/usecases/list_panic_chats.dart';
 import '../../domain/usecases/load_panic_group_members.dart';
+import '../../domain/usecases/pick_default_panic_group.dart';
+import 'panic_switch_config_controller.dart';
 
 /// Chat, reached through the switch's own port: it only reads groups and
 /// members, listens for messages and sends the sticker.
@@ -21,8 +23,9 @@ final panicChatGatewayProvider = Provider<PanicChatGateway>(
   (ref) => getIt<PanicChatGateway>(),
 );
 
-/// The ZenTao account the switch works through; null keeps the feature off.
-final panicSwitchAccountProvider = Provider<Account?>(
+/// The account signed in to the ZenTao the feature is offered for, member of
+/// the team's group or not.
+final _panicZentaoAccountProvider = Provider<Account?>(
   (ref) => const FindPanicSwitchAccount()(
     ref.watch(accountsProvider).asData?.value ?? const [],
   ),
@@ -33,6 +36,32 @@ final _panicConversationsProvider = StreamProvider.autoDispose
       (ref, accountId) =>
           ref.watch(panicChatGatewayProvider).watchConversations(accountId),
     );
+
+/// The team's group ("VN Mobile+Tester") the account is a member of; null
+/// while its chats load, or when it is not in the group.
+final panicTeamGroupProvider = Provider<String?>((ref) {
+  final account = ref.watch(_panicZentaoAccountProvider);
+  if (account == null) return null;
+  final chats = ref.watch(_panicConversationsProvider(account.id));
+  final loaded = chats.asData?.value;
+  return loaded == null ? null : const PickDefaultPanicGroup()(loaded);
+});
+
+/// The ZenTao account the switch works through; null keeps the feature off
+/// and out of sight everywhere: only members of the team's group get it.
+final panicSwitchAccountProvider = Provider<Account?>(
+  (ref) => ref.watch(panicTeamGroupProvider) == null
+      ? null
+      : ref.watch(_panicZentaoAccountProvider),
+);
+
+/// The team's group to save as the switch's group: known, while the settings
+/// name none yet. Null once one is saved.
+final panicGroupToSeedProvider = Provider<String?>((ref) {
+  final config = ref.watch(panicSwitchConfigProvider).asData?.value;
+  if (config == null || config.chatGid != null) return null;
+  return ref.watch(panicTeamGroupProvider);
+});
 
 final _panicUsersProvider = StreamProvider.autoDispose
     .family<Map<int, PanicMember>, String>(

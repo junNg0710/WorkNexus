@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../shared/board/presentation/widgets/board_horizontal_scroll.dart';
 import '../providers/zentao_board_providers.dart';
 import 'zentao_bug_column_card.dart';
+import 'zentao_bulk_bar.dart';
 
 /// The ZenTao bug Kanban board; the table is [ZenTaoBugTableView]. Closed
 /// starts folded to a strip; the user can open or fold any column.
@@ -24,21 +25,25 @@ class _ZenTaoBugBoardViewState extends ConsumerState<ZenTaoBugBoardView> {
   Widget build(BuildContext context) {
     final board = ref.watch(zentaoBugBoardProvider);
 
-    return BoardHorizontalScroll(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final col in board.columns) ...[
-            ZenTaoBugColumnCard(
-              column: col,
-              toggled: _toggled.contains(col.column),
-              onToggleFold: () => setState(() {
-                if (!_toggled.remove(col.column)) _toggled.add(col.column);
-              }),
-            ),
-            SizedBox(width: context.spacing.xl),
+    return ZenTaoBoardBulkLayer(
+      tickets: [for (final col in board.columns) ...col.tickets],
+      bugs: true,
+      child: BoardHorizontalScroll(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final col in board.columns) ...[
+              ZenTaoBugColumnCard(
+                column: col,
+                toggled: _toggled.contains(col.column),
+                onToggleFold: () => setState(() {
+                  if (!_toggled.remove(col.column)) _toggled.add(col.column);
+                }),
+              ),
+              SizedBox(width: context.spacing.xl),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

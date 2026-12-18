@@ -34,6 +34,10 @@ abstract interface class ZenTaoWorkflowService {
   /// Closes a resolved bug.
   Future<Result<void>> closeBug(Ticket ticket, {String? comment});
 
+  /// Deletes a bug or task on ZenTao, then drops it from the local database.
+  /// Not optimistic: the ticket stays until ZenTao confirms.
+  Future<Result<void>> deleteTicket(Ticket ticket);
+
   /// Runs [action] on a task with what its form asks for ([input]).
   Future<Result<void>> runTaskAction(
     Ticket ticket,

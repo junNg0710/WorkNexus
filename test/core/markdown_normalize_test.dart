@@ -122,6 +122,7 @@ void main() {
         'an *italic* word',
         '~~gone~~',
         '[docs](https://x.dev)',
+        r'[Bug #1 · \[UI\] title](https://x.dev/bug-view-1.html)',
         '| a | b |',
         '---',
       ]) {
@@ -154,6 +155,17 @@ void main() {
       expect(
         linkifyBareUrls('<https://a.dev>'),
         '[https://a.dev](https://a.dev)',
+      );
+    });
+
+    test('a link whose text holds brackets is left whole', () {
+      // ZenTao titles read `[Module] [Feature] …`, escaped by the sender and
+      // bare again once normalized.
+      const text =
+          r'- [Bug #7745 · \[Discovery\] \[Cloud\] fails](https://z.dev/b.html)';
+      expect(
+        linkifyBareUrls(normalizeMarkdown(text)),
+        '- [Bug #7745 · [Discovery] [Cloud] fails](https://z.dev/b.html)',
       );
     });
 

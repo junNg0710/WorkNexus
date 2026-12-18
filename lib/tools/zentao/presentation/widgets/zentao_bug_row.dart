@@ -16,9 +16,11 @@ import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../core/widgets/tinted_pill.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../providers/zentao_selection_providers.dart';
 import 'zentao_bug_column_parts.dart';
 import 'zentao_formatters.dart';
 import 'zentao_row_copy_actions.dart';
+import 'zentao_select_cell.dart';
 import 'zentao_task_row_parts.dart';
 
 /// Modern interactive table row for ZenTao Bugs matching the Task list layout:
@@ -44,6 +46,10 @@ class ZenTaoBugRow extends ConsumerWidget {
     final l = AppL10n.of(context);
     final openId = ref.watch(openTicketIdProvider);
     final isSelected = openId == ticket.id;
+    final selection = zentaoSelectionProvider(true);
+    final ticked = ref.watch(
+      selection.select((ids) => ids.contains(ticket.id)),
+    );
 
     final (cleanTitle, moduleTag) = ZenTaoFormatters.extractModule(
       ticket.title,
@@ -68,6 +74,13 @@ class ZenTaoBugRow extends ConsumerWidget {
           padding: EdgeInsets.symmetric(horizontal: s.lg, vertical: s.sm),
           child: Row(
             children: [
+              ZenTaoSelectCell(
+                checked: ticked,
+                label: l.zentaoSelectRow,
+                onTap: () => ref.read(selection.notifier).toggle(ticket.id),
+              ),
+              SizedBox(width: s.md),
+
               // Column 1: ID
               SizedBox(
                 width: 90,

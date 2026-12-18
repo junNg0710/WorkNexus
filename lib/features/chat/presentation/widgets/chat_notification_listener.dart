@@ -120,16 +120,14 @@ class _ChatNotificationListenerState
     if (decoded case {'a': final String accountId, 'c': final String gid}) {
       await const DesktopWindowService().bringToFront();
       if (!mounted) return;
-      ref.read(appNavProvider.notifier).selectChat();
-      ref.read(pickedChatAccountProvider.notifier).state = accountId;
-      ref.read(selectedChatGidProvider(accountId).notifier).state = gid;
-      // The tapped message, found (loading older pages if need be) and
-      // highlighted once the chat shows.
       final serverId = decoded['m'];
       appTalker.info('Notifications: tapped $gid, message $serverId');
-      if (serverId is int) {
-        jumpToChatMessage(ref, (accountId: accountId, chatGid: gid), serverId);
-      }
+      openChatAt(
+        ref,
+        accountId: accountId,
+        chatGid: gid,
+        serverId: serverId is int ? serverId : null,
+      );
     }
   }
 

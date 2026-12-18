@@ -12,6 +12,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/chat_privacy_part.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
+import '../providers/chat_shared_attachments_providers.dart';
 import 'chat_layout.dart';
 import 'chat_panels.dart';
 import 'chat_privacy_mask.dart';
@@ -32,7 +33,7 @@ class ChatInfoFilesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
-    final attachments = ref.watch(chatAttachmentsProvider(thread));
+    final attachments = ref.watch(chatSharedAttachmentsProvider(thread));
     final all = attachments.value;
     final infoRoom = ChatLayoutScope.of(context).infoRoom;
     void seeAll() => toggleChatSidePanel(

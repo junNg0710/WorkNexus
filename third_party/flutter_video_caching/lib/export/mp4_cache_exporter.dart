@@ -73,12 +73,7 @@ class Mp4CacheExporter {
     Map<String, Object>? headers,
     DateTime deadline,
   ) async {
-    final task = DownloadTask(
-      uri: uri,
-      startRange: 0,
-      endRange: 1,
-      headers: headers,
-    );
+    final task = UrlParserMp4.contentLengthTask(uri, headers);
     final cached = await _withRemainingTime(
       _parser.cache(task),
       deadline,

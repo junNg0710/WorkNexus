@@ -1,24 +1,22 @@
 import '../entities/panic_conversation.dart';
 import '../panic_switch_constants.dart';
 
-/// The group to use before the user picks one: the one named
-/// [PanicSwitchConstants.defaultGroupName], when the account is in it. Only
-/// letters and digits are compared — the team's group is "VN Mobile+Tester".
+/// The team's group — [PanicSwitchConstants.teamGroupGid] — when the account
+/// is in it, else null. The feature is only offered to its members, and it is
+/// the group used before the user picks one.
 class PickDefaultPanicGroup {
   const PickDefaultPanicGroup();
 
   String? call(List<PanicConversation> conversations) {
-    final wanted = _key(PanicSwitchConstants.defaultGroupName);
     for (final c in conversations) {
-      if (c.kind == PanicChatKind.group && _key(c.name) == wanted) {
+      // Leaving or being removed archives a group. It is also archived when
+      // the user archives it on another client — taken as having left.
+      if (c.gid == PanicSwitchConstants.teamGroupGid &&
+          c.kind == PanicChatKind.group &&
+          !c.archived) {
         return c.gid;
       }
     }
     return null;
   }
-
-  static String _key(String name) => name.toLowerCase().replaceAll(
-    RegExp(r'[^\p{L}\p{N}]', unicode: true),
-    '',
-  );
 }

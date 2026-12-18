@@ -82,6 +82,7 @@ class ChatPanicChatGateway implements PanicChatGateway {
         peerUserId: c.peerUserId,
         isSelf: c.isMyCloud,
         hidden: c.hidden,
+        archived: c.archived,
       );
 
   static PanicMember _member(ChatUser u) => PanicMember(

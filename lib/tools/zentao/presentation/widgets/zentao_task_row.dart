@@ -9,8 +9,10 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../providers/zentao_selection_providers.dart';
 import 'zentao_formatters.dart';
 import 'zentao_row_copy_actions.dart';
+import 'zentao_select_cell.dart';
 import 'zentao_task_row_parts.dart';
 
 /// Modern interactive table row for ZenTao Tasks matching standard format:
@@ -36,6 +38,10 @@ class ZenTaoTaskRow extends ConsumerWidget {
     final l = AppL10n.of(context);
     final openId = ref.watch(openTicketIdProvider);
     final isSelected = openId == ticket.id;
+    final selection = zentaoSelectionProvider(false);
+    final ticked = ref.watch(
+      selection.select((ids) => ids.contains(ticket.id)),
+    );
 
     final (cleanTitle, moduleTag) = ZenTaoFormatters.extractModule(
       ticket.title,
@@ -60,6 +66,13 @@ class ZenTaoTaskRow extends ConsumerWidget {
           padding: EdgeInsets.symmetric(horizontal: s.lg, vertical: s.sm),
           child: Row(
             children: [
+              ZenTaoSelectCell(
+                checked: ticked,
+                label: l.zentaoSelectRow,
+                onTap: () => ref.read(selection.notifier).toggle(ticket.id),
+              ),
+              SizedBox(width: s.md),
+
               // Column 1: ID
               SizedBox(
                 width: 90,

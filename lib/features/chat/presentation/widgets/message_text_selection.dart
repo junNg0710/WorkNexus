@@ -1,6 +1,15 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+/// The `contextMenuBuilder` of a message list's `SelectionArea`: no menu of
+/// its own, a right-click opens the message's menu. Not `null`: on macOS a
+/// right-click on text selects a word and builds the area's menu through this
+/// builder unchecked, and a null one crashed the whole window.
+Widget noMessageSelectionMenu(
+  BuildContext context,
+  SelectableRegionState region,
+) => const SizedBox.shrink();
+
 /// Makes message text — and only message text — selectable through the one
 /// `SelectionArea` around a list of messages.
 ///

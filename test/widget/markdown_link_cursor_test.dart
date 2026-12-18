@@ -109,4 +109,58 @@ void main() {
 
     expect(opened, 'https://example.com');
   });
+
+  testWidgets('a link whose text holds escaped brackets opens its address', (
+    tester,
+  ) async {
+    String? opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: MarkdownText(
+            r'- [Bug #7745 · \[Discovery\] fails](https://z.dev/b.html)',
+            onLinkTap: (url) => opened = url,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Bug #7745 · [Discovery] fails'));
+    await tester.pumpAndSettle();
+
+    expect(opened, 'https://z.dev/b.html');
+  });
+
+  testWidgets('a link and a mention in a selection area show the hand', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: SelectionArea(
+            child: MarkdownText(
+              '**hi** [the docs](https://example.com) [@Thanh](@#40)',
+              onLinkTap: (_) {},
+              isPlainLink: (url) => url.startsWith('@#'),
+            ),
+          ),
+        ),
+      ),
+    );
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+
+    for (final label in ['the docs', '@Thanh']) {
+      await mouse.moveTo(tester.getCenter(find.text(label)));
+      await tester.pump();
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.click,
+        reason: label,
+      );
+    }
+  });
 }

@@ -885,6 +885,53 @@ void main() {
     expect(comments.length, 1);
     expect(comments.single.authorName, 'Thanh');
     expect(comments.single.body, '<p>Fixed in <code>auth.dart</code></p>');
+    expect(comments.single.attachments, isEmpty);
+  });
+
+  test('listComments keeps the files attached beside a comment', () async {
+    final fake = _FakeAdapter((opts) {
+      if (opts.uri.path.endsWith('/tokens')) return _json({'token': 't'});
+      if (opts.uri.path.endsWith('/api.php/v1/bugs/4302')) {
+        return _json({
+          'id': 4302,
+          'title': 'Login loops',
+          'status': 'active',
+          // The bug itself has none: they belong to the comments.
+          'files': <Object>[],
+          'actions': [
+            {
+              'id': 1,
+              'action': 'commented',
+              'actor': 'nam',
+              'comment': 'Design (left) vs app (right)',
+              'date': '2026-12-14 12:01:41',
+              'files': {
+                '9': {'id': 9, 'title': 'receive.png', 'extension': 'png'},
+              },
+            },
+            {
+              'id': 2,
+              'action': 'commented',
+              'actor': 'nam',
+              'comment': '',
+              'date': '2026-12-14 12:02:00',
+              'files': {
+                '10': {'id': 10, 'title': 'log.txt', 'extension': 'txt'},
+              },
+            },
+          ],
+        });
+      }
+      return _json(const {});
+    });
+
+    final adapter = ZenTaoAdapter(accountId: 'zt', client: _client(fake));
+    final comments = (await adapter.listComments(_bugTicket())).valueOrNull!;
+
+    expect(comments, hasLength(2));
+    expect(comments.first.body, 'Design (left) vs app (right)');
+    expect(comments.first.attachments.single.title, 'receive.png');
+    expect(comments.last.attachments.single.title, 'log.txt');
   });
 
   group('detectBaseUrl', () {

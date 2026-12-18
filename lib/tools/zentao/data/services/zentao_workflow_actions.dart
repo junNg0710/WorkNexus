@@ -147,11 +147,28 @@ class ZenTaoWorkflowActions implements ZenTaoWorkflowService {
     );
   }
 
+  @override
+  Future<Result<void>> deleteTicket(Ticket ticket) async {
+    final res = await _call(ticket, (w) => w.deleteTicket(ticket));
+    if (res.isOk) await _coordinator.removeTicket(ticket.id);
+    return res;
+  }
+
   Future<Result<void>> _run(
     Ticket ticket,
     Ticket optimistic,
     Future<void> Function(ZenTaoWorkflow workflow) action,
-  ) => _coordinator.runOptimisticAction(ticket, optimistic, () async {
+  ) => _coordinator.runOptimisticAction(
+    ticket,
+    optimistic,
+    () => _call(ticket, action),
+  );
+
+  /// Runs [action] with [ticket]'s account client, as a [Result].
+  Future<Result<void>> _call(
+    Ticket ticket,
+    Future<void> Function(ZenTaoWorkflow workflow) action,
+  ) async {
     try {
       final client = await _coordinator.rawClientFor(ticket.accountId);
       if (client is! ZenTaoClient) {
@@ -166,7 +183,7 @@ class ZenTaoWorkflowActions implements ZenTaoWorkflowService {
       // ends as a failure, so the optimistic change is put back.
       return Err(UnexpectedFailure('ZenTao action failed: $e', cause: e));
     }
-  });
+  }
 
   Failure _failureOf(DioException e) {
     final code = e.response?.statusCode ?? 0;

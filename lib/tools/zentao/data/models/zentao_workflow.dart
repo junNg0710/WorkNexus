@@ -32,6 +32,12 @@ class ZenTaoWorkflow {
   final ZenTaoClient _client;
   final DateTime Function() _now;
 
+  /// Deletes [ticket] (a bug or a task) on ZenTao.
+  Future<void> deleteTicket(Ticket ticket) => _client.deleteEntity(
+    (ticket.externalType ?? '').toLowerCase() == 'task' ? 'tasks' : 'bugs',
+    ticket.externalKey,
+  );
+
   /// Closes resolved bug [bugId].
   Future<void> closeBug(String bugId, {String? comment}) async {
     final resp = await _client.classicActionPost('bug-close-$bugId', {

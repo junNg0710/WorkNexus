@@ -88,6 +88,29 @@ void main() {
     expect(sent.containsKey('uid'), isTrue);
   });
 
+  test('deleting a task or bug calls its REST DELETE', () async {
+    final (workflow, fake) = _workflow((_) => {'message': 'success'});
+    await workflow.deleteTicket(_task());
+    await workflow.deleteTicket(_task().copyWith(externalType: 'Bug'));
+
+    final deletes = [
+      for (final r in fake.requests)
+        if (r.method == 'DELETE') r.path,
+    ];
+    expect(deletes, [
+      'https://z.example.com/zentao/api.php/v1/tasks/12',
+      'https://z.example.com/zentao/api.php/v1/bugs/12',
+    ]);
+  });
+
+  test('a delete ZenTao refuses throws', () async {
+    final (workflow, _) = _workflow((_) => {'error': 'no permission'});
+    await expectLater(
+      workflow.deleteTicket(_task()),
+      throwsA(isA<DioException>()),
+    );
+  });
+
   test('starting sends the new total logged and keeps the assignee', () async {
     final (workflow, fake) = _workflow();
     await workflow.runTaskAction(

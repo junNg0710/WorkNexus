@@ -62,6 +62,24 @@ void main() {
     return count - before;
   }
 
+  test('remove drops the ticket with its comments and activity', () async {
+    await store.writeSynced(_account, [_t('1'), _t('2')]);
+    await store.replaceProviderComments('zt:bug:1', [
+      Comment(
+        id: 'c1',
+        ticketId: 'zt:bug:1',
+        authorName: 'a',
+        body: 'x',
+        createdAt: DateTime.utc(2026, 10, 14),
+      ),
+    ]);
+
+    await store.remove('zt:bug:1');
+
+    expect((await store.stored(['zt:bug:1', 'zt:bug:2'])).keys, ['zt:bug:2']);
+    expect(await db.select(db.comments).get(), isEmpty);
+  });
+
   group('writeSynced', () {
     test('a page that brings nothing new writes nothing', () async {
       await store.writeSynced(_account, [_t('1'), _t('2')]);

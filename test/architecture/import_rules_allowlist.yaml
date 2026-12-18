@@ -130,9 +130,9 @@ line_count_exemptions:
     owner_phase: "Phase 2"
     reason: "Injectable composition root wiring all features and services (panic switch and mini apps wired in their own modules)"
   - file: lib/core/database/database.dart
-    max_lines: 1162
+    max_lines: 1171
     owner_phase: "Permanent"
-    reason: "Central Drift database schema tables definition (+ zen_tao_doc_snapshots, schema 58; chat privacy columns, schema 62; group settings + category columns, schema 65). build.yaml points drift at this file only, so tables stay here"
+    reason: "Central Drift database schema tables definition (+ zen_tao_doc_snapshots, schema 58; chat privacy columns, schema 62; group settings + category columns, schema 65; comment files column, schema 66). build.yaml points drift at this file only, so tables stay here"
   - file: lib/core/database/seed/design_seed.dart
     max_lines: 960
     owner_phase: "Phase 5"
@@ -186,17 +186,13 @@ line_count_exemptions:
     owner_phase: "Phase 4"
     reason: "ZenTao adapter"
   - file: lib/shared/sync/data/sync_coordinator.dart
-    max_lines: 493
+    max_lines: 497
     owner_phase: "Follow-up"
-    reason: "Sync coordinator: per-account sync plus ticket detail actions"
+    reason: "Sync coordinator: per-account sync plus ticket detail actions (+ removeTicket for a deleted ZenTao ticket)"
   - file: lib/tools/zentao/data/datasources/zentao_client.dart
-    max_lines: 815
+    max_lines: 830
     owner_phase: "Phase 4"
-    reason: "ZenTao client (+ getV1Json / getClassicJson, the generic calls ZenTaoDocsRemote builds on)"
-  - file: lib/tools/zentao/data/mappers/zentao_normalize.dart
-    max_lines: 430
-    owner_phase: "Phase 4"
-    reason: "ZenTao mapper normalize functions"
+    reason: "ZenTao client (+ getV1Json / getClassicJson, the generic calls ZenTaoDocsRemote builds on; + deleteEntity for deleting a bug/task; + a longer receive timeout on classic writes)"
   - file: lib/tools/zentao/data/models/zentao_models.dart
     max_lines: 560
     owner_phase: "Phase 4"

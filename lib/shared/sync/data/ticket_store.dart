@@ -120,6 +120,21 @@ class TicketStore {
         .insertOnConflictUpdate(ticketToCompanion(ticket));
   }
 
+  /// Removes ticket [ticketId] and everything stored with it (comments,
+  /// activity, translations), e.g. once it was deleted on the provider.
+  Future<void> remove(String ticketId) => _db.transaction(() async {
+    await (_db.delete(
+      _db.comments,
+    )..where((c) => c.ticketId.equals(ticketId))).go();
+    await (_db.delete(
+      _db.activities,
+    )..where((a) => a.ticketId.equals(ticketId))).go();
+    await (_db.delete(
+      _db.translations,
+    )..where((t) => t.ticketId.equals(ticketId))).go();
+    await (_db.delete(_db.tickets)..where((t) => t.id.equals(ticketId))).go();
+  });
+
   /// Replaces the provider's comments on [ticketId] with [comments] (the
   /// user's internal notes stay), unless the stored set already matches.
   Future<void> replaceProviderComments(

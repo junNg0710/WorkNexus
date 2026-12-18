@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/ticket_sort.dart';
 import '../../../../core/domain/value_objects/zentao_board_status.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -11,6 +12,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/zentao_table_providers.dart';
 import '../providers/zentao_table_sort.dart';
+import 'zentao_bulk_bar.dart';
+import 'zentao_select_cell.dart';
 import 'zentao_sortable_header_cell.dart';
 import 'zentao_task_column_parts.dart';
 import 'zentao_task_row.dart';
@@ -66,11 +69,15 @@ class ZenTaoTaskTableView extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(s.xl, s.xs, s.xl, s.xs),
           child: Row(
             children: [
-              Text(
-                l.dashboardTaskCount(rows.length),
-                style: context.typography.caption.copyWith(
-                  color: c.textSecondary,
-                  fontWeight: FontWeight.w600,
+              ZenTaoBulkCaption(
+                rows: rows,
+                bugs: false,
+                idle: Text(
+                  l.dashboardTaskCount(rows.length),
+                  style: context.typography.caption.copyWith(
+                    color: c.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               const Spacer(),
@@ -98,6 +105,7 @@ class ZenTaoTaskTableView extends ConsumerWidget {
               child: Column(
                 children: [
                   _TaskTableHeader(
+                    rows: rows,
                     currentSort: currentSort,
                     onSort: (field) => ref
                         .read(zentaoTaskTableSortProvider.notifier)
@@ -132,8 +140,13 @@ class ZenTaoTaskTableView extends ConsumerWidget {
 }
 
 class _TaskTableHeader extends StatelessWidget {
-  const _TaskTableHeader({required this.currentSort, required this.onSort});
+  const _TaskTableHeader({
+    required this.rows,
+    required this.currentSort,
+    required this.onSort,
+  });
 
+  final List<Ticket> rows;
   final TicketSort currentSort;
   final ValueChanged<TicketSortField> onSort;
 
@@ -152,6 +165,8 @@ class _TaskTableHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          ZenTaoSelectAllCell(rows: rows, bugs: false),
+          SizedBox(width: s.md),
           ZenTaoSortableHeaderCell(
             label: l.tableColumnId,
             field: TicketSortField.id,

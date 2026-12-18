@@ -9,6 +9,7 @@ import '../../domain/usecases/build_zentao_task_board.dart';
 import '../providers/zentao_board_providers.dart';
 import '../providers/zentao_task_streams.dart';
 import 'zentao_board_card.dart';
+import 'zentao_bulk_bar.dart';
 import 'zentao_task_column_parts.dart';
 import 'zentao_task_table_view.dart';
 
@@ -20,15 +21,19 @@ class ZenTaoTaskBoardView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final board = ref.watch(zentaoTaskBoardProvider);
 
-    return BoardHorizontalScroll(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final col in board.columns) ...[
-            _TaskColumn(column: col),
-            SizedBox(width: context.spacing.xl),
+    return ZenTaoBoardBulkLayer(
+      tickets: [for (final col in board.columns) ...col.tickets],
+      bugs: false,
+      child: BoardHorizontalScroll(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final col in board.columns) ...[
+              _TaskColumn(column: col),
+              SizedBox(width: context.spacing.xl),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

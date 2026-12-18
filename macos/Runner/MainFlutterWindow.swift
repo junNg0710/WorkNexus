@@ -6,7 +6,14 @@ class MainFlutterWindow: NSWindow {
   private var panicSwitch: PanicSwitchChannel?
 
   override func awakeFromNib() {
-    let flutterViewController = FlutterViewController()
+    // Debug builds stop here if a Flutter upgrade renamed a selector, which
+    // would leave that override of LeanDartProject a silent no-op.
+    for selector in ["enableWideGamut", "enableSDFs", "ICUDataPath"] {
+      assert(
+        FlutterDartProject.instancesRespond(to: NSSelectorFromString(selector)),
+        "FlutterDartProject no longer has \(selector); see LeanDartProject")
+    }
+    let flutterViewController = FlutterViewController(project: LeanDartProject())
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
@@ -110,5 +117,37 @@ class MainFlutterWindow: NSWindow {
   override public func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
     super.order(place, relativeTo: otherWin)
     hiddenWindowAtLaunch()
+  }
+}
+
+/// Turns off two Impeller defaults on macOS that Flutter offers no setting
+/// for, each holding hundreds of MB of GPU memory. Both are private selectors
+/// of FlutterDartProject, asked by the engine (and the view controller). After
+/// a Flutter upgrade, re-check both with `footprint -p <pid>` ("Owned physical
+/// footprint (unmapped) (graphics)" is the GPU memory).
+///
+/// - `enableWideGamut`: draws in sRGB instead of wide gamut, which makes every
+///   window surface and offscreen layer 64-bit and decodes P3 photos to 64-bit
+///   textures. Measured on a 3448×2168 window: ~300 MB at launch (GPU
+///   560 → 286 MB), ~470 MB with a ticket of images open. The app's colours
+///   are sRGB; only P3 photos lose a little saturation. `vmmap <pid> | grep
+///   FlutterMacOS` shows the surface as `(BGRA)`, not `(w40a)`.
+/// - `enableSDFs`: draws shapes the way Impeller does on iOS and Android
+///   (where SDFs are off by default) instead of the SDF path macOS forces on
+///   since flutter#186265. The SDF path held ~274 MB of GPU memory from launch
+///   (launch 532 → 226 MB, GPU 284 → 10 MB). The engine logs "Using the
+///   Impeller rendering backend (Metal)" rather than "(MetalSDF)".
+///
+/// Being a subclass has a cost of its own: the engine looks for `icudtl.dat`
+/// in `Bundle(for: type(of: self))`, which is now the app, not
+/// FlutterMacOS.framework where the file is. Without ICU data the Dart regexp
+/// `\p{Extended_Pictographic}` (sticker suggestions) throws, and the engine
+/// logs `Failed to find path for "icudtl.dat"` at launch. `ICUDataPath`
+/// points it back at the framework.
+class LeanDartProject: FlutterDartProject {
+  @objc func enableWideGamut() -> Bool { false }
+  @objc func enableSDFs() -> Bool { false }
+  @objc func ICUDataPath() -> String? {
+    Bundle(for: FlutterDartProject.self).path(forResource: "icudtl.dat", ofType: nil)
   }
 }

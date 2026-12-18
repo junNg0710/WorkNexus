@@ -26,18 +26,23 @@ class VideoStreamProxy {
     this.maxStorageMb = 1024,
     MediaPlaybackPriority? priority,
   }) : _cacheDir =
-           cacheDir ?? Directory('$_tempRoot/worknexus_video_stream_v2'),
-       // Segments the old downloader resumed could be missing bytes (it
-       // double-counted a twice-paused download), so its cache is dropped.
-       _legacyDir = cacheDir == null
-           ? Directory('$_tempRoot/worknexus_video_stream')
-           : null,
+           cacheDir ?? Directory('$_tempRoot/worknexus_video_stream_v3'),
+       // Dropped: segments the first downloader resumed could be missing
+       // bytes (it double-counted a twice-paused download), and v2 kept each
+       // video's length where its first two bytes belong, so a player asking
+       // for `bytes=0-1` got digits instead of video.
+       _legacyDirs = cacheDir == null
+           ? [
+               Directory('$_tempRoot/worknexus_video_stream'),
+               Directory('$_tempRoot/worknexus_video_stream_v2'),
+             ]
+           : const [],
        _priority = priority ?? mediaPlaybackPriority;
 
   static String get _tempRoot => Directory.systemTemp.path;
 
   final Directory _cacheDir;
-  final Directory? _legacyDir;
+  final List<Directory> _legacyDirs;
   final int maxStorageMb;
   final MediaPlaybackPriority _priority;
   Future<bool>? _started;
@@ -124,9 +129,8 @@ class VideoStreamProxy {
   Future<bool> _start() async {
     try {
       await _cacheDir.create(recursive: true);
-      final legacy = _legacyDir;
-      if (legacy != null && await legacy.exists()) {
-        await legacy.delete(recursive: true);
+      for (final legacy in _legacyDirs) {
+        if (await legacy.exists()) await legacy.delete(recursive: true);
       }
       await VideoProxy.init(
         cacheDir: _cacheDir.path,

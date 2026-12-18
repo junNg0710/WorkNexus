@@ -87,7 +87,7 @@ class UrlParserMp4 implements UrlParser {
     Uri uri,
     Map<String, String> headers,
   ) async {
-    _streamOpened(uri);
+    _streamOpened(uri, socket);
     try {
       // Implementation for parsing and responding to HTTP range requests.
       // Handles both Android and iOS platforms.
@@ -95,6 +95,11 @@ class UrlParserMp4 implements UrlParser {
       RegExpMatch? rangeMatch = exp.firstMatch(headers['range'] ?? '');
       int requestRangeStart = int.tryParse(rangeMatch?.group(1) ?? '0') ?? 0;
       int requestRangeEnd = int.tryParse(rangeMatch?.group(2) ?? '0') ?? -1;
+      // [WorkNexus patch] Claim the window before the length lookup: until
+      // then another connection's [_dropStale] would give way the downloads
+      // this one is about to ask for.
+      _cursorOf[socket]?.pos =
+          requestRangeStart - requestRangeStart % Config.segmentSize;
       // Any request carrying a Range header must be answered with 206. iOS
       // AVPlayer may request `Range: bytes=0-` for normal startup; the previous
       // `start > 0 || end > 0` check returned 200 for `bytes=0-`, which makes
@@ -138,7 +143,7 @@ class UrlParserMp4 implements UrlParser {
       logW('[UrlParserMp4] ⚠ ⚠ ⚠ parse error: $e');
       return false;
     } finally {
-      _streamClosed(uri);
+      _streamClosed(uri, socket);
       // Ensures the socket is closed after processing.
       await socket.closeOrDestroy();
       logD('Connection closed\n');
@@ -156,12 +161,7 @@ class UrlParserMp4 implements UrlParser {
     int requestRangeEnd,
     Map<String, String> headers,
   ) async {
-    DownloadTask task = DownloadTask(
-      uri: uri,
-      startRange: 0,
-      endRange: 1,
-      headers: headers,
-    );
+    DownloadTask task = contentLengthTask(uri, headers);
     Uint8List? data = await cache(task);
     int contentLength = 0;
     if (data != null) {
@@ -208,6 +208,7 @@ class UrlParserMp4 implements UrlParser {
       // current segment is already cached, the old flow returned immediately
       // and never warmed the next segment, so UI "preload" did not help the
       // next swipe.
+      _cursorOf[socket]?.pos = startRange;
       await concurrent(task, headers, contentLength);
       Uint8List? data = await _awaitSegment(task, socket);
       if (socket.peerClosed) break;
@@ -294,7 +295,13 @@ class UrlParserMp4 implements UrlParser {
         'Request range：${task.startRange}-${task.endRange}',
       );
 
-      await concurrent(task, headers, totalContentLength);
+      _cursorOf[socket]?.pos = startRange;
+      await concurrent(
+        task,
+        headers,
+        totalContentLength,
+        lastByte: rangeResponse.end,
+      );
       Uint8List? data = await _awaitSegment(task, socket);
       if (socket.peerClosed) break;
       if (data == null) {
@@ -343,6 +350,7 @@ class UrlParserMp4 implements UrlParser {
     task
       ..priority = Config.playbackPriority
       ..cacheDir = await FileExt.createCachePath(task.uri.generateMd5);
+    _queuedByPlayer[task] = true;
     await VideoProxy.downloadManager.executeTask(task);
     while (!socket.peerClosed) {
       data = await cache(task);
@@ -363,39 +371,91 @@ class UrlParserMp4 implements UrlParser {
     return null;
   }
 
-  /// [WorkNexus patch] Player connections open per video, by cache key.
-  /// Upstream let a closed video download on to its end.
+  /// [WorkNexus patch] Player connections open per video, by cache key, and
+  /// where each is reading. Upstream let a closed video download on to its
+  /// end, and kept downloading around a position the player had left.
   static final Map<String, int> _openStreams = {};
+  static final Map<String, Set<_Cursor>> _cursors = {};
+  static final Expando<_Cursor> _cursorOf = Expando('cursor');
+
+  /// [WorkNexus patch] Downloads a player queued itself. Only these are
+  /// cancelled once no player wants them; a precache a player raised drops
+  /// back to background and still completes.
+  static final Expando<bool> _queuedByPlayer = Expando('queuedByPlayer');
+
+  /// [WorkNexus patch] The cache slot that holds a video's length, at a range
+  /// no request can ask for. Upstream kept it in the `bytes=0-1` segment's
+  /// slot, so a player asking for those two bytes got the length's first two
+  /// digits instead.
+  static DownloadTask contentLengthTask(
+    Uri uri,
+    Map<String, Object>? headers,
+  ) =>
+      DownloadTask(uri: uri, startRange: 0, endRange: -1, headers: headers);
 
   static String _videoKey(Uri uri) =>
       VideoProxy.urlMatcherImpl.matchCacheKey(uri).toString();
 
-  static void _streamOpened(Uri uri) {
+  static void _streamOpened(Uri uri, Socket socket) {
     final String key = _videoKey(uri);
     _openStreams[key] = (_openStreams[key] ?? 0) + 1;
+    final _Cursor cursor = _cursorOf[socket] = _Cursor();
+    (_cursors[key] ??= {}).add(cursor);
   }
 
-  /// When a video's last connection closes, its player downloads drop to
-  /// background priority at once — another video's player goes first, and a
-  /// hold pauses them — and those no player raised again by then (a seek
-  /// closes one connection and opens another) are cancelled after
-  /// [Config.abandonGrace].
-  static void _streamClosed(Uri uri) {
+  static void _streamClosed(Uri uri, Socket socket) {
     final String key = _videoKey(uri);
+    final Set<_Cursor>? cursors = _cursors[key];
+    cursors?.remove(_cursorOf[socket]);
+    if (cursors != null && cursors.isEmpty) _cursors.remove(key);
     final int open = (_openStreams[key] ?? 1) - 1;
     if (open > 0) {
       _openStreams[key] = open;
+      _dropStale(key);
       return;
     }
     _openStreams.remove(key);
+    _demote(key, (_) => true);
+  }
+
+  /// Gives way the video's player downloads that no open connection's
+  /// look-ahead window covers — a position the player seeked away from, or a
+  /// connection it dropped.
+  static void _dropStale(String key) {
+    final int span = Config.lookAheadSegments * Config.segmentSize;
+    final Iterable<int> positions = [
+      for (final c in _cursors[key] ?? const <_Cursor>{})
+        if (c.pos case final int pos) pos,
+    ];
+    _demote(
+      key,
+      (t) => !positions.any(
+        (pos) => t.startRange >= pos && t.startRange < pos + span,
+      ),
+    );
+  }
+
+  /// Drops the video's player downloads [test] picks to background priority
+  /// at once — a player's own go first, and a hold pauses them — and cancels
+  /// those no player raised again within [Config.abandonGrace] (a seek can
+  /// close one connection and open another).
+  static void _demote(String key, bool Function(DownloadTask task) test) {
     final List<DownloadTask> lowered = VideoProxy.downloadManager.demoteWhere(
-      (t) => t.priority >= Config.lookAheadPriority && _videoKey(t.uri) == key,
+      // Player priorities only: an export (higher) is not a player's.
+      (t) =>
+          t.priority >= Config.lookAheadPriority &&
+          t.priority <= Config.playbackPriority &&
+          _videoKey(t.uri) == key &&
+          test(t),
       Config.backgroundPriority,
     );
     if (lowered.isEmpty) return;
     Timer(Config.abandonGrace, () {
       VideoProxy.downloadManager.cancelWhere(
-        (t) => t.priority < Config.lookAheadPriority && lowered.contains(t),
+        (t) =>
+            t.priority < Config.lookAheadPriority &&
+            _queuedByPlayer[t] == true &&
+            lowered.contains(t),
       );
     });
   }
@@ -407,15 +467,10 @@ class UrlParserMp4 implements UrlParser {
     Uri uri,
     Map<String, String> headers,
   ) async {
-    // Store content length in the existing first-segment metadata slot. Range
+    // Store content length in its own cache slot ([contentLengthTask]). Range
     // normalization and tail clamping both need total length, and avoiding a
     // HEAD on every iOS `bytes=0-` request keeps startup cheap.
-    final task = DownloadTask(
-      uri: uri,
-      startRange: 0,
-      endRange: 1,
-      headers: headers,
-    );
+    final task = contentLengthTask(uri, headers);
     final data = await cache(task);
     var contentLength = 0;
     if (data != null) {
@@ -481,31 +536,38 @@ class UrlParserMp4 implements UrlParser {
 
   /// Manages concurrent download tasks.
   ///
-  /// Ensures that no more than 3 concurrent downloads are active for the same URL.
-  /// If the number of concurrent downloads is less than 3, creates and adds new tasks.
+  /// [WorkNexus patch] Queues the segments after [task] — a window by
+  /// position, [Config.lookAheadSegments] segments in all — at look-ahead
+  /// priority, raising any queued at a lower one (a precache). Upstream kept
+  /// 2 tasks of the video queued wherever they were, so after a seek the old
+  /// position's downloads filled the window and the new one got a segment at
+  /// a time. Downloads no open connection's window covers any more give way
+  /// (see [_dropStale]). The window stops at [lastByte], the request's own
+  /// end, when it asked for less than the rest of the file: a probe
+  /// (`bytes=0-1`) or a read of the index at the tail needs nothing after it.
   Future<void> concurrent(
     DownloadTask task,
     Map<String, String> headers,
-    int contentLength,
-  ) async {
-    DownloadTask newTask = task;
-    int activeSize = VideoProxy.downloadManager.allTasks
-        .where((e) => e.url == newTask.url)
-        .length;
-    while (activeSize < Config.lookAheadSegments) {
-      final nextStartRange = newTask.startRange + Config.segmentSize;
-      // Bail when the total length is unknown (head failed) or the next segment
-      // would start past EOF. Without the `contentLength <= 0` guard a failed
-      // head leaves no upper bound, so an all-cached tail spins this loop
-      // forever (activeSize never grows, nextStartRange never terminates).
-      if (contentLength <= 0 || nextStartRange >= contentLength) return;
+    int contentLength, {
+    int? lastByte,
+  }) async {
+    _dropStale(_videoKey(task.uri));
+    // Unknown total length (head failed): no upper bound to stop at.
+    if (contentLength <= 0) return;
+    final int span = Config.lookAheadSegments * Config.segmentSize;
+    int windowEnd = task.startRange + span;
+    if (windowEnd > contentLength) windowEnd = contentLength;
+    if (lastByte != null && windowEnd > lastByte + 1) windowEnd = lastByte + 1;
+    for (int start = task.startRange + Config.segmentSize;
+        start < windowEnd;
+        start += Config.segmentSize) {
       // Clamp the last warmed segment to the real file boundary. Some servers
       // reject over-wide byte ranges, which can leave a "preloaded" tail
       // segment missing.
-      newTask = DownloadTask(
-        uri: newTask.uri,
-        startRange: nextStartRange,
-        endRange: _segmentEndRange(nextStartRange, contentLength),
+      final DownloadTask newTask = DownloadTask(
+        uri: task.uri,
+        startRange: start,
+        endRange: _segmentEndRange(start, contentLength),
         headers: headers,
         priority: Config.lookAheadPriority,
       );
@@ -514,27 +576,17 @@ class UrlParserMp4 implements UrlParser {
           .where((e) => e.matchUrl == key)
           .firstOrNull;
       if (queued != null) {
-        // [WorkNexus patch] A precache of this segment now feeds a player:
-        // raise it with the rest of the look-ahead.
         if (queued.priority < newTask.priority) {
           await VideoProxy.downloadManager.executeTask(newTask);
         }
         continue;
       }
-      bool isExit = false;
-      Uint8List? dataMemory = await LruCacheSingleton().memoryGet(
-        newTask.matchUrl,
-      );
-      if (dataMemory != null) isExit = true;
+      if (await LruCacheSingleton().memoryGet(key) != null) continue;
       newTask.cacheDir = await FileExt.createCachePath(newTask.uri.generateMd5);
-      File file = File(newTask.savePath);
-      if (file.existsSync()) isExit = true;
-      if (isExit) continue;
+      if (File(newTask.savePath).existsSync()) continue;
       logD("Asynchronous download start： ${newTask.toString()}");
+      _queuedByPlayer[newTask] = true;
       await VideoProxy.downloadManager.executeTask(newTask);
-      activeSize = VideoProxy.downloadManager.allTasks
-          .where((e) => e.url == newTask.url)
-          .length;
     }
   }
 
@@ -552,15 +604,10 @@ class UrlParserMp4 implements UrlParser {
     int cacheSegments,
   ) async {
     final uri = url.toSafeUri();
-    final contentLengthTask = DownloadTask(
-      uri: uri,
-      startRange: 0,
-      endRange: 1,
-      headers: headers,
-    );
+    final lengthTask = contentLengthTask(uri, headers);
     int contentLength = await head(uri, headers: headers);
     if (contentLength > 0) {
-      await _cacheContentLength(contentLengthTask, contentLength);
+      await _cacheContentLength(lengthTask, contentLength);
     }
     if (contentLength > 0) {
       int segmentSize = contentLength ~/ Config.segmentSize +
@@ -608,15 +655,10 @@ class UrlParserMp4 implements UrlParser {
     StreamController<Map>? _streamController;
     if (progressListen) _streamController = StreamController();
     final uri = url.toSafeUri();
-    final contentLengthTask = DownloadTask(
-      uri: uri,
-      startRange: 0,
-      endRange: 1,
-      headers: headers,
-    );
+    final lengthTask = contentLengthTask(uri, headers);
     int contentLength = await head(uri, headers: headers);
     if (contentLength > 0) {
-      await _cacheContentLength(contentLengthTask, contentLength);
+      await _cacheContentLength(lengthTask, contentLength);
     }
     if (contentLength > 0) {
       int segmentSize = contentLength ~/ Config.segmentSize +
@@ -713,4 +755,10 @@ class Mp4RangeResponse {
     if (!partial) return null;
     return 'content-range: bytes $start-$end/$totalLength';
   }
+}
+
+/// [WorkNexus patch] Where a player connection is reading: the start of the
+/// segment it serves next, null before it started.
+class _Cursor {
+  int? pos;
 }

@@ -9,7 +9,9 @@ import '../../../../core/widgets/app_state_view.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
+import '../providers/chat_shared_attachments_providers.dart';
 import 'chat_layout.dart';
+import 'chat_media_stickers_switch.dart';
 import 'chat_panel_tab_bar.dart';
 import 'chat_panels.dart';
 import 'chat_shared_files.dart';
@@ -26,7 +28,7 @@ class ChatFilesPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final infoRoom = ChatLayoutScope.of(context).infoRoom;
-    final attachments = ref.watch(chatAttachmentsProvider(thread));
+    final attachments = ref.watch(chatSharedAttachmentsProvider(thread));
     final all = attachments.value;
     final Widget body;
     if (all == null) {
@@ -56,6 +58,7 @@ class ChatFilesPanel extends ConsumerWidget {
                     isEmpty: media.isEmpty,
                     emptyIcon: LucideIcons.image300,
                     emptyTitle: l.chatNoMedia,
+                    top: const ChatMediaStickersSwitch(),
                     children: [
                       ChatMediaGrid(
                         accountId: thread.accountId,
@@ -91,32 +94,54 @@ class ChatFilesPanel extends ConsumerWidget {
 }
 
 /// One tab of the panel: its items above the "only what's loaded here" hint,
-/// or an empty state carrying that hint.
+/// or an empty state carrying that hint; [top] stays above either.
 class _FilesTab extends StatelessWidget {
   const _FilesTab({
     required this.isEmpty,
     required this.emptyIcon,
     required this.emptyTitle,
     required this.children,
+    this.top,
   });
 
   final bool isEmpty;
   final IconData emptyIcon;
   final String emptyTitle;
   final List<Widget> children;
+  final Widget? top;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final Widget content = isEmpty
+        ? AppStateView.empty(
+            compact: true,
+            icon: emptyIcon,
+            title: emptyTitle,
+            message: l.chatFilesLoadedHint,
+          )
+        : _FilesList(children: children);
+    final top = this.top;
+    if (top == null) return content;
+    return Column(
+      children: [
+        top,
+        Expanded(child: content),
+      ],
+    );
+  }
+}
+
+/// A tab's items, then the "only what's loaded here" hint.
+class _FilesList extends StatelessWidget {
+  const _FilesList({required this.children});
+
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final s = context.spacing;
-    if (isEmpty) {
-      return AppStateView.empty(
-        compact: true,
-        icon: emptyIcon,
-        title: emptyTitle,
-        message: l.chatFilesLoadedHint,
-      );
-    }
     return ListView(
       padding: EdgeInsets.all(s.xl),
       children: [

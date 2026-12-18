@@ -1,10 +1,11 @@
+import '../../../../core/util/fold_text.dart';
 import 'decode_emoji.dart';
 import 'parse_message_content.dart';
 
-/// Reduces text to the form message search compares: lower case, without
-/// Vietnamese diacritics (`Đường` → `duong`) and with runs of whitespace
-/// collapsed. SQLite's `LIKE` folds case for ASCII only and never strips
-/// accents, so both the stored message and the query go through this.
+/// Reduces text to the form message search compares (see [FoldText]), with
+/// mention and Markdown markup dropped from a message. SQLite's `LIKE` folds
+/// case for ASCII only and never strips accents, so both the stored message
+/// and the query go through this.
 class FoldSearchText {
   const FoldSearchText();
 
@@ -20,27 +21,9 @@ class FoldSearchText {
   /// identifiers (`snake_case`) people search for.
   static final _markdownMarks = RegExp(r'[*~`]');
 
-  /// Combining diacritics, for text typed in decomposed form (NFD).
-  static final _combining = RegExp(r'[̀-ͯ]');
-
-  static final _space = RegExp(r'\s+');
-
   static const _object = '\u{FFFC}';
 
-  static const _bases = {
-    'a': 'àáạảãâầấậẩẫăằắặẳẵ',
-    'e': 'èéẹẻẽêềếệểễ',
-    'i': 'ìíịỉĩ',
-    'o': 'òóọỏõôồốộổỗơờớợởỡ',
-    'u': 'ùúụủũưừứựửữ',
-    'y': 'ỳýỵỷỹ',
-    'd': 'đ',
-  };
-
-  static final _baseOf = {
-    for (final MapEntry(key: base, value: accented) in _bases.entries)
-      for (final rune in accented.runes) rune: base.codeUnitAt(0),
-  };
+  static const _fold = FoldText();
 
   /// The searchable text of a stored message, or null for one that is not
   /// text (an image or file row's content is a JSON payload).
@@ -56,15 +39,5 @@ class FoldSearchText {
     return call(_decodeEmoji(text));
   }
 
-  String call(String text) {
-    final out = StringBuffer();
-    for (final rune in text.toLowerCase().runes) {
-      out.writeCharCode(_baseOf[rune] ?? rune);
-    }
-    return out
-        .toString()
-        .replaceAll(_combining, '')
-        .replaceAll(_space, ' ')
-        .trim();
-  }
+  String call(String text) => _fold(text);
 }

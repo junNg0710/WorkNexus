@@ -18,8 +18,8 @@ import 'panic_switch_save.dart';
 
 /// Settings' "Thầy vô" card, in three tabs so none reads as one long list:
 /// "Official" (the team group), "Demo" (a chat of your own) and "Floating
-/// button". Shown only to
-/// users of the ZenTao the feature is offered for.
+/// button". Shown only to members of the team's group on the ZenTao the
+/// feature is offered for.
 class PanicSwitchSettingsCard extends ConsumerWidget {
   const PanicSwitchSettingsCard({super.key});
 

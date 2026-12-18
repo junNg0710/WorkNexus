@@ -84,6 +84,8 @@ class CommentsSection extends ConsumerWidget {
                     imageLoader: (url) => getIt<TicketDetailService>()
                         .fetchTicketImage(ticket, url),
                     imageFallback: imageFallback,
+                    ticket: ticket,
+                    onOpenFile: (f) => showAttachmentViewer(context, ticket, f),
                   ),
                   final ActivityEvent a => ActivityRow(
                     a,

@@ -188,6 +188,13 @@ String _normalizeLine(
   });
 }
 
+/// A link's `[label]`, which may hold escaped marks and one level of nested
+/// brackets: `[Bug #1 · \[UI\] title]` is one label both as sent and after
+/// [normalizeMarkdown] has turned its escapes into bare `[` `]`. With
+/// `[^\]]*` instead, such a link went unrecognised and [linkifyBareUrls]
+/// rewrote the address inside it, so the tapped link opened nothing.
+const markdownLinkLabel = r'\[(?:\\.|[^\[\]\\\n]|\[(?:\\.|[^\[\]\\\n])*\])*\]';
+
 final _markdownSyntax = RegExp(
   [
     r'^\s{0,3}#{1,6}\s', // heading
@@ -200,7 +207,8 @@ final _markdownSyntax = RegExp(
     r'\*\*\S|\S\*\*|(?<![\w_])__\S', // bold
     r'(?:^|[\s(])[*_][^\s*_][^\n]*[*_](?=$|[\s.,!?)])', // italic
     r'~~\S', // strikethrough
-    r'!?\[[^\]\n]*\]\((?!@#)[^)\s]+', // link or image (not a chat mention)
+    '!?$markdownLinkLabel'
+        r'\((?!@#)[^)\s]+', // link or image (not a mention)
     r'!?\[[^\]\n]*\]\[[^\]\n]*\]', // reference link or image
   ].join('|'),
   multiLine: true,
@@ -215,7 +223,8 @@ bool hasMarkdownSyntax(String text) => _markdownSyntax.hasMatch(text);
 /// ends the sentence.
 final _linkable = RegExp(
   r'`[^`\n]*`'
-  r'|!?\[[^\]\n]*\]\([^)\s]*\)'
+  '|!?$markdownLinkLabel'
+  r'\([^)\s]*\)'
   r'|<(?<auto>https?://[^>\s]+)>'
   r'''|(?<url>https?://[^\s<>()\[\]`]+[^\s<>()\[\]`.,;:!?'"])''',
 );

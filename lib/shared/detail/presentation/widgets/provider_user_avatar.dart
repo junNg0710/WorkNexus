@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/util/image_decode_size.dart';
 
 typedef AvatarLoader = Future<Uint8List?> Function(String url);
 
@@ -91,8 +92,9 @@ class _ProviderAvatarImageState extends State<ProviderAvatarImage> {
 
   @override
   Widget build(BuildContext context) {
+    final side = context.spacing.xl5 + context.spacing.xs;
     return SizedBox.square(
-      dimension: context.spacing.xl5 + context.spacing.xs,
+      dimension: side,
       child: ClipOval(
         child: _bytes == null
             ? _AvatarFallback(name: widget.name)
@@ -105,6 +107,7 @@ class _ProviderAvatarImageState extends State<ProviderAvatarImage> {
                       : Image.memory(
                           bytes,
                           fit: BoxFit.cover,
+                          cacheWidth: coverDecodeWidth(context, side),
                           gaplessPlayback: true,
                           errorBuilder: (_, _, _) =>
                               _AvatarFallback(name: widget.name),

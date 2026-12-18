@@ -38,12 +38,17 @@ class DesktopWindowService {
     if (!isDesktop) return;
     await windowManager.ensureInitialized();
     const store = WindowPlacementStore();
+    final options = windowOptionsFor(isWindows: Platform.isWindows);
     if (await windowManager.isVisible()) {
+      // Its place is kept, its frame is not: window_manager's Windows side
+      // starts with a normal title bar and only hides it once told to, so a
+      // window shown before this ran (a second launch asks the first to show
+      // itself) kept the native caption above the app's own all session.
+      await _applyFrame(options);
       windowManager.addListener(WindowPlacementRecorder(store));
       return;
     }
     final maximized = await store.readMaximized();
-    final options = windowOptionsFor(isWindows: Platform.isWindows);
     await windowManager.waitUntilReadyToShow(options, () async {
       if (maximized) await windowManager.maximize();
       await windowManager.show();
@@ -126,6 +131,20 @@ class DesktopWindowService {
     if (!isDesktop) return;
     await windowManager.hide();
     exit(0);
+  }
+
+  /// The parts of [options] that leave the window's size and place alone:
+  /// the hidden title bar and the minimum size.
+  static Future<void> _applyFrame(WindowOptions options) async {
+    final titleBarStyle = options.titleBarStyle;
+    if (titleBarStyle != null) {
+      await windowManager.setTitleBarStyle(
+        titleBarStyle,
+        windowButtonVisibility: options.windowButtonVisibility ?? true,
+      );
+    }
+    final minimumSize = options.minimumSize;
+    if (minimumSize != null) await windowManager.setMinimumSize(minimumSize);
   }
 
   static WindowOptions windowOptionsFor({required bool isWindows}) {

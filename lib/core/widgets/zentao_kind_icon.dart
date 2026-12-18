@@ -7,7 +7,7 @@ import '../theme/app_spacing.dart';
 
 /// A ZenTao object's kind as a small tinted tile — a red bug, an accent task,
 /// an info story — so mixed lists of bugs, tasks and stories scan by color.
-/// Unknown kinds (projects, docs…) get a neutral glyph.
+/// Unknown kinds get a neutral glyph.
 class ZenTaoKindIcon extends StatelessWidget {
   const ZenTaoKindIcon(this.objectType, {super.key, this.large = false});
 
@@ -27,6 +27,10 @@ class ZenTaoKindIcon extends StatelessWidget {
       'story' => (LucideIcons.bookOpenText500, c.info),
       'todo' => (LucideIcons.listChecks500, c.notice),
       'execution' || 'project' => (LucideIcons.kanban500, c.caution),
+      'doc' => (LucideIcons.fileText500, c.notice),
+      'product' => (LucideIcons.package500, c.success),
+      'message' => (LucideIcons.messageSquare500, c.textSecondary),
+      'person' => (LucideIcons.user500, c.info),
       _ => (LucideIcons.bell500, c.textTertiary),
     };
     final box = large ? s.xl6 * 0.8 : s.xl5 + s.xxs;

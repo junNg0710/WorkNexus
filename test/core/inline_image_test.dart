@@ -22,7 +22,11 @@ final _png = base64Decode(
 final _skipChannelCopy = !Platform.isMacOS;
 
 void main() {
-  Future<void> pump(WidgetTester tester, {bool zoomable = true}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    bool zoomable = true,
+    double? width = 200,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('en'),
@@ -37,7 +41,7 @@ void main() {
           body: InlineImage(
             url: 'https://zentao.example.com/file-1.png',
             loader: (_) async => _png,
-            width: 200,
+            width: width,
             zoomable: zoomable,
           ),
         ),
@@ -51,6 +55,24 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('an image is decoded no taller than it can be drawn', (
+    tester,
+  ) async {
+    await pump(tester, width: null);
+
+    final image = tester.widget<Image>(
+      find.descendant(
+        of: find.byType(InlineImage),
+        matching: find.byType(Image),
+      ),
+    );
+    final provider = image.image as ResizeImage;
+    final dpr = tester.view.devicePixelRatio;
+    expect(provider.policy, ResizeImagePolicy.fit);
+    expect(provider.height, (400 * dpr).ceil());
+    expect(provider.width, tester.view.display.size.width.ceil());
+  });
 
   testWidgets('clicking an image opens it enlarged; close closes it', (
     tester,

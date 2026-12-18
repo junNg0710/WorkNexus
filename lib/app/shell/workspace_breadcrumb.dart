@@ -12,6 +12,7 @@ import '../../core/tools/tool_module.dart';
 import '../../core/tools/tool_registry_provider.dart';
 import '../../core/widgets/hover_surface.dart';
 import '../../l10n/app_localizations.dart';
+import 'settings_nav_pane.dart';
 import 'workspace_breadcrumb_trigger.dart';
 import 'workspace_switcher_popover.dart';
 
@@ -73,7 +74,7 @@ class _WorkspaceBreadcrumbState extends ConsumerState<WorkspaceBreadcrumb> {
           ChatTarget() => _segments(context, [l.chat]),
           SettingsTarget() => _segments(context, [
             l.settings,
-            switch (nav.settingsSection) {
+            switch (ref.watch(shownSettingsSectionProvider)) {
               SettingsSection.general => l.settingsGeneral,
               SettingsSection.translation => l.translationSection,
               SettingsSection.miniApps => l.miniAppSettingsTitle,

@@ -82,17 +82,36 @@ void main() {
     });
   });
 
-  test('PickDefaultPanicGroup finds the team group by name', () {
+  test('PickDefaultPanicGroup finds the team group by its id, not name', () {
     const pick = PickDefaultPanicGroup();
+    const team = PanicSwitchConstants.teamGroupGid;
     expect(
       pick([
-        _chat('dm', 'VN Mobile Tester', PanicChatKind.direct),
-        _chat('g2', ' vn mobile tester ', PanicChatKind.group),
+        _chat('copy', 'VN Mobile+Tester', PanicChatKind.group),
+        _chat(team, 'Renamed', PanicChatKind.group),
       ]),
-      'g2',
+      team,
     );
-    expect(pick([_chat('g3', 'VN Mobile+Tester', PanicChatKind.group)]), 'g3');
-    expect(pick([_chat('g1', 'Other', PanicChatKind.group)]), isNull);
+    // A group named like the team's is not it.
+    expect(
+      pick([_chat('copy', 'VN Mobile+Tester', PanicChatKind.group)]),
+      isNull,
+    );
+  });
+
+  test('PickDefaultPanicGroup skips the team group once the user left', () {
+    const pick = PickDefaultPanicGroup();
+    expect(
+      pick(const [
+        PanicConversation(
+          gid: PanicSwitchConstants.teamGroupGid,
+          kind: PanicChatKind.group,
+          name: 'VN Mobile+Tester',
+          archived: true,
+        ),
+      ]),
+      isNull,
+    );
   });
 
   test('ShouldSendPanic needs a group and respects the debounce', () {

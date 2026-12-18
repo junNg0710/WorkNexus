@@ -1,8 +1,11 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../../core/util/markdown_normalize.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/entities/chat_message_reaction.dart';
+import '../../domain/usecases/preview_message_text.dart';
+import '../../domain/usecases/strip_markdown.dart';
 import '../../domain/value_objects/message_content.dart';
 
 /// Text helpers for chat: mentions, web addresses, Markdown detection and
@@ -74,11 +77,10 @@ String chatPreview(
     return l.chatReacted(emoji);
   }
   return switch (message.content) {
-    TextContent(:final text, :final markdown) =>
-      (markdown ? _stripMarkdown(text) : text)
-          .replaceAllMapped(chatMentionPattern, (m) => '@${m[1]}')
-          .replaceAll(_whitespace, ' ')
-          .trim(),
+    TextContent(:final text, :final markdown) => const PreviewMessageText()(
+      text,
+      markdown: markdown,
+    ),
     EmojiContent(:final emoji) => emoji,
     NotificationContent(:final title, :final text) =>
       (title ?? _stripMarkdown(text)).replaceAll(_whitespace, ' ').trim(),
@@ -101,30 +103,20 @@ String chatNoticeText(TextContent content) => content.markdown
       ).replaceAllMapped(_markdownEscape, (m) => m[1]!)
     : content.text;
 
-/// Markdown reduced to its words for one-line previews: code fences, list
-/// and heading markers, emphasis and plain link syntax are dropped (mention
-/// links are kept for [chatMentionPattern]).
-String _stripMarkdown(String text) => text
-    .replaceAll(_codeFence, ' ')
-    .replaceAll(_lineMarker, '')
-    .replaceAllMapped(_plainLink, (m) => m[1]!)
-    .replaceAll(_emphasis, '');
+/// Markdown reduced to its words for one-line previews (see [StripMarkdown]).
+String _stripMarkdown(String text) => const StripMarkdown()(text);
 
 // Compiled once: these run per bubble and per chat row on every build.
 final _mentionLink = RegExp(r'^@#(\d+)$');
 final _url = RegExp(_urlPattern);
 final _whitespace = RegExp(r'\s+');
 final _markdownEscape = RegExp(r'\\([\\`*_{}\[\]()#+\-.!])');
-final _codeFence = RegExp(r'```[\s\S]*?```');
-final _lineMarker = RegExp(
-  r'^\s{0,3}(#{1,6}|[-*+]|\d+\.|>)\s+',
-  multiLine: true,
-);
-final _plainLink = RegExp(r'\[([^\]@][^\]]*)\]\((?!@#)[^)]*\)');
-final _emphasis = RegExp(r'(\*\*|__|\*|~~|`)');
 final _markdownSignal = RegExp(
   r'^\s{0,3}(#{1,6}\s|[-*+]\s+\S|\d+\.\s+\S|>\s|```|\|.*\|)'
   r'|\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|~~[^~\n]+~~'
-  r'|\[[^\]@][^\]]*\]\(https?://',
+  // A label like `[Bug · \[UI\] …]` holds brackets of its own; `[@…` is a
+  // mention.
+  '|(?!\\[[\\]@])$markdownLinkLabel'
+  r'\(https?://',
   multiLine: true,
 );

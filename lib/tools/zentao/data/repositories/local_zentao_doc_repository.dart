@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show BooleanExpressionOperators;
+import 'package:drift/drift.dart'
+    show BooleanExpressionOperators, StringExpressionOperators;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/database/database.dart';
@@ -43,7 +44,8 @@ class LocalZenTaoDocRepository implements ZenTaoDocRepository {
 
   static const _libsKey = 'libs';
   static const _pinsKey = 'pins';
-  static String _libKey(String libId) => 'lib:$libId';
+  static const _libPrefix = 'lib:';
+  static String _libKey(String libId) => '$_libPrefix$libId';
   static String _docKey(String docId) => 'doc:$docId';
   static String _historyKey(String docId) => 'history:$docId';
 
@@ -69,6 +71,41 @@ class LocalZenTaoDocRepository implements ZenTaoDocRepository {
           baseUrl: '${json?['base'] ?? ''}',
         );
       });
+
+  @override
+  Future<Result<List<ZenTaoCachedDoc>>> cachedDocs(String accountId) async {
+    try {
+      final rows =
+          await (_db.select(_db.zenTaoDocSnapshots)..where(
+                (row) =>
+                    row.accountId.equals(accountId) &
+                    (row.key.equals(_libsKey) | row.key.like('$_libPrefix%')),
+              ))
+              .get();
+      final libNames = <String, String>{};
+      final lists = <String, Map<String, dynamic>>{};
+      for (final row in rows) {
+        if (jsonDecode(row.json) case final Map<String, dynamic> json) {
+          if (row.key == _libsKey) {
+            for (final lib in mapZenTaoDocLibs(json)) {
+              libNames[lib.id] = lib.name;
+            }
+          } else {
+            lists[row.key.substring(_libPrefix.length)] = json;
+          }
+        }
+      }
+      return Ok([
+        for (final MapEntry(key: libId, value: json) in lists.entries)
+          for (final doc in mapZenTaoDocSummaries(json, libId))
+            (doc: doc, libName: libNames[libId]),
+      ]);
+    } on Exception catch (error) {
+      return Err(
+        StorageFailure('Could not read cached documents', cause: error),
+      );
+    }
+  }
 
   @override
   Future<Result<void>> refreshLibs(Account account) =>

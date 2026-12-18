@@ -10,9 +10,13 @@ import '../theme/app_colors.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../util/image_decode_size.dart';
 import 'app_snack.dart';
 import 'image_context_menu.dart';
 import 'image_viewer_dialog.dart';
+
+/// Tallest an image without a chosen width is drawn.
+const _kMaxHeight = 400.0;
 
 /// Loads the bytes for an inline image URL (e.g. via an authenticated client).
 typedef ImageBytesLoader = Future<Uint8List?> Function(String url);
@@ -137,14 +141,26 @@ class InlineImageState extends State<InlineImage> {
                 EdgeInsets.symmetric(vertical: context.spacing.sm),
             // A chosen width is honoured as is; otherwise tall images are capped.
             constraints: widget.width == null
-                ? const BoxConstraints(maxHeight: 400)
+                ? const BoxConstraints(maxHeight: _kMaxHeight)
                 : null,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(context.radii.md),
               child: Stack(
                 children: [
-                  Image.memory(
-                    bytes,
+                  Image(
+                    // Decoded no larger than it can show: the display's
+                    // width, and the height cap when no width is chosen
+                    // (a screenshot otherwise sits on the GPU at full size).
+                    image: fitDecode(
+                      MemoryImage(bytes),
+                      Size(
+                        displayPixels(context).width,
+                        widget.width == null
+                            ? _kMaxHeight *
+                                  MediaQuery.devicePixelRatioOf(context)
+                            : displayPixels(context).height,
+                      ),
+                    ),
                     width: widget.width,
                     fit: BoxFit.contain,
                     errorBuilder: (_, _, _) => _frame(

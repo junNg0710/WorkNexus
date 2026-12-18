@@ -55,12 +55,20 @@ class _HoverRegionState extends State<HoverRegion> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.enabled;
+    final cursor = enabled ? widget.cursor : MouseCursor.defer;
+    var child = widget.builder(context, enabled && _hovered, widget.child);
+    // Under a SelectionArea every Text adds a text-cursor region of its own,
+    // below this one: a link's label (in a chat message) showed the I-beam,
+    // not the hand. Its selection style takes this cursor instead.
+    if (cursor != MouseCursor.defer) {
+      child = DefaultSelectionStyle.merge(mouseCursor: cursor, child: child);
+    }
     return MouseRegion(
-      cursor: enabled ? widget.cursor : MouseCursor.defer,
+      cursor: cursor,
       hitTestBehavior: widget.hitTestBehavior,
       onEnter: (_) => _setHovered(true),
       onExit: (_) => _setHovered(false),
-      child: widget.builder(context, enabled && _hovered, widget.child),
+      child: child,
     );
   }
 }

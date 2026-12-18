@@ -3,9 +3,12 @@ import '../../../../core/error/result.dart';
 import '../entities/chat_sticker.dart';
 import '../repositories/chat_repository.dart';
 import '../repositories/sticker_repository.dart';
+import '../value_objects/sticker_file_name.dart';
 import 'encode_emoji.dart';
 
 /// Sends a sticker image as an image message, answering [replyToId] when set.
+/// Its file name is marked ([StickerFileName]) so chats can keep stickers
+/// out of their shared photos.
 class SendSticker {
   const SendSticker(this._chats, this._stickers);
 
@@ -21,7 +24,7 @@ class SendSticker {
     Ok(:final value) => _chats.sendFile(
       accountId,
       chatGid,
-      name: sticker.name,
+      name: StickerFileName.of(sticker.name),
       bytes: value,
       replyToId: replyToId,
     ),

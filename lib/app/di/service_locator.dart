@@ -71,6 +71,7 @@ import '../../features/chat/data/repositories/chat_pinned_certificate_repository
 import '../../features/chat/data/repositories/keychain_telegram_token_store.dart';
 import '../../features/chat/data/repositories/local_auto_reply_suggestions_preference.dart';
 import '../../features/chat/data/repositories/local_chat_info_panel_preference.dart';
+import '../../features/chat/data/repositories/local_chat_media_stickers_preference.dart';
 import '../../features/chat/data/repositories/local_mcp_setup_repository.dart';
 import '../../features/chat/data/repositories/local_message_translation_repository.dart';
 import '../../features/chat/data/repositories/local_sticker_repository.dart';
@@ -82,6 +83,7 @@ import '../../features/chat/domain/repositories/chat_ai_text_generator.dart';
 import '../../features/chat/domain/repositories/chat_group_repository.dart';
 import '../../features/chat/domain/repositories/chat_info_panel_preference.dart';
 import '../../features/chat/domain/repositories/chat_local_api.dart';
+import '../../features/chat/domain/repositories/chat_media_stickers_preference.dart';
 import '../../features/chat/domain/repositories/chat_repository.dart';
 import '../../features/chat/domain/repositories/link_preview_repository.dart';
 import '../../features/chat/domain/repositories/mcp_setup_repository.dart';
@@ -225,6 +227,10 @@ abstract class ServiceModule {
   @lazySingleton
   ChatInfoPanelPreference chatInfoPanelPreference(AppDatabase db) =>
       LocalChatInfoPanelPreference(AppSettingsKvStore(db));
+
+  @lazySingleton
+  ChatMediaStickersPreference chatMediaStickersPreference(AppDatabase db) =>
+      LocalChatMediaStickersPreference(AppSettingsKvStore(db));
 
   @lazySingleton
   AutoReplySuggestionsPreference autoReplySuggestionsPreference(

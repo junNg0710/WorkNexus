@@ -66,6 +66,31 @@ void main() {
     ]);
   });
 
+  test('passes on a group the account left as archived', () async {
+    when(() => chats.watchConversations('a1')).thenAnswer(
+      (_) => Stream.value(const [
+        ChatConversation(
+          accountId: 'a1',
+          gid: 'g',
+          type: ChatType.group,
+          name: 'Team',
+          archived: true,
+        ),
+      ]),
+    );
+
+    final mapped = await gateway.watchConversations('a1').first;
+
+    expect(mapped, const [
+      PanicConversation(
+        gid: 'g',
+        kind: PanicChatKind.group,
+        name: 'Team',
+        archived: true,
+      ),
+    ]);
+  });
+
   test('passes an image name on, and none for other messages', () async {
     final at = DateTime(2026, 11, 19);
     ChatMessage message(MessageContent content) => ChatMessage(

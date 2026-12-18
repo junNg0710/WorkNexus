@@ -6,7 +6,6 @@ import '../../../../core/domain/value_objects/unified_status.dart';
 import '../../../../core/domain/value_objects/zentao_ticket_id.dart';
 import '../../../../core/util/content_hash.dart';
 import '../../../../core/util/html_entities.dart';
-import '../../../../core/util/zentao_labels.dart';
 import '../datasources/zentao_form_parsing.dart';
 import '../models/zentao_models.dart';
 
@@ -68,7 +67,6 @@ Priority mapZenTaoPriority(int? pri) {
 // Compiled once: these run for every ticket of every synced page.
 final _tag = RegExp(r'<[^>]*>');
 final _blankRuns = RegExp(r'\n{3,}');
-final _addedFiles = RegExp(r'^Added Files\s+(.+?)(?:\r?\n|$)');
 final _keywordSeparators = RegExp(r'[,\s]+');
 
 /// Crudely strips HTML tags + decodes a few entities for a plaintext body.
@@ -89,57 +87,6 @@ DateTime? parseZenTaoDate(Object? value) {
   final s = value.toString().trim();
   if (s.isEmpty || s.startsWith('0000-00-00')) return null;
   return DateTime.tryParse(s.replaceFirst(' ', 'T'));
-}
-
-/// Human-readable phrase for a ZenTao action/history record, rendered after the
-/// actor's name (e.g. "assigned to Thanh", "resolved · resolution: Fixed").
-/// Mirrors ZenTao's own history descriptions (assignee, resolution, …).
-String zentaoActionText(ZenTaoAction action) {
-  final a = action.actionType;
-  final extra = action.extra;
-  final extraStr = extra is String ? extra.trim() : '';
-  switch (a) {
-    case 'opened':
-      return 'created';
-    case 'assigned':
-    case 'assignedto':
-      final to = accountName(extra);
-      return (to == null || to.isEmpty) ? 'assigned' : 'assigned to $to';
-    case 'resolved':
-      final r = zentaoResolutionLabel(extraStr) ?? extraStr;
-      return r.isEmpty ? 'resolved' : 'resolved · resolution: $r';
-    case 'closed':
-      return extraStr.isEmpty ? 'closed' : 'closed ($extraStr)';
-    case 'activated':
-      return 'activated';
-    case 'edited':
-      return 'edited';
-    case 'confirmed':
-    case 'bugconfirmed':
-      return 'confirmed the bug';
-    case 'commented':
-      return 'commented';
-    default:
-      return a.isEmpty ? 'updated' : a;
-  }
-}
-
-/// Splits a ZenTao action comment into its attached-file names and the residual
-/// note. Reopen/resolve comments often lead with `Added Files <name>\r\n<html>`;
-/// we lift the file names onto the activity row as chips and strip that line
-/// from the note so it isn't repeated as prose.
-({List<String> files, String note}) zentaoActionAttachments(String comment) {
-  final trimmed = comment.trimLeft();
-  final match = _addedFiles.firstMatch(trimmed);
-  if (match == null) return (files: const [], note: stripHtml(comment));
-  final names = match
-      .group(1)!
-      .split(',')
-      .map((s) => s.trim())
-      .where((s) => s.isNotEmpty)
-      .toList();
-  final rest = trimmed.substring(match.end);
-  return (files: names, note: stripHtml(rest));
 }
 
 /// `assignedTo` is an account object (REST v1) or a bare string (legacy).
@@ -348,40 +295,38 @@ TicketProviderEntity _zentaoBugEntity(
 /// the payload's absolute `url`; falls back to the classic
 /// `{base}/file-download-{id}.{ext}` when it's missing. `webPath` becomes the
 /// attachment's stream URL.
-List<TicketAttachment> zentaoAttachments(ZenTaoEntity e, String baseUrl) {
-  final base = baseUrl.endsWith('/')
-      ? baseUrl.substring(0, baseUrl.length - 1)
-      : baseUrl;
-  final out = <TicketAttachment>[];
-  for (final f in e.files) {
-    final id = f.id?.toString() ?? '';
-    if (id.isEmpty) continue;
-    final ext = _text(f.extension)?.toLowerCase();
-    final title =
+List<TicketAttachment> zentaoAttachments(ZenTaoEntity e, String baseUrl) => [
+  for (final f in e.files) ?zentaoAttachment(f, baseUrl),
+];
+
+/// [baseUrl] without a trailing slash.
+String zentaoWebRoot(String baseUrl) =>
+    baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+
+/// One ZenTao file as a [TicketAttachment]; null without an id.
+TicketAttachment? zentaoAttachment(ZenTaoFile f, String baseUrl) {
+  final base = zentaoWebRoot(baseUrl);
+  final id = f.id?.toString() ?? '';
+  if (id.isEmpty) return null;
+  final ext = _text(f.extension)?.toLowerCase();
+  final webPath = _text(f.webPath);
+  return TicketAttachment(
+    id: id,
+    title:
         _text(f.title) ??
         _text(f.name) ??
-        (ext == null ? 'file-$id' : 'file-$id.$ext');
-    final url =
-        _text(f.url) ?? '$base/file-download-$id${ext == null ? '' : '.$ext'}';
-    final webPath = _text(f.webPath);
-    out.add(
-      TicketAttachment(
-        id: id,
-        title: title,
-        url: url,
-        extension: ext,
-        size: f.size,
-        addedBy: _text(f.addedBy),
-        addedDate: parseZenTaoDate(f.addedDate),
-        // Apache serves it with byte ranges; `file-download` streams the whole
-        // file through PHP, so a player could only start once it all arrived.
-        streamUrl: webPath == null
-            ? null
-            : Uri.parse(base).resolve(webPath).toString(),
-      ),
-    );
-  }
-  return out;
+        (ext == null ? 'file-$id' : 'file-$id.$ext'),
+    url: _text(f.url) ?? '$base/file-download-$id${ext == null ? '' : '.$ext'}',
+    extension: ext,
+    size: f.size,
+    addedBy: _text(f.addedBy),
+    addedDate: parseZenTaoDate(f.addedDate),
+    // Apache serves it with byte ranges; `file-download` streams the whole
+    // file through PHP, so a player could only start once it all arrived.
+    streamUrl: webPath == null
+        ? null
+        : Uri.parse(base).resolve(webPath).toString(),
+  );
 }
 
 /// A task's execution id: given bare, or as `{id, name}` by some endpoints.

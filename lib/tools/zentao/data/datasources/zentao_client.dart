@@ -466,12 +466,12 @@ class ZenTaoClient {
   }
 
   /// A classic `{path}.json` page's payload (a map or a list), for what
-  /// REST v1 lacks — e.g. a document's history.
-  Future<Object?> getClassicJson(String path) async {
+  /// REST v1 lacks — e.g. a document's history; [q] adds GET parameters.
+  Future<Object?> getClassicJson(String path, [Map<String, String>? q]) async {
     final token = await _ensureToken();
     final res = await _dio.get<dynamic>(
       '$baseUrl/$path.json',
-      queryParameters: {'zentaosid': token},
+      queryParameters: {...?q, 'zentaosid': token},
     );
     return _classicPayload(res.data);
   }
@@ -521,6 +521,26 @@ class ZenTaoClient {
     return data is Map
         ? ZenTaoEntity.fromJson(Map<String, dynamic>.from(data))
         : const ZenTaoEntity();
+  }
+
+  /// Deletes entity [id] of REST collection [type] (`bugs`, `tasks`) via
+  /// `DELETE /{type}/{id}`. ZenTao only soft-deletes it (its `deleted` flag),
+  /// so an admin can still restore it from the recycle bin.
+  Future<void> deleteEntity(String type, String id) async {
+    final res = await _dio.delete<dynamic>('$_v1/$type/$id');
+    final code = res.statusCode ?? 0;
+    // A refusal can still come back 200 with an `error` field.
+    final data = res.data;
+    final refused =
+        (data is Map && data.containsKey('error')) ||
+        (data is String && data.contains('"error"'));
+    if (code >= 400 || refused) {
+      throw DioException.badResponse(
+        statusCode: code,
+        requestOptions: res.requestOptions,
+        response: res,
+      );
+    }
   }
 
   /// The ids of the products execution [executionId] is linked to
@@ -639,6 +659,9 @@ class ZenTaoClient {
             : Headers.formUrlEncodedContentType,
         listFormat: ListFormat.multi,
         headers: _classicHeaders(token),
+        // A write keeps going server-side after we stop waiting (uploads, CC
+        // mail sent before ZenTao answers), so give up later than a read.
+        receiveTimeout: const Duration(seconds: 120),
       ),
     );
   }

@@ -85,7 +85,7 @@ class ReplyThreadPanel extends ConsumerWidget {
               // Message text selectable as in the chat (see
               // `MessageSelectionScope`); a right-click opens its menu.
               child: SelectionArea(
-                contextMenuBuilder: null,
+                contextMenuBuilder: noMessageSelectionMenu,
                 child: CustomScrollView(
                   slivers: [
                     MessageSelectionScope(

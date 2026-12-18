@@ -9,6 +9,9 @@ import '../entities/zentao_doc_lib.dart';
 import '../entities/zentao_doc_pins.dart';
 import '../entities/zentao_doc_summary.dart';
 
+/// A cached document and the name of its library.
+typedef ZenTaoCachedDoc = ({ZenTaoDocSummary doc, String? libName});
+
 /// ZenTao documents, read-only. The `watch*` streams read the local cache
 /// (the source of truth); the `refresh*` calls fetch from the server and
 /// write the cache, which the streams then emit.
@@ -16,6 +19,11 @@ abstract class ZenTaoDocRepository {
   Stream<List<ZenTaoDocLib>> watchLibs(String accountId);
   Stream<List<ZenTaoDocSummary>> watchDocs(String accountId, String libId);
   Stream<ZenTaoDoc?> watchDoc(String accountId, String docId);
+
+  /// Every document of [accountId]'s libraries that have been listed once
+  /// (the cache keeps each library's list), with its library's name when
+  /// known, for a search across them.
+  Future<Result<List<ZenTaoCachedDoc>>> cachedDocs(String accountId);
 
   Future<Result<void>> refreshLibs(Account account);
   Future<Result<void>> refreshDocs(Account account, String libId);

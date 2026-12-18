@@ -13,13 +13,15 @@ import '../../../../core/widgets/hover_surface.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
+import '../providers/chat_shared_attachments_providers.dart';
 import 'chat_cover_decode.dart';
 import 'chat_media_viewer_bar.dart';
 import 'chat_shared_files.dart';
 
-/// The chat's photos and videos, oldest first (as in the chat).
+/// The chat's photos and videos (no stickers), oldest first (as in the chat).
 List<MessageContent> chatMediaOf(WidgetRef ref, ChatThreadKey thread) {
-  final all = ref.watch(chatAttachmentsProvider(thread)).value ?? const [];
+  final all =
+      ref.watch(chatSharedAttachmentsProvider(thread)).value ?? const [];
   return [for (final m in splitChatAttachments(all).media.reversed) m.content];
 }
 
@@ -116,7 +118,7 @@ class _ChatMediaStripState extends ConsumerState<ChatMediaStrip> {
     final height = size + s.md * 2;
     // Room kept while the list loads (a new viewer reads it again), so the
     // media above does not shift when the strip appears.
-    final attachments = ref.watch(chatAttachmentsProvider(widget.thread));
+    final attachments = ref.watch(chatSharedAttachmentsProvider(widget.thread));
     if (!attachments.hasValue) {
       // A failed list has nothing to browse: drop the strip rather than
       // keep its room empty for good.

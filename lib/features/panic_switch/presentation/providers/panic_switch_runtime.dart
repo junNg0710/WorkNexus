@@ -124,7 +124,7 @@ final panicSwitchRuntimeProvider = Provider<PanicSwitchRuntime>(
 
 /// How the floating button should be on screen, or null to take it down: it
 /// is wanted, with a chat to send to (the team's group or the demo chat), for
-/// a user of the ZenTao the feature is offered for.
+/// a member of the team's group on the ZenTao the feature is offered for.
 final panicOverlayLookProvider = Provider<PanicButtonLook?>((ref) {
   if (ref.watch(panicSwitchAccountProvider) == null) return null;
   final config = ref.watch(panicSwitchConfigProvider).asData?.value;

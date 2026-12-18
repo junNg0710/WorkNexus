@@ -6,6 +6,7 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/contrast.dart';
+import '../../../../core/util/image_decode_size.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../domain/entities/link_preview.dart';
 import '../providers/chat_providers.dart';
@@ -67,6 +68,9 @@ class LinkPreviewCard extends ConsumerWidget {
                 child: CachedNetworkImage(
                   imageUrl: image,
                   fit: BoxFit.cover,
+                  // A page's share image is often 1200 px wide; this tile
+                  // is a small square.
+                  memCacheWidth: coverDecodeWidth(context, _kCardHeight),
                   errorWidget: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
