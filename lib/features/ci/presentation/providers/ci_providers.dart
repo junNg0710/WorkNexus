@@ -62,16 +62,18 @@ final ciServerControllerProvider = NotifierProvider<CiServerController, void>(
 );
 
 /// The job a link points to, for as long as a card shows it: the copy kept
-/// on this computer at once, then the server's. Read from the server when
-/// first shown if none is kept or it was still going, then every
-/// [_every] while it waits or runs (longer after a failed read), and never
-/// once it is gone from the screen.
+/// on this computer at once, then the server's. Read from the server each
+/// time a card comes into view (not again within [_every] of the last read,
+/// or [_settled] once the job is over, so scrolling back and forth costs
+/// nothing), then every [_every] while it waits or runs (longer after a
+/// failed read), and never once it is gone from the screen.
 class CiJobPreviewNotifier extends Notifier<CiJobPreview> {
   CiJobPreviewNotifier(this.url);
 
   final String url;
 
   static const _every = Duration(seconds: 15);
+  static const _settled = Duration(minutes: 1);
   static const _longest = Duration(minutes: 2);
 
   Timer? _timer;
@@ -105,9 +107,15 @@ class CiJobPreviewNotifier extends Notifier<CiJobPreview> {
       stored = true;
       state = (known: true, job: job);
     });
-    Future<void> read() async {
+    // [over]: the job is finished. A finished job can still change (run
+    // again, its build uploaded late), just not often.
+    Future<void> read({required bool over}) async {
       _timer?.cancel();
-      final result = await jobs.refresh(server, id, fresh: _every);
+      final result = await jobs.refresh(
+        server,
+        id,
+        fresh: over ? _settled : _every,
+      );
       if (!ref.mounted) return;
       if (result.isOk) {
         _wait = _every;
@@ -119,11 +127,11 @@ class CiJobPreviewNotifier extends Notifier<CiJobPreview> {
         if (!stored && state.job == null) state = (known: false, job: null);
       }
       if (state.job?.state.active ?? !result.isOk) {
-        _timer = Timer(_wait, read);
+        _timer = Timer(_wait, () => read(over: false));
       }
     }
 
-    if (kept == null || kept.state.active) unawaited(read());
+    unawaited(read(over: !(kept?.state.active ?? true)));
     return (known: true, job: kept);
   }
 }

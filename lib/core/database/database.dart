@@ -1023,16 +1023,16 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
-  /// Versions 50–54 were used on parallel branches too, so a DB can report a
-  /// later version while missing the mini-app tables or columns (e.g. a v54
-  /// DB with no `mini_app_permissions`). Checked rather than trusting the
-  /// version.
   /// Guarded: the installed app shares this database and may run an older
   /// schema in between, which leaves the table but steps the version back.
   Future<void> _ensureCiJobTable(Migrator m) async {
     if (!await _hasTable('cached_ci_jobs')) await m.createTable(cachedCiJobs);
   }
 
+  /// Versions 50–54 were used on parallel branches too, so a DB can report a
+  /// later version while missing the mini-app tables or columns (e.g. a v54
+  /// DB with no `mini_app_permissions`). Checked rather than trusting the
+  /// version.
   Future<void> _ensureMiniAppTables(Migrator m) async {
     if (!await _hasTable('mini_apps')) {
       await m.createTable(miniApps);
