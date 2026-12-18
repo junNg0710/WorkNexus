@@ -71,6 +71,11 @@ class SettingsNavPane extends ConsumerWidget {
                     l.miniAppSettingsTitle,
                     LucideIcons.appWindow300,
                   ),
+                  (
+                    SettingsSection.ci,
+                    l.ciSettingsTitle,
+                    LucideIcons.package300,
+                  ),
                   // Only for members of the team's group on the ZenTao the
                   // feature is offered for.
                   if (panicSwitch)

@@ -1,3 +1,4 @@
+import '../../../../core/domain/value_objects/ci_job_link.dart';
 import '../../../../core/domain/value_objects/linked_item_kind.dart';
 import '../entities/chat_message.dart';
 import '../value_objects/message_content.dart';
@@ -7,11 +8,16 @@ import 'identify_linked_ticket.dart';
 import 'parse_merge_request_link.dart';
 
 /// The web addresses a message carries: those that name a ticket (a ZenTao
-/// bug, task or story, a merge request, an issue) and the other pages.
-typedef MessageLinks = ({List<String> tickets, List<String> pages});
+/// bug, task or story, a merge request, an issue), CI [jobs], and the other
+/// pages.
+typedef MessageLinks = ({
+  List<String> tickets,
+  List<String> jobs,
+  List<String> pages,
+});
 
-/// Splits a message's links into tickets, shown as live cards, and ordinary
-/// web pages, which get a preview.
+/// Splits a message's links into tickets and CI jobs, shown as live cards,
+/// and ordinary web pages, which get a preview.
 class ListMessageLinks {
   const ListMessageLinks();
 
@@ -22,10 +28,22 @@ class ListMessageLinks {
       LinkContent(:final url) => [url],
       _ => const <String>[],
     };
-    if (urls.isEmpty) return (tickets: const [], pages: const []);
+    if (urls.isEmpty) {
+      return (tickets: const [], jobs: const [], pages: const []);
+    }
+    // One card for a job however it is linked (its log, its artifacts).
+    final seen = <String>{};
     return (
       tickets: urls.where(isTicketLink).toList(),
-      pages: urls.where((u) => !isTicketLink(u)).toList(),
+      jobs: [
+        for (final url in urls)
+          if (parseCiJobLink(url) case final job?
+              when !isTicketLink(url) && seen.add('${job.host}/${job.id}'))
+            url,
+      ],
+      pages: urls
+          .where((u) => !isTicketLink(u) && parseCiJobLink(u) == null)
+          .toList(),
     );
   }
 

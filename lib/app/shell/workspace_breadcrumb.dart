@@ -80,6 +80,7 @@ class _WorkspaceBreadcrumbState extends ConsumerState<WorkspaceBreadcrumb> {
               SettingsSection.general => l.settingsGeneral,
               SettingsSection.translation => l.translationSection,
               SettingsSection.miniApps => l.miniAppSettingsTitle,
+              SettingsSection.ci => l.ciSettingsTitle,
               SettingsSection.panicSwitch => l.panicSwitchTitle,
               SettingsSection.integrations => l.integrations,
             },

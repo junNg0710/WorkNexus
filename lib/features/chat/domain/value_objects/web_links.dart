@@ -12,7 +12,8 @@ final _url = RegExp(kWebLinkPattern);
 
 /// Every web address in [text], in order, without repeats: one written twice
 /// (as plain text and as a Markdown link, say) is one address, also when only
-/// a trailing slash or a `#fragment` tells the two apart.
+/// a trailing slash or an `#anchor` tells the two apart; a web app's route
+/// after `#/` is a page of its own.
 List<String> chatUrls(String text) {
   final seen = <String>{};
   return [
@@ -27,8 +28,10 @@ String _sameAddress(String url) {
   final path = uri.path.endsWith('/') && uri.path.length > 1
       ? uri.path.substring(0, uri.path.length - 1)
       : uri.path;
+  // A web app's own page (`#/jobs/42`) is another page; an anchor is not.
+  final route = uri.fragment.startsWith('/') ? '#${uri.fragment}' : '';
   return '${uri.scheme}://${uri.authority.toLowerCase()}$path'
-      '${uri.hasQuery ? '?${uri.query}' : ''}';
+      '${uri.hasQuery ? '?${uri.query}' : ''}$route';
 }
 
 /// What YouTube calls itself.

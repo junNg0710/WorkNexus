@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
+import '../../../../core/domain/value_objects/ci_job_link.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/navigation/open_zentao_ticket.dart';
@@ -22,6 +23,12 @@ Future<void> openChatLink(WidgetRef ref, String url) async {
       .linkedTicket(url, ref.read(ticketsProvider).value ?? const []);
   if (ticket != null) {
     nav.openTicket(ticket.id);
+    return;
+  }
+  // A build opens where its card does: in the CI/CD mini app when one is
+  // set up for its site.
+  if (parseCiJobLink(url) != null) {
+    await openLinkExternally(url);
     return;
   }
   final link = FindLinkedTicket.parse(url);

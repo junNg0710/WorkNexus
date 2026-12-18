@@ -177,6 +177,7 @@ class _ViewportState extends ConsumerState<Viewport> {
       SettingsSection.general => const WorkspaceSettingsPage(),
       SettingsSection.translation => SettingsCardPage.translation(context),
       SettingsSection.miniApps => SettingsCardPage.miniApps(context),
+      SettingsSection.ci => SettingsCardPage.ci(context),
       SettingsSection.panicSwitch => SettingsCardPage.panicSwitch(context),
       SettingsSection.integrations => IntegrationsPage(
         accounts: const ActiveWorkspaceAccounts(),

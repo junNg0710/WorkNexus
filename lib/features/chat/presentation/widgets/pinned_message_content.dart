@@ -20,6 +20,7 @@ import '../providers/chat_work_providers.dart';
 import 'chat_labels.dart';
 import 'chat_link_thumb.dart';
 import 'chat_privacy_mask.dart';
+import 'ci_job_labels.dart';
 import 'reply_media_thumb.dart';
 import 'ticket_flow_labels.dart';
 
@@ -42,11 +43,18 @@ class PinnedMessageContent extends ConsumerWidget {
     final content = message.content;
     final media = !message.deleted && ReplyMediaThumb.shows(content);
     final links = const ListMessageLinks()(message);
-    final url = links.tickets.firstOrNull ?? links.pages.firstOrNull;
+    final url =
+        links.tickets.firstOrNull ??
+        links.jobs.firstOrNull ??
+        links.pages.firstOrNull;
+    final job = links.tickets.isNotEmpty || links.jobs.isEmpty
+        ? null
+        : watchCiJob(ref, links.jobs.first);
     final ticket = links.tickets.isEmpty
         ? null
         : ref.watch(chatLinkedTicketProvider(links.tickets.first)).ticket;
-    final page = links.tickets.isNotEmpty || links.pages.isEmpty
+    final page =
+        links.tickets.isNotEmpty || links.jobs.isNotEmpty || links.pages.isEmpty
         ? null
         : ref.watch(chatLinkPreviewProvider(links.pages.first)).value;
     final pageTitle = page?.title;
@@ -57,7 +65,7 @@ class PinnedMessageContent extends ConsumerWidget {
     // out as well.
     final text =
         url != null &&
-            (ticket != null || pageTitle != null) &&
+            (ticket != null || job != null || pageTitle != null) &&
             preview.endsWith(url)
         ? preview.substring(0, preview.length - url.length).trim()
         : preview;
@@ -95,6 +103,12 @@ class PinnedMessageContent extends ConsumerWidget {
             ),
           if (url != null && ticket != null)
             _Ticket(url: url, ticket: ticket)
+          else if (job != null)
+            _Attached(
+              leading: Icon(LucideIcons.package300, color: context.colors.ci),
+              title: ciJobTitle(AppL10n.of(context), job),
+              detail: job.action,
+            )
           else if (url != null && pageTitle != null)
             _Attached(
               leading: page?.imageUrl == null

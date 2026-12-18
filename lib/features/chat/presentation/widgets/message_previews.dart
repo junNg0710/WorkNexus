@@ -10,6 +10,7 @@ import '../../domain/entities/chat_message.dart';
 import '../../domain/usecases/list_previewed_links.dart';
 import '../providers/chat_providers.dart';
 import 'chat_style.dart';
+import 'ci_job_card.dart';
 import 'item_preview_card.dart';
 import 'link_preview_card.dart';
 import 'preview_frame.dart';
@@ -51,7 +52,7 @@ class MessagePreviews extends StatelessWidget {
   Widget build(BuildContext context) {
     final sizes = context.sizes;
     final c = context.colors;
-    final (:flows, :items, :page) = links;
+    final (:flows, :items, :jobs, :page) = links;
     final cards = [
       if (flows.length == 1)
         TicketPreviewCard(url: flows.single, thread: thread)
@@ -63,6 +64,7 @@ class MessagePreviews extends StatelessWidget {
           url: url,
           accountId: thread.accountId,
         ),
+      for (final url in jobs) CiJobCard(key: ValueKey(url), url: url),
       if (page != null) LinkPreviewCard(url: page),
     ];
     final quiet = onWallpaper

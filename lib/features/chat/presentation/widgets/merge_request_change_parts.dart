@@ -4,8 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/usecases/describe_merge_request_change.dart';
+import 'preview_ink.dart';
 
 /// Lines added against lines removed, in [DescribeMergeRequestChange.cells]
 /// squares as GitLab and GitHub draw them.
@@ -81,6 +83,40 @@ class MergeRequestApprovalsLabel extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A branch's name in a quiet chip, in the code font; the whole name in a
+/// tooltip when it is cut short.
+class BranchChip extends StatelessWidget {
+  const BranchChip(this.name, {super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = PreviewInk.of(context);
+    final t = context.typography;
+    return Tooltip(
+      message: name,
+      waitDuration: const Duration(milliseconds: 500),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: context.spacing.sm,
+          vertical: context.spacing.xxs,
+        ),
+        decoration: BoxDecoration(
+          color: ink.meta.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(context.radii.xs),
+        ),
+        child: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: t.mono.copyWith(fontSize: t.meta.fontSize, color: ink.text),
+        ),
+      ),
     );
   }
 }

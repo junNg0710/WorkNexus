@@ -3816,5 +3816,161 @@
   "chatReplyInChat": "Reply in chat",
   "chatThreadNoReplies": "No replies yet",
   "chatThreadNoRepliesHint": "Replies to this message are gathered here.",
-  "chatSeeAll": "See all"
+  "chatSeeAll": "See all",
+  "ciSettingsTitle": "CI/CD",
+  "ciSettingsNone": "No server set up",
+  "ciServerSection": "CI server",
+  "ciServerHint": "Links to its builds get a card in chat. Reading a build needs no key; starting, cancelling or retrying one needs its API key.",
+  "ciServerUrl": "Address",
+  "ciServerUrlHint": "https://ci.example.com",
+  "ciServerKey": "API key",
+  "ciServerKeyHint": "Optional",
+  "ciServerSave": "Save",
+  "ciServerRemove": "Remove",
+  "ciServerInvalid": "That is not a web address.",
+  "ciServerUnreachable": "The server did not answer: {reason}",
+  "@ciServerUnreachable": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "ciServerSaved": "CI server saved",
+  "ciServerSaveFailed": "Could not save the CI server.",
+  "ciBuild": "Build #{number}",
+  "@ciBuild": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ciBuildUnnumbered": "Build",
+  "ciKind": "CI",
+  "ciBuildTitle": "{build}, {state}",
+  "@ciBuildTitle": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "ciStateQueued": "Queued",
+  "ciStateRunning": "Running",
+  "ciStateSucceeded": "Succeeded",
+  "ciStateFailed": "Failed",
+  "ciStateCancelled": "Cancelled",
+  "ciOn": "on",
+  "ciStartedBy": "Started by {name}, {when}",
+  "@ciStartedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "ciStartedWhen": "Started {when}",
+  "@ciStartedWhen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "ciMinutes": "{count} min",
+  "@ciMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ciHoursMinutes": "{hours} h {minutes} min",
+  "@ciHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ciOnFirebase": "on Firebase",
+  "ciPlatformAndroid": "Android",
+  "ciPlatformIos": "iOS",
+  "ciInstall": "Install",
+  "ciViewLog": "View log",
+  "ciRunNow": "Run now",
+  "ciDownload": "Download {file}",
+  "@ciDownload": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "ciCopyInstallLink": "Copy install link",
+  "ciOpenInCi": "Open in CI",
+  "ciRunAgain": "Run again",
+  "ciRetry": "Retry",
+  "ciCopyLink": "Copy link",
+  "ciCancelBuild": "Cancel build",
+  "ciMore": "More for {build}",
+  "@ciMore": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "ciConfirmRetryTitle": "Run {build} again?",
+  "@ciConfirmRetryTitle": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "ciConfirmRetryBody": "The CI server starts the same build again, with the same settings.",
+  "ciConfirmCancelTitle": "Cancel {build}?",
+  "@ciConfirmCancelTitle": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "ciConfirmCancelBody": "It stops on every machine building it. This cannot be undone.",
+  "ciConfirmPromoteTitle": "Run {build} now?",
+  "@ciConfirmPromoteTitle": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "ciConfirmPromoteBody": "It goes ahead of the other builds waiting.",
+  "ciRetried": "Started again",
+  "ciCancelled": "Build cancelled",
+  "ciPromoted": "Moved to the front of the queue",
+  "ciFromFirebase": "From Firebase App Distribution",
+  "ciScanAndroid": "Scan with an Android phone to install from Firebase. It works on any network, for testers signed in to Firebase.",
+  "ciScanIos": "Scan with an iPhone to install from Firebase. It works on any network, for testers signed in to Firebase.",
+  "ciDownloadHere": "Download to this computer",
+  "ciInstallQr": "QR code to install on {platform}",
+  "@ciInstallQr": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  }
 }

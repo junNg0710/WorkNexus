@@ -16,3 +16,8 @@ abstract final class ChatPreviewColors {
 /// YouTube's red, on the tile before a linked video's site: its brand colour
 /// in every theme.
 const kYouTubeRed = Color(0xFFE62117);
+
+/// A QR code's squares and the white tile under them: dark on light in
+/// every theme, as a phone's camera reads it best.
+const kQrInk = Color(0xFF111111);
+const kQrPaper = Color(0xFFFFFFFF);

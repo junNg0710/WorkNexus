@@ -22,6 +22,7 @@ import 'chat_links.dart';
 import 'chat_sent_line.dart';
 import 'chat_snack.dart';
 import 'chat_view_in_chat_button.dart';
+import 'ci_job_labels.dart';
 import 'ticket_flow_labels.dart';
 
 /// One link sent in a chat: what its page shows and is called (its address
@@ -49,7 +50,10 @@ class ChatLinkRow extends ConsumerWidget {
     final ticket = link.isTicket
         ? ref.watch(chatLinkedTicketProvider(url)).ticket
         : null;
-    final preview = link.isTicket
+    // A build's page says nothing of the build: its card's data does.
+    final ciJob = !link.isTicket && isCiJobLink(url);
+    final job = ciJob ? watchCiJob(ref, url) : null;
+    final preview = link.isTicket || ciJob
         ? null
         : ref.watch(chatLinkPreviewProvider(url)).value;
     return Row(
@@ -73,6 +77,8 @@ class ChatLinkRow extends ConsumerWidget {
                       imageUrl: preview?.imageUrl,
                       icon: link.isTicket
                           ? ticketKindGlyph(ticketKind(url))
+                          : ciJob
+                          ? LucideIcons.package300
                           : null,
                     ),
                     Expanded(
@@ -80,7 +86,10 @@ class ChatLinkRow extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            ticket?.title ?? preview?.title ?? _bare(url),
+                            ticket?.title ??
+                                (job == null ? null : ciJobTitle(l, job)) ??
+                                preview?.title ??
+                                _bare(url),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: context.typography.bodyStrong.copyWith(
@@ -94,6 +103,8 @@ class ChatLinkRow extends ConsumerWidget {
                                     if (ticket != null)
                                       statusLabel(l, ticket.status),
                                   ].join(', ')
+                                : job != null && job.action.isNotEmpty
+                                ? job.action
                                 : chatLinkSite(url),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

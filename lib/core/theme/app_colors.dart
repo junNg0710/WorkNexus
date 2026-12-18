@@ -31,6 +31,9 @@ const (Color, Color, Color) kChartDark = (
 const Color kTaskLight = Color(0xFF0F6CBD);
 const Color kTaskDark = Color(0xFF5BB0F5);
 
+/// A CI build's colour, the same in every theme.
+const Color kCi = Color(0xFF2F9FB3);
+
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -64,6 +67,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onColorInk,
     required this.workspaceFallback,
     required this.task,
+    required this.ci,
     required this.chart1,
     required this.chart2,
     required this.chart3,
@@ -108,6 +112,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onColorInk: p.onColorInk,
     workspaceFallback: p.workspaceFallback,
     task: p.brightness == Brightness.dark ? kTaskDark : kTaskLight,
+    ci: kCi,
     chart1: (p.brightness == Brightness.dark ? kChartDark : kChartLight).$1,
     chart2: (p.brightness == Brightness.dark ? kChartDark : kChartLight).$2,
     chart3: (p.brightness == Brightness.dark ? kChartDark : kChartLight).$3,
@@ -165,6 +170,9 @@ class AppColors extends ThemeExtension<AppColors> {
   // ---- Ticket kinds ----
   /// A task, beside a bug ([error]) and a merge request ([info]).
   final Color task;
+
+  /// A CI build.
+  final Color ci;
 
   // ---- Charts ----
   /// Categorical series, in this fixed order (never cycled): a fourth kind
@@ -234,6 +242,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? onColorInk,
     Color? workspaceFallback,
     Color? task,
+    Color? ci,
     Color? chart1,
     Color? chart2,
     Color? chart3,
@@ -272,6 +281,7 @@ class AppColors extends ThemeExtension<AppColors> {
       onColorInk: onColorInk ?? this.onColorInk,
       workspaceFallback: workspaceFallback ?? this.workspaceFallback,
       task: task ?? this.task,
+      ci: ci ?? this.ci,
       chart1: chart1 ?? this.chart1,
       chart2: chart2 ?? this.chart2,
       chart3: chart3 ?? this.chart3,
@@ -316,6 +326,7 @@ class AppColors extends ThemeExtension<AppColors> {
       onColorInk: c(onColorInk, other.onColorInk),
       workspaceFallback: c(workspaceFallback, other.workspaceFallback),
       task: c(task, other.task),
+      ci: c(ci, other.ci),
       chart1: c(chart1, other.chart1),
       chart2: c(chart2, other.chart2),
       chart3: c(chart3, other.chart3),

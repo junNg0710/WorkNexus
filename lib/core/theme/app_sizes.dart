@@ -96,6 +96,9 @@ class AppSizes extends ThemeExtension<AppSizes> {
   double get mrChangeCell => 7; // a cell of a merge request's change bar
   double get taskHoursBar => 56; // a task's hours on its card, never wider
   double get taskHoursBarThick => 4; // and how thick that bar is
+  double get ciInstallPanel => 296; // a build's install codes
+  double get ciInstallQr => 180; // the code in it, quiet zone included
+  double get ciJobLoading => 220; // a build card's rows, while it is read
   double get ticketProgress => 220; // a row's steps, at most
   double get ticketProgressBar => 3; // and how thick they are
   double get ticketRowAction => 74; // a row's button, at least

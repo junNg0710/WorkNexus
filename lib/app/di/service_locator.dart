@@ -95,6 +95,12 @@ import '../../features/chat/domain/usecases/rewrite_chat_draft.dart';
 import '../../features/chat/domain/usecases/suggest_chat_replies.dart';
 import '../../features/chat/domain/usecases/summarize_chat.dart';
 import '../../features/chat/domain/usecases/translate_chat_message.dart';
+import '../../features/ci/data/datasources/ci_api_datasource.dart';
+import '../../features/ci/data/datasources/ci_job_local_datasource.dart';
+import '../../features/ci/data/repositories/cached_ci_job_repository.dart';
+import '../../features/ci/data/repositories/credential_ci_server_repository.dart';
+import '../../features/ci/domain/repositories/ci_job_repository.dart';
+import '../../features/ci/domain/repositories/ci_server_repository.dart';
 import '../../features/connections/data/local_connection_repository.dart';
 import '../../features/connections/data/repositories/drift_local_cache_repository.dart';
 import '../../features/connections/domain/repositories/connection_repository.dart';
@@ -388,6 +394,19 @@ abstract class ServiceModule {
         local: LinkPreviewLocalDatasource(db),
         http: LinkPreviewHttpDatasource(),
       );
+
+  @lazySingleton
+  CiApiDatasource get ciApiDatasource => CiApiDatasource();
+
+  @lazySingleton
+  CiServerRepository ciServerRepository(
+    CredentialStore credentials,
+    CiApiDatasource api,
+  ) => CredentialCiServerRepository(credentials, api);
+
+  @lazySingleton
+  CiJobRepository ciJobRepository(AppDatabase db, CiApiDatasource api) =>
+      CachedCiJobRepository(local: CiJobLocalDatasource(db), api: api);
 
   @lazySingleton
   TranslationApiConfigRepository translationApiConfigRepository(

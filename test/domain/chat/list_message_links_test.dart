@@ -84,4 +84,24 @@ void main() {
       '$_gitlab/merge_requests/2',
     ]);
   });
+
+  test('CI jobs apart from pages, one card for each job', () {
+    final found = links(
+      _message(
+        'm',
+        const MessageContent.text(
+          'https://ci.example.com/#/jobs/j-1 '
+          'https://ci.example.com/#/jobs/j-1/artifacts '
+          'https://ci.example.com/#/jobs/j-2 '
+          'https://ci.example.com/#/builds/actions',
+        ),
+      ),
+    );
+    expect(found.jobs, [
+      'https://ci.example.com/#/jobs/j-1',
+      'https://ci.example.com/#/jobs/j-2',
+    ]);
+    expect(found.pages, ['https://ci.example.com/#/builds/actions']);
+    expect(found.tickets, isEmpty);
+  });
 }

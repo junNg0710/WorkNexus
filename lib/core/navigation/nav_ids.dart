@@ -12,6 +12,7 @@ enum SettingsSection {
   general,
   translation,
   miniApps,
+  ci,
   panicSwitch,
   integrations,
 }

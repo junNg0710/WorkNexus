@@ -3,16 +3,18 @@ import 'identify_linked_ticket.dart';
 import 'list_message_links.dart';
 
 /// What stands under a message for the links in it, top to bottom: the bugs,
-/// tasks and merge requests ([flows]), the stories and issues ([items]), then
-/// one web [page].
+/// tasks and merge requests ([flows]), the stories and issues ([items]), the
+/// CI [jobs], then one web [page].
 typedef PreviewedLinks = ({
   List<String> flows,
   List<String> items,
+  List<String> jobs,
   String? page,
 });
 
 extension PreviewedLinksCount on PreviewedLinks {
-  bool get isEmpty => flows.isEmpty && items.isEmpty && page == null;
+  bool get isEmpty =>
+      flows.isEmpty && items.isEmpty && jobs.isEmpty && page == null;
   bool get isNotEmpty => !isEmpty;
 }
 
@@ -25,6 +27,9 @@ class ListPreviewedLinks {
   /// Each of them is a card of its own, so a long list of links does not fill
   /// the chat with them.
   static const int maxItems = 4;
+
+  /// Builds are big cards: the first few of those linked.
+  static const int maxJobs = 2;
 
   PreviewedLinks call(ChatMessage message) {
     final links = const ListMessageLinks()(message);
@@ -39,6 +44,7 @@ class ListPreviewedLinks {
               seen.add(const IdentifyLinkedTicket()(url) ?? url))
             url,
       ].take(maxItems).toList(),
+      jobs: links.jobs.take(maxJobs).toList(),
       page: links.pages.firstOrNull,
     );
   }

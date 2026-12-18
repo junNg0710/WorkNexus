@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -81,7 +80,7 @@ class _BranchRow extends StatelessWidget {
         spacing: s.sm,
         children: [
           Icon(LucideIcons.gitBranch300, size: icon, color: ink.meta),
-          if (source case final source?) Flexible(child: _BranchChip(source)),
+          if (source case final source?) Flexible(child: BranchChip(source)),
           if (source != null && target != null)
             Icon(
               LucideIcons.arrowRight300,
@@ -93,41 +92,9 @@ class _BranchRow extends StatelessWidget {
           if (target case final target?)
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
-              child: _BranchChip(target),
+              child: BranchChip(target),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _BranchChip extends StatelessWidget {
-  const _BranchChip(this.name);
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = PreviewInk.of(context);
-    final t = context.typography;
-    return Tooltip(
-      message: name,
-      waitDuration: const Duration(milliseconds: 500),
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: context.spacing.sm,
-          vertical: context.spacing.xxs,
-        ),
-        decoration: BoxDecoration(
-          color: ink.meta.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(context.radii.xs),
-        ),
-        child: Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: t.mono.copyWith(fontSize: t.meta.fontSize, color: ink.text),
-        ),
       ),
     );
   }

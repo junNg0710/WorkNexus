@@ -46,7 +46,8 @@ class PreviewFrame extends StatelessWidget {
 
 /// The strip over a preview that says what it is, which no message has: an
 /// [icon], its [name] and quiet facts ([meta]), in the colour of its kind
-/// ([tint]) or, for one without a colour of its own, grey.
+/// ([tint]) or, for one without a colour of its own, grey; [trailing] at its
+/// right end (where a build stands).
 class PreviewHeader extends StatelessWidget {
   const PreviewHeader({
     super.key,
@@ -54,12 +55,14 @@ class PreviewHeader extends StatelessWidget {
     this.meta = '',
     this.icon,
     this.tint,
+    this.trailing,
   });
 
   final String name;
   final String meta;
   final IconData? icon;
   final Color? tint;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +90,7 @@ class PreviewHeader extends StatelessWidget {
               if (icon case final icon?)
                 Icon(icon, size: context.sizes.iconSm, color: color),
               Flexible(
-                flex: meta.isEmpty ? 1 : 0,
+                flex: meta.isEmpty && trailing == null ? 1 : 0,
                 child: Text(
                   name,
                   maxLines: 1,
@@ -108,7 +111,10 @@ class PreviewHeader extends StatelessWidget {
                       color: readableOn(ink.meta, surface, towards: ink.text),
                     ),
                   ),
-                ),
+                )
+              else if (trailing != null)
+                const Spacer(),
+              ?trailing,
             ],
           ),
         ),

@@ -22,8 +22,9 @@ class ListChatLinks {
     const links = ListMessageLinks();
     final found = <String, ChatSharedLink>{};
     for (final message in messages.toList().reversed) {
-      final (:tickets, :pages) = links(message);
+      final (:tickets, :jobs, :pages) = links(message);
       for (final url in [
+        ...jobs,
         ...pages,
         ...tickets.where((u) => !ListMessageLinks.hasFlow(u)),
       ]) {
