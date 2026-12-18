@@ -50,15 +50,13 @@ String? ticketKind(String url) =>
         : null);
 
 /// The quiet line beside the reference: how bad a bug is, when a task is due,
-/// how urgent a story is, where an issue or a merge request is and how many
-/// files that one touches. Of one not loaded, only what its link says.
+/// how urgent a story is, where an issue or a merge request is. Of one not
+/// loaded, only what its link says.
 String ticketMeta(BuildContext context, Ticket? ticket, String url) {
   final l = AppL10n.of(context);
-  String changes(int? files) => [
-    ?const ParseMergeRequestLink()(url)?.project,
-    if (files != null) l.chatMrFiles(files),
-  ].join(', ');
-  if (ticket == null) return changes(null);
+  // How many files a merge request touches is said under its title.
+  final project = const ParseMergeRequestLink()(url)?.project ?? '';
+  if (ticket == null) return project;
   return switch (ticket.providerEntity) {
     ZenTaoBugEntity(:final severity) => switch (severity ?? ticket.severity) {
       final level? when level > 0 => l.chatTicketSeverity(level),
@@ -68,8 +66,7 @@ String ticketMeta(BuildContext context, Ticket? ticket, String url) {
         when isParent || subtasks.isNotEmpty =>
       l.chatTicketParent(subtasks.length),
     ZenTaoTaskEntity() => _due(context, ticket),
-    GitLabItemEntity(:final changedFiles) => changes(changedFiles),
-    GitHubItemEntity(:final changedFiles) => changes(changedFiles),
+    GitLabItemEntity() || GitHubItemEntity() => project,
     _ when ticketKind(url) == 'story' => l.chatTicketPriority(
       ticket.priority.level + 1,
     ),

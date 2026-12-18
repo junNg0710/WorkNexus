@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/domain/value_objects/linked_item_kind.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -8,8 +9,11 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../core/widgets/ticket_kind_icon.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../domain/usecases/describe_merge_request_change.dart';
+import '../../domain/usecases/parse_merge_request_link.dart';
 import '../providers/chat_providers.dart';
 import 'linked_ticket_view.dart';
+import 'merge_request_rows.dart';
 import 'preview_frame.dart';
 import 'preview_ink.dart';
 import 'ticket_card_footer.dart';
@@ -41,6 +45,11 @@ class TicketPreviewCard extends ConsumerWidget {
     final t = context.typography;
     final ink = PreviewInk.of(context);
     final kind = ticketKind(url);
+    final change = ticket == null
+        ? null
+        : const DescribeMergeRequestChange()(ticket);
+    final mergeRequest =
+        const ParseMergeRequestLink()(url)?.kind == LinkedItemKind.mergeRequest;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -82,6 +91,7 @@ class TicketPreviewCard extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: s.lg,
               children: [
+                if (change != null) MergeRequestRows(change: change),
                 if (flow != null && stage != null)
                   TicketStepBar(flow: flow, stage: stage),
                 TicketCardFooter(
@@ -93,8 +103,13 @@ class TicketPreviewCard extends ConsumerWidget {
             ),
           )
         else if (loading)
-          // The steps and the person are about to come.
-          SizedBox(height: context.sizes.ticketPreviewRest),
+          // The steps and the person are about to come, and a merge
+          // request's branch and change above them.
+          SizedBox(
+            height:
+                context.sizes.ticketPreviewRest +
+                (mergeRequest ? MergeRequestRows.heightOf(context) + s.lg : 0),
+          ),
       ],
     );
   }

@@ -12,3 +12,7 @@ abstract final class ChatPreviewColors {
   static double headerShare(Brightness b) => b == Brightness.dark ? 0.24 : 0.15;
   static double headerLineShare(Brightness b) => headerShare(b) + 0.14;
 }
+
+/// YouTube's red, on the tile before a linked video's site: its brand colour
+/// in every theme.
+const kYouTubeRed = Color(0xFFE62117);

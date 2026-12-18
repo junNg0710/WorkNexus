@@ -34,6 +34,9 @@ String _sameAddress(String url) {
 /// What YouTube calls itself.
 const kYouTubeName = 'YouTube';
 
+/// YouTube's address, as a card names the site.
+const kYouTubeHost = 'youtube.com';
+
 /// Whether [url] is on YouTube.
 bool isYouTubeLink(Uri url) {
   final host = url.host.toLowerCase();

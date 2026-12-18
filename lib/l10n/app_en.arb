@@ -1248,6 +1248,18 @@
       }
     }
   },
+  "chatMrLines": "{added} lines added, {removed} removed",
+  "@chatMrLines": {"placeholders": {"added": {"type": "int"}, "removed": {"type": "int"}}},
+  "chatMrConflicts": "Conflicts",
+  "chatMrDraft": "Draft",
+  "chatMrApprovalsOf": "{given} of {required} approvals",
+  "@chatMrApprovalsOf": {"placeholders": {"given": {"type": "int"}, "required": {"type": "int"}}},
+  "chatMrApproved": "Approved",
+  "chatMrApprovedOf": "{given} of {required} approved",
+  "@chatMrApprovedOf": {"placeholders": {"given": {"type": "int"}, "required": {"type": "int"}}},
+  "chatMrApprovals": "{count, plural, =1{1 approval} other{{count} approvals}}",
+  "@chatMrApprovals": {"placeholders": {"count": {"type": "int"}}},
+  "chatMrInto": "into",
   "chatMrUnavailable": "Status unavailable — tap to open",
   "chatMrNoAccount": "Connect an account for {host} to see its status",
   "@chatMrNoAccount": {

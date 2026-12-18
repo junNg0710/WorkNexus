@@ -349,8 +349,7 @@ void main() {
     );
     expect(await strip('Story #2', text: _link(2, 'story')), grey);
     expect(await strip('3 tickets', ids: [1, 2, 3]), grey);
-    expect(await strip('example.com', text: 'https://www.example.com/a'), grey);
-    expect(await strip('YouTube', text: 'https://youtu.be/abc'), grey);
+    // A web page is not a ticket: it has no strip (link_preview_card_test).
   });
 
   testWidgets('a click on the strip opens the ticket, as one on its title '
@@ -373,35 +372,6 @@ void main() {
     await pump(tester, [], text: _link(2, 'story'));
     expect(find.text('Todo, assigned to Lisa'), findsOneWidget);
     await disposeTree(tester);
-  });
-
-  testWidgets('a page or a video is as tall before its preview is there, and '
-      'when there is none, as with it', (tester) async {
-    for (final (url, title) in [
-      ('https://example.com/a', 'A page'),
-      ('https://youtu.be/abc', 'A video'),
-    ]) {
-      final heights = <double>{};
-      for (final page in <AsyncValue<LinkPreview?>>[
-        const AsyncLoading(),
-        const AsyncData(null),
-        AsyncData(LinkPreview(url: url, title: title)),
-        AsyncData(
-          LinkPreview(
-            url: url,
-            siteName: 'Site',
-            title: title * 30,
-            description: 'What it is about ' * 20,
-          ),
-        ),
-      ]) {
-        await pump(tester, [], text: url, page: page);
-        heights.add(tester.getSize(find.byType(PreviewFrame)).height);
-        expect(tester.takeException(), isNull);
-        await disposeTree(tester);
-      }
-      expect(heights, hasLength(1), reason: url);
-    }
   });
 
   testWidgets('a ticket takes its room while it loads', (tester) async {
@@ -429,18 +399,6 @@ void main() {
       expect(tester.takeException(), isNull);
       await disposeTree(tester);
     }
-  });
-
-  testWidgets('a page without a preview shows its address', (tester) async {
-    await pump(tester, [], text: 'https://example.com/a');
-    expect(
-      find.descendant(
-        of: find.byType(PreviewFrame),
-        matching: find.text('https://example.com/a'),
-      ),
-      findsOneWidget,
-    );
-    await disposeTree(tester);
   });
 
   testWidgets('different things a message links hang on one another, as wide '

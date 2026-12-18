@@ -1,63 +1,187 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/chat_preview_colors.dart';
+import '../../../../core/theme/contrast.dart';
+import 'chat_avatar.dart';
 import 'chat_style.dart';
 import 'preview_ink.dart';
 
-/// A page's title and, when it has one, its description: a line each.
-class LinkPreviewLines extends StatelessWidget {
-  const LinkPreviewLines({
+/// What sits before a page's address on its card.
+enum LinkPreviewMark {
+  /// Nothing: the globe tile beside the text says it is a page.
+  none,
+
+  /// The site's letter on a tile of its own colour.
+  letter,
+
+  /// YouTube's play mark on its red.
+  youtube,
+}
+
+/// A linked page's site, then its [title] (two lines at most) and what it
+/// says of itself ([description], likewise).
+class LinkPreviewText extends StatelessWidget {
+  const LinkPreviewText({
     super.key,
+    required this.host,
+    required this.site,
     required this.title,
-    required this.description,
+    this.description,
+    this.mark = LinkPreviewMark.none,
   });
 
+  /// The address without `www.`.
+  final String host;
+
+  /// The site's own name, whose first letter is on its tile.
+  final String site;
   final String title;
   final String? description;
+  final LinkPreviewMark mark;
 
-  /// How tall both lines are.
+  /// How tall one line of each is: the site's, the title's and the
+  /// description's.
   static double heightOf(BuildContext context) {
     final t = context.typography;
     final scale = MediaQuery.textScalerOf(context);
-    return [t.bodyStrong, t.secondary].fold(
-      0,
-      (sum, style) =>
-          sum + (scale.scale(style.fontSize!) * kChatLineHeight).ceil(),
-    );
+    return [t.bodySm, t.bodyStrong, t.secondary].fold(
+          0.0,
+          (sum, style) =>
+              sum + scale.scale(style.fontSize ?? 12) * kChatLineHeight,
+        ) +
+        2 * context.spacing.xxs;
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.typography;
     final ink = PreviewInk.of(context);
-    Text line(String text, TextStyle style) => Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: style.copyWith(height: kChatLineHeight),
-      // As tall whatever fonts the words need, and without any.
-      strutStyle: StrutStyle(
-        fontSize: style.fontSize,
-        height: kChatLineHeight,
-        forceStrutHeight: true,
-      ),
-    );
+    final description = this.description?.trim() ?? '';
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: context.spacing.xxs,
       children: [
-        line(
-          title,
-          t.bodyStrong.copyWith(color: ink.text, fontWeight: FontWeight.w600),
+        Row(
+          spacing: context.spacing.sm,
+          children: [
+            switch (mark) {
+              LinkPreviewMark.none => const SizedBox.shrink(),
+              LinkPreviewMark.letter => _SiteTile(site: site),
+              LinkPreviewMark.youtube => const _YouTubeTile(),
+            },
+            Flexible(
+              child: Text(
+                host,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.bodySm.copyWith(
+                  color: ink.meta,
+                  height: kChatLineHeight,
+                ),
+              ),
+            ),
+          ],
         ),
-        if (description case final description?)
-          line(description, t.secondary.copyWith(color: ink.meta)),
+        Text(
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: t.bodyStrong.copyWith(
+            color: ink.text,
+            fontWeight: FontWeight.w600,
+            height: kChatLineHeight,
+          ),
+        ),
+        if (description.isNotEmpty)
+          Text(
+            description,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: t.secondary.copyWith(
+              color: ink.meta,
+              height: kChatLineHeight,
+            ),
+          ),
       ],
     );
   }
 }
+
+/// The site's first letter on a small tile, its colour picked by the name so
+/// a site keeps it from card to card.
+class _SiteTile extends StatelessWidget {
+  const _SiteTile({required this.site});
+
+  final String site;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final fill = chatNameHue(c, site.toLowerCase());
+    final letter = site.trim().isEmpty
+        ? '?'
+        : String.fromCharCode(site.trim().runes.first).toUpperCase();
+    return _Tile(
+      fill: fill,
+      child: Text(
+        letter,
+        style: context.typography.caption.copyWith(
+          color: _inkOn(c, fill),
+          fontWeight: FontWeight.w700,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+class _YouTubeTile extends StatelessWidget {
+  const _YouTubeTile();
+
+  @override
+  Widget build(BuildContext context) => _Tile(
+    fill: kYouTubeRed,
+    child: Icon(
+      LucideIcons.play300,
+      size: context.sizes.iconXs,
+      color: _inkOn(context.colors, kYouTubeRed),
+    ),
+  );
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.fill, required this.child});
+
+  final Color fill;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: context.sizes.linkPreviewSite,
+      height: context.sizes.linkPreviewSite,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(context.radii.xs),
+      ),
+      child: child,
+    ),
+  );
+}
+
+/// White or near-black, whichever reads better on [fill].
+Color _inkOn(AppColors c, Color fill) =>
+    contrastRatio(c.onScrim, fill) >= contrastRatio(c.onColorInk, fill)
+    ? c.onScrim
+    : c.onColorInk;
 
 /// Where those lines will be while the page is read: a bar for each of
 /// [widths], a share of the room there is.

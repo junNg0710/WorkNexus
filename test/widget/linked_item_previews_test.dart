@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +22,7 @@ import 'package:work_nexus/features/chat/presentation/providers/chat_group_provi
 import 'package:work_nexus/features/chat/presentation/providers/chat_providers.dart';
 import 'package:work_nexus/features/chat/presentation/providers/merge_request_providers.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/item_preview_card.dart';
+import 'package:work_nexus/features/chat/presentation/widgets/merge_request_rows.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/ticket_preview_card.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 
@@ -68,6 +71,16 @@ const _issue = Ticket(
   url: _issueUrl,
   providerEntity: TicketProviderEntity.gitlabItem(author: 'kan'),
 );
+
+void _answerFetchFor(_MockService service) => when(
+  () => service.fetchMergeRequest(
+    provider: any(named: 'provider'),
+    kind: any(named: 'kind'),
+    host: any(named: 'host'),
+    project: any(named: 'project'),
+    number: any(named: 'number'),
+  ),
+).thenAnswer((_) async => const Ok('gl:mr:99'));
 
 void main() {
   late _MockService service;
@@ -146,7 +159,12 @@ void main() {
     ).called(1);
     expect(find.text('Fix login token refresh'), findsOneWidget);
     expect(find.text('MR !3458'), findsOneWidget);
-    expect(find.text('root/tbchat, 12 files'), findsOneWidget);
+    // The header names where it is; its size is said under the title.
+    expect(find.text('root/tbchat'), findsOneWidget);
+    expect(find.text('12 files'), findsOneWidget);
+    expect(find.text('fix/token'), findsOneWidget);
+    expect(find.text('+1867'), findsOneWidget);
+    expect(find.byType(MergeRequestRows), findsOneWidget);
     expect(find.text('Merged'), findsOneWidget);
     expect(find.text('Opened by kan'), findsOneWidget);
 
@@ -218,6 +236,54 @@ void main() {
     );
     expect(find.text('MR !3458'), findsOneWidget);
     expect(find.text('root/tbchat'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+  });
+
+  testWidgets('a merge request keeps the room of its branch and change '
+      'rows while it loads', (tester) async {
+    final fetched = Completer<Result<String>>();
+    when(
+      () => service.fetchMergeRequest(
+        provider: any(named: 'provider'),
+        kind: any(named: 'kind'),
+        host: any(named: 'host'),
+        project: any(named: 'project'),
+        number: any(named: 'number'),
+      ),
+    ).thenAnswer((_) => fetched.future);
+    final open = _mr.copyWith(
+      providerStatus: 'opened',
+      status: UnifiedStatus.review,
+      providerEntity: const TicketProviderEntity.gitlabItem(
+        author: 'kan',
+        sourceBranch: 'fix/token',
+        targetBranch: 'develop',
+        additions: 18,
+        deletions: 6,
+        changedFiles: 3,
+        approvedBy: ['lisa'],
+        approvalsRequired: 2,
+        approvalsLeft: 1,
+      ),
+    );
+    var container = await pump(tester, tickets: const []);
+    final loading = tester.getSize(find.byType(TicketPreviewCard)).height;
+    expect(find.byType(MergeRequestRows), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+
+    _answerFetchFor(service);
+    container = await pump(tester, tickets: [open]);
+    expect(find.text('1 of 2 approvals'), findsOneWidget);
+    expect(
+      loading,
+      moreOrLessEquals(
+        tester.getSize(find.byType(TicketPreviewCard)).height,
+        epsilon: 8,
+      ),
+    );
+    fetched.complete(const Ok('gl:mr:99'));
     await tester.pumpWidget(const SizedBox());
     container.dispose();
   });

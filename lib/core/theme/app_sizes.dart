@@ -91,6 +91,9 @@ class AppSizes extends ThemeExtension<AppSizes> {
   double get ticketPreviewRest => 70; // a ticket's steps and person, about
   double get linkPreview => 72; // what a web page says, and its picture
   double get linkPreviewPlay => 52; // the play button on a linked video
+  double get linkPreviewTile => 40; // a page without a picture: its globe
+  double get linkPreviewSite => 16; // the site's letter before its address
+  double get mrChangeCell => 7; // a cell of a merge request's change bar
   double get ticketProgress => 220; // a row's steps, at most
   double get ticketProgressBar => 3; // and how thick they are
   double get ticketRowAction => 74; // a row's button, at least

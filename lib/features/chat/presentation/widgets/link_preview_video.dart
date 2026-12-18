@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/link_preview.dart';
+import '../../domain/value_objects/web_links.dart';
 import 'chat_play_disc.dart';
 import 'link_preview_lines.dart';
 import 'preview_ink.dart';
 
-/// A YouTube video by its picture, with play over it, then its title and
-/// channel.
+/// A YouTube video by its picture, with play over it, then YouTube's mark,
+/// its title and channel. As tall before its preview is there as after.
 class LinkPreviewVideo extends StatelessWidget {
   const LinkPreviewVideo({
     super.key,
@@ -26,6 +27,7 @@ class LinkPreviewVideo extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.spacing;
     final image = preview?.imageUrl;
+    final title = preview?.title?.trim() ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -53,21 +55,19 @@ class LinkPreviewVideo extends StatelessWidget {
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(s.xl, s.md, s.xl, s.lg),
-          child: Stack(
-            children: [
-              // The room both lines take, whether there is anything to say
-              // on them yet or not.
-              const LinkPreviewLines(title: '', description: ''),
-              Positioned.fill(
-                child: loading
-                    ? const LinkPreviewSkeleton(widths: [0.8, 0.6])
-                    : LinkPreviewLines(
-                        title: preview?.title ?? url,
-                        description: preview?.description,
-                      ),
-              ),
-            ],
-          ),
+          child: loading
+              ? SizedBox(
+                  // The room the site, a title line and a channel line take.
+                  height: LinkPreviewText.heightOf(context),
+                  child: const LinkPreviewSkeleton(widths: [0.3, 0.8, 0.5]),
+                )
+              : LinkPreviewText(
+                  host: kYouTubeHost,
+                  site: kYouTubeName,
+                  title: title.isEmpty ? kYouTubeName : title,
+                  description: preview?.description,
+                  mark: LinkPreviewMark.youtube,
+                ),
         ),
       ],
     );
