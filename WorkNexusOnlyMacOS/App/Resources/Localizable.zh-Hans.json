@@ -2118,7 +2118,7 @@
   "updateDownloading": "正在下载更新…",
   "updateDownloadingPercent": "正在下载更新… %1$@%",
   "updateFound": "有新版本可用。",
-  "updateInstallFailed": "无法自动安装更新，请前往发布页面下载。",
+  "updateInstallFailed": "无法安装更新。",
   "updateLater": "稍后",
   "updateManualInstall": "请从发布页面下载此版本。",
   "updateOpenReleasePage": "打开发布页面",

@@ -53,6 +53,22 @@ private final class FakeReleases: GitHubReleaseSource, @unchecked Sendable {
 
 private struct BoomError: Error {}
 
+/// A repository whose downloads answer what they are told to, one after the other (the last one from then on).
+final class FlakyRepository: UpdateRepository, @unchecked Sendable {
+    private let lock = NSLock()
+    private var downloads: [Outcome<String>]
+    private let installResult: Outcome<Void>
+    private(set) var downloadCount = 0
+    init(downloads: [Outcome<String>], install: Outcome<Void> = .success(())) { self.downloads = downloads; installResult = install }
+    func currentVersion() -> String { "1.0.0" }
+    func fetchLatestStableRelease() async -> Outcome<UpdateVersionSnapshot?> { snap("1.0.0", "v1.1.0", url: "u", sha: "s") }
+    func fetchStableReleaseNotes() async -> Outcome<[ReleaseNote]> { .success([]) }
+    func download(_ u: AvailableUpdate, onProgress: @escaping @Sendable (Double) -> Void) async -> Outcome<String> {
+        lock.withLock { downloadCount += 1; return downloads.count > 1 ? downloads.removeFirst() : downloads[0] }
+    }
+    func install(stagedPath: String) async -> Outcome<Void> { installResult }
+}
+
 // MARK: check_for_update_test.dart
 
 final class CheckForUpdateTests: XCTestCase {
@@ -157,6 +173,36 @@ final class GitHubUpdateRepositoryTests: XCTestCase {
         XCTAssertFalse(quit.value)
     }
 
+    /// A build that lost files while it waited to be installed is not swapped in for the working app.
+    func testAStagedBuildThatLostFilesIsNotInstalled() async throws {
+        let app = root.appendingPathComponent("build/WorkNexusMac.app/Contents/MacOS")
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+        try Data("binary".utf8).write(to: app.appendingPathComponent("WorkNexusMac"))
+        try Data("plist".utf8).write(to: app.deletingLastPathComponent().appendingPathComponent("Info.plist"))
+        let staged = root.appendingPathComponent("build/WorkNexusMac.app").path
+        let installer = MacOSUpdateInstaller(assetName: "build.zip", installPath: root.appendingPathComponent("WorkNexusMac.app").path)
+        XCTAssertFalse(installer.isIntact(stagedPath: staged), "nothing noted yet")
+        try installer.seal(stagedPath: staged)
+        XCTAssertEqual(MacOSUpdateInstaller.fingerprint(of: staged), "2:11")
+        XCTAssertTrue(installer.isIntact(stagedPath: staged))
+        try FileManager.default.removeItem(at: app.appendingPathComponent("WorkNexusMac"))
+        XCTAssertFalse(installer.isIntact(stagedPath: staged))
+        let quit = LockedFlag()
+        let repo = GitHubUpdateRepository(releases: FakeReleases("x"), installer: installer, config: AppUpdateConfig(),
+                                          currentVersion: "1.0.0", stagingRoot: { [root] in root! }, quit: { quit.set() })
+        let r = await repo.install(stagedPath: staged)
+        guard case .failure(.notFound) = r else { return XCTFail("expected not found, got \(r)") }
+        XCTAssertFalse(quit.value)
+        XCTAssertThrowsError(try installer.seal(stagedPath: root.appendingPathComponent("nothing.app").path))
+    }
+
+    func testTheBuildWaitsUnderTheCachesNotTheTemporaryFolder() throws {
+        let dir = try GitHubUpdateRepository.defaultStagingRoot().path
+        XCTAssertTrue(dir.contains("/Library/Caches/"), dir)
+        XCTAssertFalse(dir.hasPrefix(FileManager.default.temporaryDirectory.path))
+        XCTAssertEqual(GitHubReleaseDataSource.downloadStallTimeout, 60)
+    }
+
     func testAssetsAreFoundWhateverTheCaseOfTheirName() {
         let assets = ["WorkNexus-Linux-x64.tar.gz": "https://example.test/a"]
         XCTAssertEqual(GitHubUpdateRepository.assetUrl(assets, "worknexus-linux-x64.TAR.gz"), "https://example.test/a")
@@ -240,9 +286,9 @@ final class AutoUpdatePreferenceTests: XCTestCase {
 
 @MainActor
 final class UpdateModelTests: XCTestCase {
-    private func model(_ repo: UpdateRepository, auto: Bool = true) -> UpdateModel {
+    private func model(_ repo: UpdateRepository, auto: Bool = true, retryAfter: [Duration] = []) -> UpdateModel {
         UpdateModel(checkForUpdate: CheckForUpdate(repo), downloadUpdate: DownloadUpdate(repo), installUpdate: InstallUpdate(repo),
-                    autoUpdateEnabled: { auto })
+                    retryAfter: retryAfter, autoUpdateEnabled: { auto })
     }
     private func settle(_ m: UpdateModel, until: (UpdateState) -> Bool) async {
         for _ in 0..<200 where !until(m.state) { try? await Task.sleep(for: .milliseconds(10)) }
@@ -291,5 +337,56 @@ final class UpdateModelTests: XCTestCase {
         await m.installAndRestart()
         guard case .failed(_, let msg) = m.state else { return XCTFail("expected failed, got \(m.state)") }
         XCTAssertEqual(msg, "no write access")
+    }
+
+    /// A download the network failed is tried again by itself; the notice is not shown for it. It used to stay up until
+    /// the next hourly check (a Mac that slept while it downloaded met it every morning).
+    func testADownloadTheNetworkFailedIsTriedAgainByItself() async {
+        let repo = FlakyRepository(downloads: [.failure(.network("connection lost")), .failure(.network("timed out")), .success("/staged/a.app")])
+        let m = model(repo, retryAfter: [.milliseconds(20), .milliseconds(20)])
+        await m.check()
+        var shownFailed = false
+        for _ in 0..<300 {
+            if case .failed = m.state { shownFailed = true }
+            if case .ready = m.state { break }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        guard case .ready(_, let path) = m.state else { return XCTFail("expected ready, got \(m.state)") }
+        XCTAssertEqual(path, "/staged/a.app")
+        XCTAssertEqual(repo.downloadCount, 3)
+        XCTAssertFalse(shownFailed)
+    }
+
+    func testAfterTheLastTryTheNoticeSaysWhyAndTryAgainDownloadsAnew() async {
+        let repo = FlakyRepository(downloads: [.failure(.network("offline")), .failure(.network("offline still")), .success("/staged/a.app")])
+        let m = model(repo, retryAfter: [.milliseconds(10)])
+        await m.check()
+        await settle(m) { if case .failed = $0 { true } else { false } }
+        guard case .failed(_, let why) = m.state else { return XCTFail("expected failed, got \(m.state)") }
+        XCTAssertEqual(why, "offline still")
+        await m.tryAgain()
+        guard case .ready = m.state else { return XCTFail("expected ready, got \(m.state)") }
+        XCTAssertEqual(repo.downloadCount, 3)
+    }
+
+    func testAFailureThatIsNotTheNetworksIsShownAtOnce() async {
+        let repo = FlakyRepository(downloads: [.failure(.parse("Checksum mismatch")), .success("/staged/a.app")])
+        let m = model(repo, retryAfter: [.milliseconds(10)])
+        await m.check()
+        await settle(m) { if case .failed = $0 { true } else { false } }
+        try? await Task.sleep(for: .milliseconds(60))
+        guard case .failed = m.state else { return XCTFail("expected failed, got \(m.state)") }
+        XCTAssertEqual(repo.downloadCount, 1)
+    }
+
+    /// The build was no longer whole when the user asked to restart: fetched again, ready again, nothing reported.
+    func testABuildThatWentMissingIsDownloadedAgainOnRestart() async {
+        let repo = FlakyRepository(downloads: [.success("/staged/a.app"), .success("/staged/b.app")], install: .failure(.notFound("no longer complete")))
+        let m = model(repo)
+        await m.check()
+        await settle(m) { if case .ready = $0 { true } else { false } }
+        await m.installAndRestart()
+        guard case .ready(_, let path) = m.state else { return XCTFail("expected ready, got \(m.state)") }
+        XCTAssertEqual(path, "/staged/b.app")
     }
 }

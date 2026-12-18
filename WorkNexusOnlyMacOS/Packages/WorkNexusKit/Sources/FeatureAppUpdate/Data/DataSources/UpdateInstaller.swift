@@ -13,6 +13,11 @@ public protocol UpdateInstaller: Sendable {
     func launchSwap(stagedPath: String, scriptDir: String) throws
     /// Whether the swap can write where the app bundle lives.
     func canReplace() -> Bool
+    /// Notes what the unpacked build at `stagedPath` holds, for `isIntact` to compare later.
+    func seal(stagedPath: String) throws
+    /// Whether the build at `stagedPath` is still what `seal` noted. It waits for the user to restart, days at times, and
+    /// a file gone from it since (a cleaned cache) must not be swapped in for a working app.
+    func isIntact(stagedPath: String) -> Bool
 }
 
 public extension UpdateInstaller {
@@ -29,6 +34,8 @@ public extension UpdateInstaller {
     }
 
     func canReplace() -> Bool { isWritableDirectory() }
+    func seal(stagedPath: String) throws {}
+    func isIntact(stagedPath: String) -> Bool { true }
 }
 
 struct ProcessFailure: Error, CustomStringConvertible {

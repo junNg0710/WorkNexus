@@ -9,7 +9,7 @@ public enum UpdateState: Sendable, Equatable {
     /// Downloaded and verified; installs once the user restarts.
     case ready(AvailableUpdate, stagedPath: String)
     case installing(AvailableUpdate)
-    /// Download or install failed; `message` is for the log, the UI words it.
+    /// Download or install failed for good (a download the network failed is tried again first); `message` says why.
     case failed(AvailableUpdate, message: String)
 
     public var update: AvailableUpdate? {

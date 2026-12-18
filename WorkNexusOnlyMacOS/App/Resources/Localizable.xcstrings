@@ -22156,19 +22156,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The update could not be installed automatically. Download it from the release page instead."
+            "value": "The update could not be installed."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không thể tự động cài bản cập nhật. Hãy tải về từ trang phát hành."
+            "value": "Không cài được bản cập nhật."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法自动安装更新，请前往发布页面下载。"
+            "value": "无法安装更新。"
           }
         }
       }

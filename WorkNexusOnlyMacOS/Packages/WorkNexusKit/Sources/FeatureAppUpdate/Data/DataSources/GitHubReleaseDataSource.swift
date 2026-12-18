@@ -87,11 +87,14 @@ public final class GitHubReleaseDataSource: GitHubReleaseSource, @unchecked Send
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// Streams to `path`; the long timeout is the download's, not the API's.
+    /// Streams to `path`. The wait is for the next bytes, not for the whole file: a connection that died (the Mac slept
+    /// while it downloaded) is given up after a minute, so the download can be tried again, not after ten.
+    public static let downloadStallTimeout: TimeInterval = 60
+
     public func downloadFile(_ url: String, to path: String, onProgress: @escaping @Sendable (Double) -> Void) async throws {
         guard let u = URL(string: url) else { throw ReleaseFormatError(message: "Bad URL") }
         var req = URLRequest(url: u)
-        req.timeoutInterval = 600
+        req.timeoutInterval = Self.downloadStallTimeout
         let delegate = DownloadDelegate(destination: URL(fileURLWithPath: path), onProgress: onProgress)
         let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }

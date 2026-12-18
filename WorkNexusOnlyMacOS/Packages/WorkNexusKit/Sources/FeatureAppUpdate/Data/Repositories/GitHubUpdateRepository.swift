@@ -20,8 +20,12 @@ public final class GitHubUpdateRepository: UpdateRepository, @unchecked Sendable
         self.stagingRoot = stagingRoot; self.quit = quit
     }
 
+    /// Under the app's caches, not the temporary folder: macOS empties that of files left untouched for three days, and a
+    /// downloaded build waits for the user to restart for as long as they like.
     public static let defaultStagingRoot: @Sendable () throws -> URL = {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("worknexus_update", isDirectory: true)
+        let caches = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let dir = caches.appendingPathComponent(Bundle.main.bundleIdentifier ?? "com.worknexus.macos", isDirectory: true)
+            .appendingPathComponent("update", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -96,13 +100,17 @@ public final class GitHubUpdateRepository: UpdateRepository, @unchecked Sendable
             }
             let unpacked = dir.appendingPathComponent("build", isDirectory: true)
             try fm.createDirectory(at: unpacked, withIntermediateDirectories: true)
-            return .success(try installer.unpack(zipPath: zip, into: unpacked.path))
+            let staged = try installer.unpack(zipPath: zip, into: unpacked.path)
+            try installer.seal(stagedPath: staged)
+            // The archive is not needed again, and is half of what the update takes on disk.
+            try? fm.removeItem(atPath: zip)
+            return .success(staged)
         } catch is CancellationError {
             return .failure(.cancelled("cancelled"))
-        } catch is URLError {
-            return .failure(.network("Downloading the update failed"))
-        } catch is ReleaseHTTPError {
-            return .failure(.network("Downloading the update failed"))
+        } catch let e as URLError {
+            return .failure(.network("Downloading the update failed: \(e.localizedDescription)"))
+        } catch let e as ReleaseHTTPError {
+            return .failure(.network("Downloading the update failed (HTTP \(e.status))"))
         } catch {
             // Includes a failed unpack (ProcessFailure) and file errors.
             return .failure(.storage("Preparing the update failed: \(error)"))
@@ -111,6 +119,10 @@ public final class GitHubUpdateRepository: UpdateRepository, @unchecked Sendable
 
     public func install(stagedPath: String) async -> Outcome<Void> {
         guard let installer else { return .failure(.unexpected("This update cannot be installed")) }
+        // Checked first: a build that lost files while it waited is downloaded again, wherever the app lives.
+        guard installer.isIntact(stagedPath: stagedPath) else {
+            return .failure(.notFound("The downloaded update is no longer complete"))
+        }
         guard installer.canReplace() else {
             return .failure(.storage("No write access to \((installer.installPath as NSString).deletingLastPathComponent)"))
         }

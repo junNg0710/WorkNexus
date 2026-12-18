@@ -3,12 +3,11 @@ import SwiftUI
 
 /// Ported from: lib/features/app_update/presentation/widgets/update_rail_button.dart (+ update_dialog.dart's progress and
 /// release notes)
-/// A slim banner: hidden until a newer release is known; shows download progress, then "Update & restart"; a release
-/// without an in-app build (or a failed install) opens its release page instead. "What's new" shows the notes of every
+/// A slim banner: hidden until a newer release is known; shows download progress, then "Update & restart"; a failed
+/// install says why and offers to try again. A release without an in-app build is not shown. "What's new" shows the notes of every
 /// release between the running version and the new one.
 public struct UpdateBannerView: View {
     @Environment(\.appTheme) private var theme
-    @Environment(\.openURL) private var openURL
     @State private var notesOf: AvailableUpdate?
     private let model: UpdateModel
 
@@ -40,14 +39,15 @@ public struct UpdateBannerView: View {
             }
         case .installing:
             Row(icon: "arrow.up.circle.fill", message: String(localized: "updateRestarting")) { ProgressView().controlSize(.small) }
-        case .manual(let update):
-            Row(icon: "arrow.up.circle", message: Self.format("updateAvailable", update.latestTag)) {
-                notesButton(update)
-                releaseButton(update.releaseUrl)
-            }
-        case .failed(let update, _):
-            Row(icon: "exclamationmark.triangle", message: String(localized: "updateInstallFailed")) {
-                releaseButton(update.releaseUrl)
+        // A release with no build the app can install is not offered: the app never sends anyone to where it is published.
+        case .manual:
+            EmptyView()
+        case .failed(let update, let reason):
+            // The reason is shown as it was logged, so somebody it happens to can say what went wrong.
+            Row(icon: "exclamationmark.triangle", message: String(localized: "updateInstallFailed") + " (\(reason))") {
+                if update.canInstallInApp {
+                    AppButton(appString("retry", "Retry"), systemImage: "arrow.clockwise") { Task { await model.tryAgain() } }
+                }
             }
         }
     }
@@ -56,12 +56,6 @@ public struct UpdateBannerView: View {
     @ViewBuilder private func notesButton(_ update: AvailableUpdate) -> some View {
         if !update.releaseNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             AppButton(appString("updateWhatsNew", "What's new"), systemImage: "sparkles") { notesOf = update }
-        }
-    }
-
-    @ViewBuilder private func releaseButton(_ url: String) -> some View {
-        if let target = URL(string: url) {
-            AppButton(String(localized: "updateOpenReleasePage")) { openURL(target) }
         }
     }
 

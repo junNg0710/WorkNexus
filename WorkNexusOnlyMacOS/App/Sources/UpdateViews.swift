@@ -6,9 +6,8 @@ import SwiftUI
 
 /// Ported from: lib/features/app_update/presentation/widgets/update_rail_button.dart — hidden until a newer release is
 /// known. While it downloads, a ring round the arrow fills with the progress (the tooltip says how far) and spins while
-/// installing; once downloaded and verified it installs and restarts; a release without an in-app build opens its page.
+/// installing; once downloaded and verified it installs and restarts; after a failed download or install it tries again.
 struct UpdateRailButton: View {
-    @Environment(\.openURL) private var openURL
     let model: UpdateModel
 
     var body: some View {
@@ -28,10 +27,12 @@ struct UpdateRailButton: View {
         case .installing:
             RailLabeledButton(label: appString("updateRailLabel", "Update"), help: appString("updateRestarting", "Installing — WorkNexus will restart…"),
                               action: {}) { UpdateProgressRing(progress: nil) }
-        case .manual(let u), .failed(let u, _):
+        // Not offered without a build the app can install: the app never sends anyone to where it is published.
+        case .manual: EmptyView()
+        case .failed:
             RailLabeledButton(appString("updateRailLabel", "Update"), systemImage: "arrow.up.circle",
                               help: appString("updateRailAvailable", "Update available")) {
-                if let url = URL(string: u.releaseUrl) { openURL(url) }
+                Task { await model.tryAgain() }
             }
         }
     }

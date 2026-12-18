@@ -52,6 +52,32 @@ public struct MacOSUpdateInstaller: UpdateInstaller {
         return (directory as NSString).appendingPathComponent(app)
     }
 
+    /// How many files the bundle at `app` holds and what they weigh together, or nil when it is not there (or empty).
+    static func fingerprint(of app: String) -> String? {
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
+        guard let walk = FileManager.default.enumerator(at: URL(fileURLWithPath: app), includingPropertiesForKeys: keys) else { return nil }
+        var files = 0, bytes = 0
+        for case let url as URL in walk {
+            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { continue }
+            files += 1; bytes += values.fileSize ?? 0
+        }
+        return files == 0 ? nil : "\(files):\(bytes)"
+    }
+
+    static func sealPath(_ stagedPath: String) -> String { stagedPath + ".seal" }
+
+    public func seal(stagedPath: String) throws {
+        guard let print = Self.fingerprint(of: stagedPath) else {
+            throw CocoaError(.fileReadCorruptFile, userInfo: [NSLocalizedDescriptionKey: "The update unpacked to an empty bundle"])
+        }
+        try print.write(toFile: Self.sealPath(stagedPath), atomically: true, encoding: .utf8)
+    }
+
+    public func isIntact(stagedPath: String) -> Bool {
+        guard let noted = try? String(contentsOfFile: Self.sealPath(stagedPath), encoding: .utf8) else { return false }
+        return Self.fingerprint(of: stagedPath) == noted
+    }
+
     public func launchSwap(stagedPath: String, scriptDir: String) throws {
         let script = (scriptDir as NSString).appendingPathComponent("install_update.sh")
         try Self.script.write(toFile: script, atomically: true, encoding: .utf8)
