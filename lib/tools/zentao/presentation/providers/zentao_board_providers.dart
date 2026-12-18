@@ -4,12 +4,12 @@ import '../../../../core/di/locator.dart';
 import '../../../../core/domain/adapters/provider_adapter.dart';
 import '../../../../core/domain/adapters/zentao_ticket_service.dart';
 import '../../../../core/error/result.dart';
-import '../../../../core/settings/pinned_execution.dart';
 import '../../../../shared/board/presentation/providers/board_providers.dart';
 import '../../domain/usecases/build_zentao_bug_board.dart';
 import '../../domain/usecases/build_zentao_task_board.dart';
 import '../../domain/value_objects/zentao_bug_browse_type.dart';
-import 'zentao_recent_scopes_providers.dart';
+
+export 'zentao_scope_selection_providers.dart';
 
 /// Which ZenTao accounts have their collapsible "Projects" group expanded.
 /// Empty by default, so every group starts collapsed.
@@ -27,54 +27,6 @@ class ZenTaoProjectsExpanded extends Notifier<Set<String>> {
 final zentaoProjectsExpandedProvider =
     NotifierProvider<ZenTaoProjectsExpanded, Set<String>>(
       ZenTaoProjectsExpanded.new,
-    );
-
-class ZenTaoProductSelection {
-  const ZenTaoProductSelection({
-    required this.accountId,
-    required this.productId,
-    required this.productName,
-  });
-
-  final String accountId;
-  final String productId;
-  final String productName;
-}
-
-class SelectedZenTaoProduct extends Notifier<ZenTaoProductSelection?> {
-  @override
-  ZenTaoProductSelection? build() => null;
-
-  /// Opens [product]'s bug board; the one already open stays as it is, so its
-  /// loaded pages are kept (the toolbar's Refresh starts it over). Both it
-  /// and the one left go to the side pane's Recent.
-  void select(ProviderProduct product) {
-    final left = state;
-    if (left?.accountId == product.accountId && left?.productId == product.id) {
-      return;
-    }
-    state = ZenTaoProductSelection(
-      accountId: product.accountId,
-      productId: product.id,
-      productName: product.name,
-    );
-    recordRecentProducts(
-      ref,
-      accountId: product.accountId,
-      opened: product.id,
-      left: switch (left) {
-        final l? => (accountId: l.accountId, id: l.productId),
-        null => null,
-      },
-    );
-  }
-
-  void clear() => state = null;
-}
-
-final selectedZenTaoProductProvider =
-    NotifierProvider<SelectedZenTaoProduct, ZenTaoProductSelection?>(
-      SelectedZenTaoProduct.new,
     );
 
 /// The selected bug-board tab (ZenTao browse type). Defaults to [unclosed],
@@ -97,67 +49,6 @@ final zentaoBugTabProvider =
 final zentaoBugRelatedProvider = Provider<bool>(
   (ref) => ref.watch(zentaoBugTabProvider) == ZenTaoBugBrowseType.relatedToMe,
 );
-
-class ZenTaoExecutionSelection {
-  const ZenTaoExecutionSelection({
-    required this.accountId,
-    required this.projectId,
-    required this.executionId,
-    required this.executionName,
-  });
-
-  final String accountId;
-  final String projectId;
-  final String executionId;
-  final String executionName;
-}
-
-class SelectedZenTaoExecution extends Notifier<ZenTaoExecutionSelection?> {
-  @override
-  ZenTaoExecutionSelection? build() => null;
-
-  /// Opens [execution]'s task board; the one already open stays as it is, so
-  /// its loaded pages are kept (the toolbar's Refresh starts it over). Both
-  /// it and the one left go to the side pane's Recent.
-  void select(ProviderExecution execution) {
-    final left = state;
-    if (left?.accountId == execution.accountId &&
-        left?.executionId == execution.id) {
-      return;
-    }
-    state = ZenTaoExecutionSelection(
-      accountId: execution.accountId,
-      projectId: execution.projectId,
-      executionId: execution.id,
-      executionName: execution.name,
-    );
-    recordRecentExecutions(
-      ref,
-      opened: PinnedExecution(
-        accountId: execution.accountId,
-        projectId: execution.projectId,
-        executionId: execution.id,
-        name: execution.name,
-      ),
-      left: switch (left) {
-        final l? => PinnedExecution(
-          accountId: l.accountId,
-          projectId: l.projectId,
-          executionId: l.executionId,
-          name: l.executionName,
-        ),
-        null => null,
-      },
-    );
-  }
-
-  void clear() => state = null;
-}
-
-final selectedZenTaoExecutionProvider =
-    NotifierProvider<SelectedZenTaoExecution, ZenTaoExecutionSelection?>(
-      SelectedZenTaoExecution.new,
-    );
 
 /// Which ZenTao accounts have their collapsible "Executions" group expanded.
 /// Empty by default, so every group starts collapsed.
