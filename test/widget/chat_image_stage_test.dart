@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
@@ -18,6 +19,9 @@ void main() {
     Size? originalSize,
     bool loading = false,
     double? progress,
+    TransformationController? transform,
+    VoidCallback? onPrevious,
+    VoidCallback? onNext,
   }) async {
     tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
@@ -33,7 +37,7 @@ void main() {
         ),
         home: Scaffold(
           body: ChatImageStage(
-            transform: TransformationController(),
+            transform: transform ?? TransformationController(),
             bytes: _preview,
             originalSize: originalSize,
             turns: 0,
@@ -45,8 +49,8 @@ void main() {
             totalBytes: 400 * 1024,
             failed: false,
             onDoubleTap: () {},
-            onPrevious: null,
-            onNext: null,
+            onPrevious: onPrevious,
+            onNext: onNext,
           ),
         ),
       ),
@@ -82,5 +86,144 @@ void main() {
       find.byType(CircularProgressIndicator),
     );
     expect(ring.value, 0.5);
+  });
+
+  group('dragging the picture', () {
+    late int next;
+    late int previous;
+    late TransformationController transform;
+
+    setUp(() {
+      next = 0;
+      previous = 0;
+      transform = TransformationController();
+    });
+    tearDown(() => transform.dispose());
+
+    Future<void> pumpSwipe(WidgetTester tester, {bool last = false}) =>
+        pumpStage(
+          tester,
+          originalSize: const Size(800, 600),
+          transform: transform,
+          onPrevious: () => previous++,
+          onNext: last ? null : () => next++,
+        );
+
+    double pictureX(WidgetTester tester) =>
+        tester.getRect(find.byType(Image)).center.dx;
+
+    /// A slow mouse drag, over a second: no fling.
+    Future<void> drag(WidgetTester tester, Offset by) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(ChatImageStage)),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var step = 0; step < 10; step++) {
+        await gesture.moveBy(by / 10);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await gesture.up();
+    }
+
+    testWidgets('leftwards past a fifth of the width shows the next image', (
+      tester,
+    ) async {
+      await pumpSwipe(tester);
+      final rest = pictureX(tester);
+
+      await drag(tester, const Offset(-400, 0));
+      await tester.pumpAndSettle();
+
+      expect(next, 1);
+      expect(previous, 0);
+      // The new one slid in where the old one was.
+      expect(pictureX(tester), rest);
+    });
+
+    testWidgets('rightwards shows the previous one; a quick fling is enough', (
+      tester,
+    ) async {
+      await pumpSwipe(tester);
+      await tester.fling(
+        find.byType(Image),
+        const Offset(80, 0),
+        2000,
+        deviceKind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(previous, 1);
+    });
+
+    testWidgets('a short drag snaps back', (tester) async {
+      await pumpSwipe(tester);
+      final rest = pictureX(tester);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(ChatImageStage)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveBy(const Offset(-20, 0));
+      await gesture.moveBy(const Offset(-80, 0));
+      await tester.pump();
+      // It follows the pointer, sideways only.
+      expect(pictureX(tester), rest - 100);
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(next, 0);
+      expect(pictureX(tester), rest);
+    });
+
+    testWidgets('past the last image it gives a little, then snaps back', (
+      tester,
+    ) async {
+      await pumpSwipe(tester, last: true);
+      final rest = pictureX(tester);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(ChatImageStage)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveBy(const Offset(-20, 0));
+      await gesture.moveBy(const Offset(-380, 0));
+      await tester.pump();
+      expect(pictureX(tester), closeTo(rest - 100, 1));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(next, 0);
+      expect(pictureX(tester), rest);
+    });
+
+    testWidgets('a drag up or down moves nothing', (tester) async {
+      await pumpSwipe(tester);
+      final rest = tester.getRect(find.byType(Image));
+
+      await drag(tester, const Offset(0, 300));
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(find.byType(Image)), rest);
+      expect(transform.value, Matrix4.identity());
+    });
+
+    testWidgets('zoomed in, a drag pans within the picture\'s edges', (
+      tester,
+    ) async {
+      await pumpSwipe(tester);
+      transform.value = Matrix4.diagonal3Values(2, 2, 1);
+      await tester.pump();
+
+      await drag(tester, const Offset(-3000, -3000));
+      await tester.pumpAndSettle();
+
+      expect(next, 0);
+      // Twice the area: it can move by one area's size at most, each way.
+      final moved = transform.value.getTranslation();
+      expect(moved.x, inInclusiveRange(-1400, 0));
+      expect(moved.y, inInclusiveRange(-1000, 0));
+      expect(moved.x, lessThan(0));
+    });
   });
 }
