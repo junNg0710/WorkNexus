@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../util/command_shortcuts.dart';
+
 /// ⌘/Ctrl+1–9 (Quill: headings) and ⌘/Ctrl+F (Quill: its search dialog).
 const _appKeys = [
   LogicalKeyboardKey.digit1,
@@ -21,9 +23,6 @@ const _appKeys = [
 /// had them already (the keyboard's handlers run before the focused widget).
 /// Null leaves the key to the editor.
 KeyEventResult? keepAppKeysFromEditor(KeyEvent event) {
-  final held = HardwareKeyboard.instance;
-  if (event is KeyUpEvent || (!held.isMetaPressed && !held.isControlPressed)) {
-    return null;
-  }
+  if (event is KeyUpEvent || !isCommandHeld) return null;
   return _appKeys.contains(event.logicalKey) ? KeyEventResult.handled : null;
 }

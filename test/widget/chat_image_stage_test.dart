@@ -208,6 +208,43 @@ void main() {
       expect(transform.value, Matrix4.identity());
     });
 
+    testWidgets('a trackpad pinch zooms; two fingers sideways do not swipe', (
+      tester,
+    ) async {
+      await pumpSwipe(tester);
+      final center = tester.getCenter(find.byType(ChatImageStage));
+
+      final pinch = await tester.createGesture(
+        kind: PointerDeviceKind.trackpad,
+      );
+      await pinch.panZoomStart(center);
+      for (var step = 1; step <= 5; step++) {
+        await pinch.panZoomUpdate(center, scale: 1 + step * 0.1);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await pinch.panZoomEnd();
+      await tester.pumpAndSettle();
+      expect(transform.value.getMaxScaleOnAxis(), greaterThan(1));
+
+      transform.value = Matrix4.identity();
+      await tester.pump();
+      final rest = pictureX(tester);
+      final scroll = await tester.createGesture(
+        kind: PointerDeviceKind.trackpad,
+      );
+      await scroll.panZoomStart(center);
+      for (var step = 1; step <= 5; step++) {
+        await scroll.panZoomUpdate(center, pan: Offset(-100.0 * step, 0));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await scroll.panZoomEnd();
+      await tester.pumpAndSettle();
+
+      expect(next, 0);
+      expect(previous, 0);
+      expect(pictureX(tester), rest);
+    });
+
     testWidgets('zoomed in, a drag pans within the picture\'s edges', (
       tester,
     ) async {

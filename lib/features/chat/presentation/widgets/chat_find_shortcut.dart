@@ -30,10 +30,11 @@ class _ChatFindShortcutState extends ConsumerState<ChatFindShortcut> {
   }
 
   bool _onKey(KeyEvent event) {
-    // The viewport keeps the chat mounted while another place is shown.
+    // The viewport keeps the chat mounted while another place is shown; a
+    // dialog over it (the image viewer) has the keys to itself.
     if (!isCommandKeyDown(event, const [LogicalKeyboardKey.keyF]) ||
         !mounted ||
-        !TickerMode.valuesOf(context).enabled) {
+        !isPageInFront(context)) {
       return false;
     }
     findInChat(ref, widget.accountId);

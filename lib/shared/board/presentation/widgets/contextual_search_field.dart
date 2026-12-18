@@ -64,8 +64,8 @@ class _ContextualSearchFieldState extends ConsumerState<ContextualSearchField> {
   bool _handleGlobalKey(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
     // Boards the viewport keeps mounted off screen hold a field too: only
-    // the one on screen takes Ctrl/Cmd+K.
-    if (!mounted || !TickerMode.valuesOf(context).enabled) return false;
+    // the one on screen takes Ctrl/Cmd+K, and not under a dialog.
+    if (!mounted || !isPageInFront(context)) return false;
     // ⌘/Ctrl+F finds on the page, as in other apps; ⌘/Ctrl+K as before.
     if (isCommandKeyDown(event, const [
       LogicalKeyboardKey.keyF,

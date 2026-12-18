@@ -1492,6 +1492,24 @@ void main() {
       expect(focusedIn(find.byType(ChatSearchField)), isTrue);
     }, variant: mac);
 
+    testWidgets('leaves a dialog over the chat (the image viewer) alone', (
+      tester,
+    ) async {
+      await pumpChat(tester);
+      await openTeamChat(tester);
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(ChatPage)),
+          builder: (_) => const AlertDialog(content: Text('Over the chat')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await find_(tester);
+      expect(find.byType(ChatSearchPanel), findsNothing);
+      expect(find.text('Over the chat'), findsOneWidget);
+    }, variant: mac);
+
     testWidgets('does nothing while the chat is not on screen', (tester) async {
       await pumpChat(tester, onScreen: false);
       await find_(tester);

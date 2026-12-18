@@ -129,26 +129,20 @@ void main() {
       text.insertText('say hi');
       await tester.pump();
 
-      // Quill picks ⌘ or Ctrl once, by the platform it first runs on.
-      for (final held in [
-        LogicalKeyboardKey.metaLeft,
-        LogicalKeyboardKey.controlLeft,
+      // Ctrl here (⌘ on macOS): what Quill and the app both take.
+      for (final key in [
+        LogicalKeyboardKey.digit1,
+        LogicalKeyboardKey.digit2,
+        LogicalKeyboardKey.keyF,
+        LogicalKeyboardKey.keyG,
       ]) {
-        for (final key in [
-          LogicalKeyboardKey.digit1,
-          LogicalKeyboardKey.digit2,
-          LogicalKeyboardKey.keyF,
-          LogicalKeyboardKey.keyG,
-        ]) {
-          await tester.sendKeyDownEvent(held);
-          await tester.sendKeyEvent(key);
-          await tester.sendKeyUpEvent(held);
-          await tester.pumpAndSettle();
-          expect(text.messageText, 'say hi', reason: '$held $key');
-          expect(find.byType(Dialog), findsNothing, reason: '$held $key');
-        }
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+        expect(text.messageText, 'say hi', reason: '$key');
+        expect(find.byType(Dialog), findsNothing, reason: '$key');
       }
     },
-    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
 }

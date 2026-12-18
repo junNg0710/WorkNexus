@@ -39,10 +39,10 @@ class _ZenTaoNewTicketButtonState extends State<ZenTaoNewTicketButton> {
 
   bool _onKey(KeyEvent event) {
     // Pages kept mounted off screen hold a button too: only the one on
-    // screen takes the shortcut.
+    // screen takes the shortcut, and not under a dialog.
     if (!isCommandKeyDown(event, const [LogicalKeyboardKey.keyN]) ||
         !mounted ||
-        !TickerMode.valuesOf(context).enabled) {
+        !isPageInFront(context)) {
       return false;
     }
     widget.onPressed();

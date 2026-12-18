@@ -47,10 +47,10 @@ class _ZenTaoFindFieldState extends ConsumerState<ZenTaoFindField> {
 
   bool _onKey(KeyEvent event) {
     // Boards kept mounted off screen hold a field too: only the one on
-    // screen takes the shortcut.
+    // screen takes the shortcut, and not under a dialog.
     if (!isCommandKeyDown(event, _findKeys) ||
         !mounted ||
-        !TickerMode.valuesOf(context).enabled) {
+        !isPageInFront(context)) {
       return false;
     }
     _focus.requestFocus();

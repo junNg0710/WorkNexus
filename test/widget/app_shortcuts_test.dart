@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide Viewport;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,9 +30,12 @@ import 'package:work_nexus/features/chat/presentation/providers/chat_providers.d
 import 'package:work_nexus/features/connections/presentation/providers/zentao_profile_startup_controller.dart';
 import 'package:work_nexus/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:work_nexus/shared/board/presentation/widgets/board_refresh_button.dart';
+import 'package:work_nexus/shared/detail/presentation/detail_placement.dart';
 import 'package:work_nexus/tools/zentao/domain/repositories/zentao_view_pages.dart';
+import 'package:work_nexus/tools/zentao/domain/value_objects/zentao_bug_stream.dart';
 import 'package:work_nexus/tools/zentao/presentation/list/zentao_list_view.dart';
 import 'package:work_nexus/tools/zentao/presentation/providers/zentao_board_providers.dart';
+import 'package:work_nexus/tools/zentao/presentation/providers/zentao_bug_streams.dart';
 import 'package:work_nexus/tools/zentao/presentation/providers/zentao_data_providers.dart';
 import 'package:work_nexus/tools/zentao/presentation/widgets/zentao_find_field.dart';
 
@@ -99,6 +104,9 @@ class _Nav extends AppNavController {
 class _Pages implements ZenTaoViewPages {
   int bugPages = 0;
 
+  /// How long ZenTao takes to answer a page.
+  Duration delay = Duration.zero;
+
   @override
   Future<Result<ViewPage>> syncProductBugsPage({
     required String accountId,
@@ -110,6 +118,7 @@ class _Pages implements ZenTaoViewPages {
     CancelSignal? cancel,
   }) async {
     bugPages++;
+    await Future<void>.delayed(delay);
     return const Ok(ViewPage(tickets: [], total: 0, hasMore: false));
   }
 
@@ -153,6 +162,7 @@ void main() {
     WidgetTester tester, {
     String section = 'zentao.bugs',
     bool list = false,
+    void Function(ProviderContainer)? onStart,
   }) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
@@ -175,6 +185,7 @@ void main() {
           zentaoProductsProvider('ztB').overrideWith(
             (ref) => Stream.value(const [
               ProviderProduct(id: '1', name: 'ERP', accountId: 'ztB'),
+              ProviderProduct(id: '2', name: 'CRM', accountId: 'ztB'),
             ]),
           ),
           zentaoViewPagesProvider.overrideWithValue(pages),
@@ -198,6 +209,9 @@ void main() {
         ],
         child: const WorkNexusApp(),
       ),
+    );
+    onStart?.call(
+      ProviderScope.containerOf(tester.element(find.byType(WorkNexusApp))),
     );
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
@@ -269,6 +283,50 @@ void main() {
     }
   }
 
+  // Not a shortcut, but the shell is the place to see it: the section's
+  // post-frame work (picking the product, the tab) runs only here.
+  testWidgets('the bug board opens and switches product without a flash: '
+      'a view once loaded never goes back to the stored rows', (tester) async {
+    pages.delay = const Duration(milliseconds: 200);
+    final seen = <ZenTaoBugStream, List<bool>>{};
+    await pumpShell(
+      tester,
+      onStart: (c) => c.listen(zentaoBugStreamsProvider, (_, next) {
+        for (final MapEntry(:key, :value) in next.entries) {
+          final changes = seen.putIfAbsent(key, () => []);
+          if (changes.lastOrNull != value.started) changes.add(value.started);
+        }
+      }, fireImmediately: true),
+    );
+    // Frame by frame: the product is picked after a frame, pages land later.
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    const opening = [
+      ZenTaoBugStream.unconfirmed,
+      ZenTaoBugStream.unresolved,
+      ZenTaoBugStream.toClose,
+    ];
+    for (final view in opening) {
+      expect(seen[view], [false, true], reason: 'opening: $view');
+    }
+
+    seen.clear();
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(WorkNexusApp)),
+    );
+    c.read(appNavProvider.notifier).selectScope('2');
+    // Frame by frame: the product is picked after a frame, pages land later.
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(c.read(selectedZenTaoProductProvider)?.productId, '2');
+    for (final view in opening) {
+      expect(seen[view], [false, true], reason: 'switched: $view');
+    }
+    await disposeTree(tester);
+  }, variant: mac);
+
   testWidgets('⌘R refreshes the board', (tester) async {
     await pumpShell(tester);
     // ⌘R waits while the board loads, as the button does.
@@ -315,32 +373,73 @@ void main() {
     await disposeTree(tester);
   }, variant: mac);
 
-  testWidgets('on an open ticket: J / K step, ⌘[ goes back, Esc closes', (
+  testWidgets('on macOS, Ctrl+F and Ctrl+N are left to the caret', (
     tester,
   ) async {
     final c = await pumpShell(tester);
-    final ids = seeded(c);
-    expect(ids, hasLength(3));
-    final nav = c.read(appNavProvider.notifier);
-    nav.openTicket(ids[0], among: ids);
-    await tester.pump(const Duration(milliseconds: 600));
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyJ);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(c.read(openTicketIdProvider), ids[1]);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(c.read(openTicketIdProvider), ids[0]);
-
-    // A ticket opened from this one goes on top; ⌘[ comes back.
-    nav.openTicket(ids[2]);
-    await tester.pump(const Duration(milliseconds: 300));
-    await chord(tester, LogicalKeyboardKey.bracketLeft);
-    expect(c.read(openTicketIdProvider), ids[0]);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(c.read(openTicketIdProvider), isNull);
+    for (final key in [LogicalKeyboardKey.keyF, LogicalKeyboardKey.keyN]) {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(focusedIn<ZenTaoFindField>(), isFalse);
+    expect(c.read(ticketEditorProvider), isNull);
     await disposeTree(tester);
   }, variant: mac);
+
+  testWidgets('under a dialog, ⌘F and ⌘N leave the page alone', (tester) async {
+    final c = await pumpShell(tester);
+    unawaited(
+      showDialog<void>(
+        context: tester.element(find.byType(ZenTaoFindField)),
+        builder: (_) => const AlertDialog(content: Text('Over the page')),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Over the page'), findsOneWidget);
+
+    await chord(tester, LogicalKeyboardKey.keyF);
+    await chord(tester, LogicalKeyboardKey.keyN);
+    expect(focusedIn<ZenTaoFindField>(), isFalse);
+    expect(c.read(ticketEditorProvider), isNull);
+    await disposeTree(tester);
+  }, variant: mac);
+
+  for (final pinned in [false, true]) {
+    final place = pinned ? 'pinned beside the board' : 'over the board';
+    testWidgets('on a ticket $place: J / K step, ⌘[ goes back, Esc closes', (
+      tester,
+    ) async {
+      final c = await pumpShell(tester);
+      if (pinned) c.read(detailPinnedProvider.notifier).toggle();
+      final ids = seeded(c);
+      expect(ids, hasLength(3));
+      final nav = c.read(appNavProvider.notifier);
+      nav.openTicket(ids[0], among: ids);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(
+        tester.getSize(find.byType(PinnedDetailSpace)).width,
+        pinned ? greaterThan(0) : 0,
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyJ);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(c.read(openTicketIdProvider), ids[1]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(c.read(openTicketIdProvider), ids[0]);
+
+      // A ticket opened from this one goes on top; ⌘[ comes back.
+      nav.openTicket(ids[2]);
+      await tester.pump(const Duration(milliseconds: 300));
+      await chord(tester, LogicalKeyboardKey.bracketLeft);
+      expect(c.read(openTicketIdProvider), ids[0]);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(c.read(openTicketIdProvider), isNull);
+      await disposeTree(tester);
+    }, variant: mac);
+  }
 }
