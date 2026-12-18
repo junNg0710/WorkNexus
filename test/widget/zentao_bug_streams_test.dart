@@ -202,6 +202,110 @@ void main() {
     );
   });
 
+  /// Answers [view]'s page 1 with bug [id], the whole view.
+  void serveOne(String view, int id, {Future<void>? until}) =>
+      when(
+        () => sync.syncProductBugsPage(
+          accountId: any(named: 'accountId'),
+          productId: any(named: 'productId'),
+          browseType: view,
+          page: any(named: 'page'),
+          limit: any(named: 'limit'),
+          cancel: any(named: 'cancel'),
+        ),
+      ).thenAnswer((_) async {
+        await until;
+        return Ok(ViewPage(tickets: [_bug(id)], total: 1, hasMore: false));
+      });
+
+  test('a refresh keeps what the views loaded until every first page is in, '
+      'then changes them together', () async {
+    serveOne('unconfirmed', 1);
+    serveOne('unresolved', 2);
+    serveOne('toclosed', 3);
+    final container = open();
+    await pumpEventQueue();
+    final controller = container.read(zentaoBugStreamsProvider.notifier);
+    expect(container.read(zentaoBugSliceProvider).value, {
+      'zentao:bug:1',
+      'zentao:bug:2',
+      'zentao:bug:3',
+    });
+
+    final slow = Completer<void>();
+    serveOne('unconfirmed', 11, until: slow.future);
+    serveOne('unresolved', 12);
+    serveOne('toclosed', 13);
+    final refreshed = controller.refresh();
+    await pumpEventQueue();
+
+    // Unresolved's page is in, but it waits for Unconfirmed's: the views
+    // still hold what they had, and say so with no "+".
+    final waiting = container.read(zentaoBugStreamsProvider);
+    expect(waiting[ZenTaoBugStream.unresolved]?.ids, {'zentao:bug:2'});
+    expect(waiting.values.where((v) => v.refreshing), hasLength(3));
+    expect(waiting.values.any((v) => v.showsMore), isFalse);
+    expect(container.read(zentaoBugSliceProvider).isLoading, isTrue);
+
+    slow.complete();
+    await refreshed;
+    final done = container.read(zentaoBugStreamsProvider);
+    expect(done[ZenTaoBugStream.unconfirmed]?.ids, {'zentao:bug:11'});
+    expect(done[ZenTaoBugStream.unresolved]?.ids, {'zentao:bug:12'});
+    expect(done[ZenTaoBugStream.toClose]?.ids, {'zentao:bug:13'});
+    expect(done.values.any((v) => v.refreshing || v.loading), isFalse);
+    expect(container.read(zentaoBugSliceProvider).isLoading, isFalse);
+  });
+
+  test(
+    'a failed refresh keeps the view; a retry loads it over from page 1',
+    () async {
+      serveOne('unconfirmed', 1);
+      serveOne('unresolved', 2);
+      serveOne('toclosed', 3);
+      final container = open();
+      await pumpEventQueue();
+      final controller = container.read(zentaoBugStreamsProvider.notifier);
+
+      when(
+        () => sync.syncProductBugsPage(
+          accountId: any(named: 'accountId'),
+          productId: any(named: 'productId'),
+          browseType: 'toclosed',
+          page: any(named: 'page'),
+          limit: any(named: 'limit'),
+          cancel: any(named: 'cancel'),
+        ),
+      ).thenAnswer((_) async => const Err(NetworkFailure('offline')));
+      await controller.refresh();
+
+      final failed = container.read(
+        zentaoBugStreamsProvider,
+      )[ZenTaoBugStream.toClose];
+      expect(failed?.ids, {'zentao:bug:3'});
+      expect(failed?.failure, isNotNull);
+
+      serveOne('toclosed', 13);
+      await controller.retry(ZenTaoBugStream.toClose);
+      final retried = container.read(
+        zentaoBugStreamsProvider,
+      )[ZenTaoBugStream.toClose];
+      expect(retried?.ids, {'zentao:bug:13'});
+      expect(retried?.page, 1);
+      expect(retried?.failure, isNull);
+      verifyNever(
+        () => sync.syncProductBugsPage(
+          accountId: any(named: 'accountId'),
+          productId: any(named: 'productId'),
+          browseType: 'toclosed',
+          page: 2,
+          limit: any(named: 'limit'),
+          cancel: any(named: 'cancel'),
+        ),
+      );
+    },
+  );
+
   test('a failed view keeps the board up while the rest are empty', () async {
     when(
       () => sync.syncProductBugsPage(

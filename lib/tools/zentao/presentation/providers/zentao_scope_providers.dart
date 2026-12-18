@@ -3,15 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/di/providers.dart';
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
-import '../../../../core/domain/value_objects/provider_type.dart';
-import '../../../../core/domain/value_objects/zentao_board_status.dart';
 import '../../../../core/domain/value_objects/zentao_task_column.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/util/synthetic_labels.dart';
 import '../../../../shared/board/domain/usecases/is_related_to_me.dart';
 import '../../../../shared/board/domain/usecases/scope_paged_view_tickets.dart';
-import '../../../../shared/board/domain/usecases/scope_provider_tickets.dart';
-import '../../../../shared/board/domain/value_objects/paged_view_loads.dart';
 import '../../domain/value_objects/zentao_bug_stream.dart';
 import 'zentao_board_providers.dart';
 import 'zentao_bug_streams.dart';
@@ -51,17 +47,10 @@ List<Ticket> scopeZenTaoTasks(Ref ref, List<Ticket> tickets) {
       : null;
   if (execution != null) {
     return const ScopePagedViewTickets<ZenTaoTaskColumn>()(
-      PagedViewScopeQuery(
-        tickets: const ScopeProviderTickets()(
-          tickets: tickets,
-          accountId: execution.accountId,
-          providerType: ProviderType.zentao,
-          externalType: 'task',
-          membershipLabel: zentaoExecutionLabel(execution.executionId),
-          slice: null,
-        ),
-        loads: PagedViewLoads.of(ref.watch(zentaoTaskStreamsProvider)),
-        viewOf: zentaoTaskColumnFor,
+      zentaoTaskViewsQuery(
+        tickets: tickets,
+        execution: execution,
+        streams: ref.watch(zentaoTaskStreamsProvider),
       ),
     );
   }
@@ -122,18 +111,11 @@ List<Ticket> scopeZenTaoBugs(Ref ref, List<Ticket> tickets) {
   }
 
   return const ScopePagedViewTickets<ZenTaoBugStream>()(
-    PagedViewScopeQuery(
-      tickets: const ScopeProviderTickets()(
-        tickets: tickets,
-        accountId: product.accountId,
-        providerType: ProviderType.zentao,
-        externalType: 'bug',
-        membershipLabel: zentaoProductLabel(product.productId),
-        slice: null,
-      ),
-      loads: PagedViewLoads.of(streams),
-      viewOf: (t) =>
-          ZenTaoBugStream.of(zentaoBugColumnFor(t), related: related),
+    zentaoBugViewsQuery(
+      tickets: tickets,
+      product: product,
+      streams: streams,
+      related: related,
     ),
   );
 }

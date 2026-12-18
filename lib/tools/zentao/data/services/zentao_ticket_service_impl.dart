@@ -111,6 +111,54 @@ class ZenTaoTicketServiceImpl
   /// `accountId:executionId` (see [syncTaskBugs]).
   final _taskBugsCoverage = <String, TaskBugsCoverage>{};
 
+  /// The tickets [rereadTickets] read this session: one the views keep
+  /// leaving out (gone from the server) is not read on every refresh.
+  final _reread = <String>{};
+
+  /// The most [rereadTickets] reads in one call, so a board whose stored
+  /// rows are far behind catches up over a few refreshes instead of firing
+  /// hundreds of requests at once.
+  static const _maxRereads = 50;
+
+  @override
+  Future<Result<void>> rereadTickets(List<Ticket> tickets) async {
+    final due = [
+      for (final t in tickets)
+        if (!_reread.contains(t.id)) t,
+    ].take(_maxRereads).toList();
+    _reread.addAll(due.map((t) => t.id));
+    Failure? failed;
+    for (final accountId in {for (final t in due) t.accountId}) {
+      final db = _coordinator.db;
+      final accountRow = await (db.select(
+        db.accounts,
+      )..where((a) => a.id.equals(accountId))).getSingleOrNull();
+      final adapter = await _coordinator.adapterFor(accountId);
+      if (accountRow == null || adapter == null) {
+        failed ??= const AuthFailure('No stored credentials for this account');
+        continue;
+      }
+      final fresh = <Ticket>[];
+      for (final t in due.where((t) => t.accountId == accountId)) {
+        switch (await adapter.getTicket(t)) {
+          case Ok(:final value):
+            // Stored under the row's own keys, as a detail refresh does.
+            fresh.add(
+              value.copyWith(
+                id: t.id,
+                accountId: t.accountId,
+                projectId: t.projectId,
+              ),
+            );
+          case Err(:final failure):
+            failed ??= failure;
+        }
+      }
+      await _coordinator.upsert(accountFromRow(accountRow), fresh);
+    }
+    return failed == null ? const Ok(null) : Err(failed);
+  }
+
   @override
   Future<Result<ViewPage>> syncProductBugsPage({
     required String accountId,

@@ -1,4 +1,5 @@
 import '../../../../core/domain/adapters/provider_adapter.dart';
+import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/ticket_sort.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/util/cancel_signal.dart';
@@ -31,4 +32,10 @@ abstract interface class ZenTaoViewPages {
     TicketSort sort = TicketSort.newest,
     CancelSignal? cancel,
   });
+
+  /// Reads stored [tickets] again, each from its own detail, and stores what
+  /// changed: rows a view's pages showed to be out of date (the ticket left
+  /// the view on the server after it was last read). Each is read at most
+  /// once a session; one the server no longer has keeps its row.
+  Future<Result<void>> rereadTickets(List<Ticket> tickets);
 }

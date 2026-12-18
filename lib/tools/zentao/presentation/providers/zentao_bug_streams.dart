@@ -1,13 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/di/providers.dart';
 import '../../../../core/domain/adapters/provider_adapter.dart';
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/domain/value_objects/provider_type.dart';
+import '../../../../core/domain/value_objects/zentao_board_status.dart';
 import '../../../../core/domain/value_objects/zentao_bug_column.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/util/cancel_signal.dart';
+import '../../../../core/util/synthetic_labels.dart';
 import '../../../../shared/board/domain/entities/paged_view_state.dart';
+import '../../../../shared/board/domain/usecases/find_left_view_tickets.dart';
 import '../../../../shared/board/domain/usecases/merge_view_pages.dart';
+import '../../../../shared/board/domain/usecases/scope_paged_view_tickets.dart';
+import '../../../../shared/board/domain/usecases/scope_provider_tickets.dart';
+import '../../../../shared/board/domain/value_objects/paged_view_loads.dart';
 import '../../../../shared/board/presentation/paged_views_controller.dart';
 import '../../domain/value_objects/zentao_bug_browse_type.dart';
 import '../../domain/value_objects/zentao_bug_stream.dart';
@@ -24,6 +34,27 @@ List<ZenTaoBugStream> _openingStreams({required bool related}) => related
         ZenTaoBugStream.unresolved,
         ZenTaoBugStream.toClose,
       ];
+
+/// [product]'s stored bugs among [tickets], against what its views have
+/// loaded ([streams]): what the board shows of them, and which stored rows a
+/// view showed to be out of date.
+PagedViewScopeQuery<ZenTaoBugStream> zentaoBugViewsQuery({
+  required List<Ticket> tickets,
+  required ZenTaoProductSelection product,
+  required Map<ZenTaoBugStream, PagedViewState> streams,
+  required bool related,
+}) => PagedViewScopeQuery(
+  tickets: const ScopeProviderTickets()(
+    tickets: tickets,
+    accountId: product.accountId,
+    providerType: ProviderType.zentao,
+    externalType: 'bug',
+    membershipLabel: zentaoProductLabel(product.productId),
+    slice: null,
+  ),
+  loads: PagedViewLoads.of(streams),
+  viewOf: (t) => ZenTaoBugStream.of(zentaoBugColumnFor(t), related: related),
+);
 
 /// The selected product's bug views, each paged on its own as its columns
 /// scroll to the end (see [PagedViewsController]).
@@ -76,6 +107,31 @@ class ZenTaoBugStreamsController extends PagedViewsController<ZenTaoBugStream> {
     );
   }
 
+  /// Reads again the stored bugs the status views just showed to be out of
+  /// date, so the database (and the board drawn from it before the views
+  /// load) says what ZenTao lists. Not on Related to me: it leaves out the
+  /// bugs that do not concern the user, which are not stale at all.
+  @override
+  void reloaded() {
+    final product = ref.read(selectedZenTaoProductProvider);
+    final tickets = ref.read(ticketsProvider).asData?.value;
+    if (product == null || tickets == null) return;
+    if (ref.read(zentaoBugRelatedProvider)) return;
+    final left = const FindLeftViewTickets<ZenTaoBugStream>()(
+      zentaoBugViewsQuery(
+        tickets: tickets,
+        product: product,
+        streams: state,
+        related: false,
+      ),
+    );
+    // A row that cannot be read keeps what it had; the board leaves it out
+    // whenever its view has loaded, as before.
+    if (left.isNotEmpty) {
+      unawaited(ref.read(zentaoViewPagesProvider).rereadTickets(left));
+    }
+  }
+
   /// Every page of one view, one after another, as a single last page.
   static Future<Result<ViewPage>> _wholeView(
     Future<Result<ViewPage>> Function(int page) fetch,
@@ -119,7 +175,8 @@ final zentaoBugColumnStreamProvider = Provider.autoDispose
 
 /// The ids of every bug the board's views have loaded — loading until each
 /// opening view has its first page (the board shows the product's cached bugs
-/// meanwhile), an error when none of them could be loaded.
+/// meanwhile) and while a refresh loads them over, an error when none of them
+/// could be loaded.
 final zentaoBugSliceProvider = Provider.autoDispose<AsyncValue<Set<String>>>((
   ref,
 ) {
@@ -137,7 +194,7 @@ final zentaoBugSliceProvider = Provider.autoDispose<AsyncValue<Set<String>>>((
     final failure = opening.first.failure;
     if (failure != null) return AsyncError(failure, StackTrace.current);
   }
-  if (opening.any((s) => !s.started && s.failure == null)) {
+  if (opening.any((s) => s.refreshing || (!s.started && s.failure == null))) {
     return const AsyncLoading();
   }
   return AsyncData({for (final s in streams.values) ...s.ids});

@@ -22,6 +22,10 @@ abstract class PagedViewState with _$PagedViewState {
     @Default(true) bool hasMore,
     @Default(false) bool loading,
 
+    /// Whether the view is being loaded over from its first page (a refresh,
+    /// the board opening) while what it loaded before stays shown.
+    @Default(false) bool refreshing,
+
     /// Why the last page failed to load; cleared by a retry.
     Failure? failure,
 
@@ -35,6 +39,11 @@ abstract class PagedViewState with _$PagedViewState {
   }) = _PagedViewState;
 
   bool get started => page > 0;
+
+  /// Whether the server said the view holds more than it has loaded: the "+"
+  /// on its count. A view that has not loaded yet shows what the database
+  /// holds for it, which is all that is known, so it has none.
+  bool get showsMore => started && hasMore;
 
   /// Whether the next page can be fetched: a failed page waits for a retry.
   bool get canLoadMore => hasMore && !loading && failure == null;

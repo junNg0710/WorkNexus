@@ -64,7 +64,7 @@ class _TaskColumn extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final more = ref.watch(
-      zentaoTaskColumnStreamProvider(column.column).select((s) => s.hasMore),
+      zentaoTaskColumnStreamProvider(column.column).select((s) => s.showsMore),
     );
     final (label, color) = taskColumnVisual(context, column.column);
     final badge = PagedColumnCount(column.count, more: more, plain: true);

@@ -17,14 +17,23 @@ import 'providers/filter_providers.dart';
 /// from the database and keeps the ids loaded here); this class orchestrates:
 /// [PlanViewLoad] picks the pages, [ApplyViewPages] folds them in.
 ///
-/// Every rebuild (another product/execution, a refresh, a new order) starts
-/// the views over and cancels the previous one's requests in flight.
+/// Every rebuild (another product/execution, a new order) starts the views
+/// over and cancels the previous one's requests in flight; [refresh] loads
+/// them over while what they loaded stays shown. Either way the opening
+/// views' first pages land together, as one change to the board.
 abstract class PagedViewsController<V>
     extends Notifier<Map<V, PagedViewState>> {
-  /// Bumped on every rebuild so a page that still arrives for the previous
-  /// board is dropped.
+  /// Bumped on every rebuild and refresh so a page that still arrives for
+  /// the previous board is dropped.
   int _generation = 0;
   CancelSignal _cancel = CancelSignal();
+
+  /// The views loaded as soon as the board opens, and again on a refresh.
+  List<V> _opening = const [];
+
+  /// Views whose refresh failed: a retry loads them over from page 1, as the
+  /// pages they hold are the ones from before.
+  final _failedRefresh = <V>{};
 
   /// One [page] of [view], [limit] tickets per page.
   @protected
@@ -34,6 +43,12 @@ abstract class PagedViewsController<V>
     required int limit,
     required CancelSignal cancel,
   });
+
+  /// Called once the opening views' first pages are in (the board opening, a
+  /// refresh), with [state] holding them: what a subclass checks the stored
+  /// tickets against.
+  @protected
+  void reloaded() {}
 
   /// Starts [views] over, loading the first page of each of [opening] at once;
   /// called from [build]. [finished]: there is nothing to page (no product or
@@ -48,12 +63,13 @@ abstract class PagedViewsController<V>
     _generation++;
     final cancel = _cancel = CancelSignal();
     ref.onDispose(cancel.cancel);
-    final first = opening.toList();
+    _failedRefresh.clear();
+    final first = _opening = opening.toList();
+    final generation = _generation;
     if (first.isNotEmpty) {
       Future.microtask(() {
-        for (final view in first) {
-          loadMore(view);
-        }
+        // Another rebuild since schedules its own.
+        if (generation == _generation) _reload(first);
       });
     }
     return {
@@ -62,6 +78,60 @@ abstract class PagedViewsController<V>
             ? const PagedViewState(hasMore: false)
             : const PagedViewState(),
     };
+  }
+
+  /// Loads the opening views over from their first page. What they loaded
+  /// stays shown until every first page is in; then they change together,
+  /// so the board moves only the cards that really changed, once. A view
+  /// whose page fails keeps what it had, with the failure to retry.
+  Future<void> refresh() {
+    if (_opening.isEmpty) return Future.value();
+    // Pages still loading belong to what is being replaced.
+    _generation++;
+    _cancel.cancel();
+    final cancel = _cancel = CancelSignal();
+    ref.onDispose(cancel.cancel);
+    return _reload(_opening);
+  }
+
+  /// Fetches the first page of each of [views] side by side and folds them
+  /// in as one change: each view then holds only its first page.
+  Future<void> _reload(List<V> views) async {
+    final generation = _generation;
+    final cancel = _cancel;
+    state = {
+      ...state,
+      for (final view in views)
+        if (state[view] case final s?)
+          view: s.copyWith(loading: true, refreshing: true, failure: null),
+    };
+    final pages = await Future.wait([
+      for (final view in views) _fetch(view, page: 1, cancel: cancel),
+    ]);
+    if (!ref.mounted || cancel.isCancelled || generation != _generation) {
+      return;
+    }
+    final next = {...state};
+    for (final (i, view) in views.indexed) {
+      final before = next[view];
+      if (before == null) continue;
+      switch (pages[i]) {
+        case Ok():
+          _failedRefresh.remove(view);
+          next[view] = const ApplyViewPages()(
+            ViewPagesResult(state: const PagedViewState(), pages: [pages[i]]),
+          );
+        case Err(:final failure):
+          if (before.started) _failedRefresh.add(view);
+          next[view] = before.copyWith(
+            loading: false,
+            refreshing: false,
+            failure: failure,
+          );
+      }
+    }
+    state = next;
+    reloaded();
   }
 
   /// Loads the next pages of [view], unless it cannot load now. [visible] is
@@ -98,8 +168,9 @@ abstract class PagedViewsController<V>
     );
   }
 
-  /// Tries [view]'s failed page again.
+  /// Tries [view]'s failed page again: a failed refresh loads the view over.
   Future<void> retry(V view) {
+    if (_failedRefresh.contains(view)) return _reload([view]);
     final current = state[view];
     if (current != null) _set(view, current.copyWith(failure: null));
     return loadMore(view);

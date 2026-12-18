@@ -41,6 +41,15 @@ class ScopePagedViewTickets<V>
 
   @override
   List<Ticket> call(PagedViewScopeQuery<V> q) {
+    final shown = shownBy(q);
+    return [
+      for (final t in q.tickets)
+        if (shown(t)) t,
+    ];
+  }
+
+  /// Whether the board shows a cached ticket of [q], by the rule above.
+  static bool Function(Ticket) shownBy<V>(PagedViewScopeQuery<V> q) {
     final loaded = {for (final ids in q.loads.ids.values) ...?ids};
     final unloaded = {
       for (final MapEntry(:key, :value) in q.loads.ids.entries)
@@ -62,9 +71,6 @@ class ScopePagedViewTickets<V>
       return end == null || q.order(t, end) > 0;
     }
 
-    return [
-      for (final t in q.tickets)
-        if (loaded.contains(t.id) || keepsCached(t)) t,
-    ];
+    return (t) => loaded.contains(t.id) || keepsCached(t);
   }
 }

@@ -54,7 +54,7 @@ class _ZenTaoBugColumnCardState extends ConsumerState<ZenTaoBugColumnCard> {
   Widget build(BuildContext context) {
     final col = widget.column;
     final more = ref.watch(
-      zentaoBugColumnStreamProvider(col.column).select((s) => s.hasMore),
+      zentaoBugColumnStreamProvider(col.column).select((s) => s.showsMore),
     );
     final (label, color) = bugColumnVisual(context, col.column);
     final l = AppL10n.of(context);
