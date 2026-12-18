@@ -10,6 +10,7 @@ import '../../../../core/widgets/hover_surface.dart';
 import '../../../../core/widgets/ticket_kind_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/usecases/describe_merge_request_change.dart';
+import '../../domain/usecases/describe_ticket_facts.dart';
 import '../../domain/usecases/parse_merge_request_link.dart';
 import '../providers/chat_providers.dart';
 import 'linked_ticket_view.dart';
@@ -17,6 +18,7 @@ import 'merge_request_rows.dart';
 import 'preview_frame.dart';
 import 'preview_ink.dart';
 import 'ticket_card_footer.dart';
+import 'ticket_fact_rows.dart';
 import 'ticket_flow_labels.dart';
 import 'ticket_step_bar.dart';
 
@@ -50,6 +52,13 @@ class TicketPreviewCard extends ConsumerWidget {
         : const DescribeMergeRequestChange()(ticket);
     final mergeRequest =
         const ParseMergeRequestLink()(url)?.kind == LinkedItemKind.mergeRequest;
+    final facts = ticket == null ? null : const DescribeTicketFacts()(ticket);
+    // What the rows under the title need while the ticket loads.
+    final rows = switch (kind) {
+      _ when mergeRequest => MergeRequestRows.heightOf(context) + s.lg,
+      'bug' || 'task' => TicketFactRows.heightOf(context) + s.lg,
+      _ => 0.0,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -92,10 +101,13 @@ class TicketPreviewCard extends ConsumerWidget {
               spacing: s.lg,
               children: [
                 if (change != null) MergeRequestRows(change: change),
+                if (facts != null) TicketFactRows(ticket: ticket, facts: facts),
                 if (flow != null && stage != null)
                   TicketStepBar(flow: flow, stage: stage),
                 TicketCardFooter(
                   ticket: ticket,
+                  // A task's hours are in the row above.
+                  withHours: facts == null,
                   reference: ticketReference(url),
                   thread: thread,
                 ),
@@ -103,13 +115,9 @@ class TicketPreviewCard extends ConsumerWidget {
             ),
           )
         else if (loading)
-          // The steps and the person are about to come, and a merge
-          // request's branch and change above them.
-          SizedBox(
-            height:
-                context.sizes.ticketPreviewRest +
-                (mergeRequest ? MergeRequestRows.heightOf(context) + s.lg : 0),
-          ),
+          // The steps and the person are about to come, and the rows above
+          // them.
+          SizedBox(height: context.sizes.ticketPreviewRest + rows),
       ],
     );
   }

@@ -52,18 +52,21 @@ ChatUser? _userOf(Map<int, ChatUser>? users, TicketPerson person) {
 }
 
 /// "Assigned to you, 2 h left", with their picture when the chat knows them;
-/// [nameOnly] leaves it at the name.
+/// [nameOnly] leaves it at the name; without [withHours] the hours a task
+/// still needs are left to the card, which shows them above.
 class TicketPersonLabel extends ConsumerWidget {
   const TicketPersonLabel({
     super.key,
     required this.ticket,
     required this.accountId,
     this.nameOnly = false,
+    this.withHours = true,
   });
 
   final Ticket ticket;
   final String accountId;
   final bool nameOnly;
+  final bool withHours;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -112,7 +115,7 @@ class TicketPersonLabel extends ConsumerWidget {
   /// [who] and what else matters now: the hours a task still needs, that a
   /// parent's status is its subtasks', or how a bug was resolved.
   String _withFact(AppL10n l, String who) {
-    if (FindTicketPerson.hoursLeft(ticket) case final left?) {
+    if (FindTicketPerson.hoursLeft(ticket) case final left? when withHours) {
       return l.chatTicketHoursLeft(who, _hours(left));
     }
     return switch (ticket.providerEntity) {

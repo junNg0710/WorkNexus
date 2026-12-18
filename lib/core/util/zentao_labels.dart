@@ -84,6 +84,40 @@ String? zentaoResolutionLabel(String? resolution) {
   return _resolutions[code] ?? resolution!.trim();
 }
 
+const _systems = <String, String>{
+  'android': 'Android',
+  'ios': 'iOS',
+  'osx': 'macOS',
+  'windows': 'Windows',
+  'win11': 'Windows 11',
+  'win10': 'Windows 10',
+  'linux': 'Linux',
+  'ubuntu': 'Ubuntu',
+  'chromeos': 'ChromeOS',
+};
+
+const _browsers = <String, String>{
+  'chrome': 'Chrome',
+  'edge': 'Edge',
+  'firefox': 'Firefox',
+  'safari': 'Safari',
+  'opera': 'Opera',
+};
+
+/// ZenTao `os` code (e.g. `android`) → the system's name; unknown codes are
+/// returned capitalized.
+String zentaoSystemLabel(String code) => _named(_systems, code);
+
+/// ZenTao `browser` code (e.g. `chrome`) → the browser's name; unknown codes
+/// are returned capitalized.
+String zentaoBrowserLabel(String code) => _named(_browsers, code);
+
+String _named(Map<String, String> names, String code) {
+  final key = code.trim().toLowerCase();
+  if (key.isEmpty) return key;
+  return names[key] ?? key[0].toUpperCase() + key.substring(1);
+}
+
 /// A human-readable file size (`39124123` → `37.3 MB`). Null/negative → null.
 String? formatFileSize(int? bytes) {
   if (bytes == null || bytes < 0) return null;

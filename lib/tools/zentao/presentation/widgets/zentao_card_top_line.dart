@@ -12,10 +12,10 @@ import '../../../../core/theme/semantic.dart';
 import '../../../../core/util/labels.dart';
 import '../../../../core/util/priority_labels.dart';
 import '../../../../core/util/zentao_labels.dart';
+import '../../../../core/widgets/priority_bars.dart';
 import '../../../../core/widgets/tinted_pill.dart';
 import '../../../../features/translation/presentation/translation_providers.dart';
 import '../../../../l10n/app_localizations.dart';
-import 'priority_bars.dart';
 
 /// A card's first line: its number, how bad a bug is, how urgent it is, and
 /// whether it has a translation. Its right end stays free for the buttons

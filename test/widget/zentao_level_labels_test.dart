@@ -9,10 +9,10 @@ import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
 import 'package:work_nexus/core/domain/value_objects/unified_status.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
+import 'package:work_nexus/core/widgets/priority_bars.dart';
 import 'package:work_nexus/features/ticket_editor/presentation/widgets/editor_level_input.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 import 'package:work_nexus/tools/zentao/presentation/detail/zentao_details_card.dart';
-import 'package:work_nexus/tools/zentao/presentation/widgets/priority_bars.dart';
 
 Ticket _bug({int severity = 1, Priority priority = Priority.urgent}) => Ticket(
   id: 'zt:bug:7',

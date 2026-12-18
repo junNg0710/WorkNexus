@@ -24,6 +24,7 @@ class TicketCardFooter extends ConsumerWidget {
     required this.reference,
     required this.thread,
     this.compact = false,
+    this.withHours = true,
     this.onViewInChat,
   });
 
@@ -31,6 +32,9 @@ class TicketCardFooter extends ConsumerWidget {
   final String reference;
   final ChatThreadKey thread;
   final bool compact;
+
+  /// Whether the person's line says the hours a task still needs.
+  final bool withHours;
   final VoidCallback? onViewInChat;
 
   @override
@@ -54,6 +58,7 @@ class TicketCardFooter extends ConsumerWidget {
             ticket: ticket,
             accountId: thread.accountId,
             nameOnly: compact,
+            withHours: withHours,
           ),
         ),
         if (onViewInChat case final view?) ChatViewInChatLink(onTap: view),

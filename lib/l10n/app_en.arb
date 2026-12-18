@@ -3693,23 +3693,6 @@
     }
   },
   "chatTicketUnassigned": "Unassigned",
-  "chatTicketSeverity": "Severity {level}",
-  "@chatTicketSeverity": {
-    "placeholders": {
-      "level": {
-        "type": "int"
-      }
-    }
-  },
-  "chatTicketParent": "{count, plural, =0{Parent task} =1{Parent task, 1 subtask} other{Parent task, {count} subtasks}}",
-  "@chatTicketParent": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "chatTicketNoDue": "No due date",
   "chatTicketDueToday": "Due today",
   "chatTicketDueTomorrow": "Due tomorrow",
   "chatTicketDue": "Due {when}",
@@ -3720,6 +3703,17 @@
       }
     }
   },
+  "chatTicketOpenedAgo": "Opened by {name}, {when}",
+  "@chatTicketOpenedAgo": {"placeholders": {"name": {"type": "String"}, "when": {"type": "String"}}},
+  "chatTicketDaysAgo": "{count, plural, =0{today} =1{1 day ago} other{{count} days ago}}",
+  "@chatTicketDaysAgo": {"placeholders": {"count": {"type": "int"}}},
+  "chatTicketBuild": "build {name}",
+  "@chatTicketBuild": {"placeholders": {"name": {"type": "String"}}},
+  "chatTicketTrunk": "trunk",
+  "chatTicketHours": "{logged}h logged, {left}h left",
+  "@chatTicketHours": {"placeholders": {"logged": {"type": "String"}, "left": {"type": "String"}}},
+  "chatTicketSubtasks": "{count, plural, =1{1 subtask} other{{count} subtasks}}",
+  "@chatTicketSubtasks": {"placeholders": {"count": {"type": "int"}}},
   "chatTicketLate": "{count, plural, =1{1 day late} other{{count} days late}}",
   "@chatTicketLate": {
     "placeholders": {

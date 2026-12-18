@@ -7,6 +7,7 @@ import '../../core/domain/entities/account.dart';
 import '../../core/domain/entities/provider_entity.dart';
 import '../../core/domain/entities/ticket.dart';
 import '../../core/domain/value_objects/provider_type.dart';
+import '../../core/domain/value_objects/zentao_module_of.dart';
 import '../../core/navigation/app_nav_state.dart';
 import '../../core/tools/tool_module.dart';
 import '../../core/widgets/app_context_menu.dart';
@@ -23,6 +24,8 @@ import 'presentation/detail/zentao_detail.dart';
 import 'presentation/detail/zentao_detail_menu.dart';
 import 'presentation/detail/zentao_ticket_actions.dart';
 import 'presentation/nav/zentao_nav_pane.dart';
+import 'presentation/providers/bug_module_names_provider.dart';
+import 'presentation/providers/task_module_names_provider.dart';
 import 'presentation/providers/zentao_metrics_providers.dart';
 import 'presentation/providers/zentao_scope_providers.dart';
 import 'presentation/providers/zentao_scope_title_provider.dart';
@@ -115,6 +118,25 @@ class ZentaoModule extends ToolModule {
     scopeId: location.scopeId,
     bugs: location.section.value == 'zentao.bugs',
   ));
+
+  /// A bug's module names come from its product, a task's from its
+  /// execution: one fetch each per run, shared with the boards.
+  @override
+  ProviderListenable<String?>? moduleName(Ticket ticket) {
+    final id = zentaoModuleOf(ticket);
+    if (id == null || id.isEmpty || id == '0') return null;
+    return switch (ticket.providerEntity) {
+      ZenTaoBugEntity(:final product?) => bugModuleNamesProvider((
+        ticket.accountId,
+        product,
+      )).select((names) => names.asData?.value[id]),
+      ZenTaoTaskEntity(:final execution?) => taskModuleNamesProvider((
+        ticket.accountId,
+        execution,
+      )).select((names) => names.asData?.value[id]),
+      _ => null,
+    };
+  }
 
   /// Docs' libraries tree folds away, so a document can take the width.
   @override

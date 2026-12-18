@@ -18,12 +18,12 @@ import '../../../../core/util/labels.dart';
 import '../../../../core/util/priority_labels.dart';
 import '../../../../core/util/ticket_due_label.dart';
 import '../../../../core/util/zentao_labels.dart';
+import '../../../../core/widgets/priority_bars.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/detail/presentation/widgets/detail_section_card.dart';
 import '../../domain/usecases/list_zentao_ticket_facts.dart';
 import '../providers/bug_module_names_provider.dart';
 import '../providers/task_module_names_provider.dart';
-import '../widgets/priority_bars.dart';
 import 'zentao_detail_facts.dart';
 import 'zentao_detail_field_row.dart';
 

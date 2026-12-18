@@ -7,6 +7,7 @@ import '../../../../core/domain/usecases/describe_ticket_flow.dart';
 import '../../../../core/domain/usecases/find_ticket_due.dart';
 import '../../../../core/domain/value_objects/linked_item_kind.dart';
 import '../../../../core/domain/value_objects/provider_type.dart';
+import '../../../../core/util/ticket_due_label.dart' show TicketDueTone;
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/usecases/find_linked_ticket.dart';
 import '../../domain/usecases/parse_merge_request_link.dart';
@@ -49,23 +50,18 @@ String? ticketKind(String url) =>
         ? 'issue'
         : null);
 
-/// The quiet line beside the reference: how bad a bug is, when a task is due,
-/// how urgent a story is, where an issue or a merge request is. Of one not
-/// loaded, only what its link says.
+/// The quiet line beside the reference: the product a bug is in, the
+/// execution a task is in, how urgent a story is, where an issue or a merge
+/// request is. Of one not loaded, only what its link says.
 String ticketMeta(BuildContext context, Ticket? ticket, String url) {
   final l = AppL10n.of(context);
-  // How many files a merge request touches is said under its title.
+  // How bad a bug is, when a task is due and how many files a merge request
+  // touches are said under the title.
   final project = const ParseMergeRequestLink()(url)?.project ?? '';
   if (ticket == null) return project;
   return switch (ticket.providerEntity) {
-    ZenTaoBugEntity(:final severity) => switch (severity ?? ticket.severity) {
-      final level? when level > 0 => l.chatTicketSeverity(level),
-      _ => '',
-    },
-    ZenTaoTaskEntity(:final isParent, :final subtasks)
-        when isParent || subtasks.isNotEmpty =>
-      l.chatTicketParent(subtasks.length),
-    ZenTaoTaskEntity() => _due(context, ticket),
+    ZenTaoBugEntity(:final productName) => productName ?? '',
+    ZenTaoTaskEntity(:final executionName) => executionName ?? '',
     GitLabItemEntity() || GitHubItemEntity() => project,
     _ when ticketKind(url) == 'story' => l.chatTicketPriority(
       ticket.priority.level + 1,
@@ -75,15 +71,19 @@ String ticketMeta(BuildContext context, Ticket? ticket, String url) {
 }
 
 /// "Due today", "Due Thursday", "2 days late" — late only while there is
-/// still work to do on it.
-String _due(BuildContext context, Ticket ticket) {
+/// still work to do on it; due today or before (and not late) is [soon].
+/// Null without a due date.
+({String text, TicketDueTone tone})? ticketDue(
+  BuildContext context,
+  Ticket ticket,
+) {
   final l = AppL10n.of(context);
   final now = DateTime.now();
   final due = const FindTicketDue()(ticket, now: now);
-  if (due == null) return l.chatTicketNoDue;
+  if (due == null) return null;
   final open = const DescribeTicketFlow()(ticket)?.open ?? false;
   final locale = Localizations.localeOf(context).toString();
-  return switch (due.days) {
+  final text = switch (due.days) {
     final d when d < 0 && open => l.chatTicketLate(-d),
     0 => l.chatTicketDueToday,
     1 => l.chatTicketDueTomorrow,
@@ -93,4 +93,10 @@ String _due(BuildContext context, Ticket ticket) {
     ),
     _ => l.chatTicketDue(DateFormat.yMMMd(locale).format(due.day)),
   };
+  final tone = switch (due.days) {
+    < 0 when open => TicketDueTone.late,
+    <= 0 => TicketDueTone.soon,
+    _ => TicketDueTone.plain,
+  };
+  return (text: text, tone: tone);
 }

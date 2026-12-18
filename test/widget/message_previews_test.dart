@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:work_nexus/core/database/database.dart';
+import 'package:work_nexus/core/domain/entities/provider_entity.dart';
 import 'package:work_nexus/core/domain/entities/ticket.dart';
 import 'package:work_nexus/core/domain/value_objects/priority.dart';
 import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
@@ -79,6 +80,17 @@ Ticket _ticket(String url) {
     providerStatus: stage,
     sourceHash: '',
     assignee: id == '1' ? 'dyno' : 'lisa',
+    // As a synced bug or task has: what its card says under the title.
+    providerEntity: switch (link[1]) {
+      'bug' => TicketProviderEntity.zentaoBug(
+        severity: 2,
+        bugType: 'codeerror',
+        openedBy: 'Lisa',
+        openedDate: DateTime(2026, 10, 12),
+      ),
+      'task' => const TicketProviderEntity.zentaoTask(left: 2),
+      _ => null,
+    },
   );
 }
 

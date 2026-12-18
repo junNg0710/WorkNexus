@@ -136,6 +136,10 @@ abstract class ToolModule {
     ToolLocation location,
   ) => null;
 
+  /// The name of the module [ticket] sits in, for its card in a chat; null
+  /// when the tool has none, or until it is known.
+  ProviderListenable<String?>? moduleName(Ticket ticket) => null;
+
   /// Builds the slide-over detail body for [ticket] (only called when
   /// `ticket.providerType == providerType`), or null to use the standard tabbed panel.
   Widget? buildDetail(

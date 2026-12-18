@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/domain/value_objects/priority.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radii.dart';
-import '../../../../core/theme/app_sizes.dart';
-import '../../../../core/theme/semantic.dart';
+import '../domain/value_objects/priority.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_radii.dart';
+import '../theme/app_sizes.dart';
+import '../theme/semantic.dart';
 
 /// A priority as four rising bars, as many lit as it is urgent, in its
 /// colour; [label] names it for a tooltip and screen readers.

@@ -94,6 +94,8 @@ class AppSizes extends ThemeExtension<AppSizes> {
   double get linkPreviewTile => 40; // a page without a picture: its globe
   double get linkPreviewSite => 16; // the site's letter before its address
   double get mrChangeCell => 7; // a cell of a merge request's change bar
+  double get taskHoursBar => 56; // a task's hours on its card, never wider
+  double get taskHoursBarThick => 4; // and how thick that bar is
   double get ticketProgress => 220; // a row's steps, at most
   double get ticketProgressBar => 3; // and how thick they are
   double get ticketRowAction => 74; // a row's button, at least

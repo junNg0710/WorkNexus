@@ -14,11 +14,11 @@ import '../../../../core/util/priority_labels.dart';
 import '../../../../core/util/ticket_due_label.dart';
 import '../../../../core/util/ticket_flow_labels.dart';
 import '../../../../core/util/zentao_labels.dart';
+import '../../../../core/widgets/priority_bars.dart';
 import '../../../../core/widgets/tinted_pill.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/zentao_list_column.dart';
 import '../util/zentao_list_format.dart';
-import '../widgets/priority_bars.dart';
 import '../widgets/zentao_card_people.dart';
 import 'zentao_list_status_cell.dart';
 
