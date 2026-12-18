@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/error/result.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/chat_message.dart';
 import '../../domain/usecases/is_sticker_attachment.dart';
@@ -23,9 +24,10 @@ const double _kImagePlaceholderHeight = 180;
 const double _kImagePlaceholderWidth = 280;
 
 /// An image without a bubble, rounded, with a line round it unless it is a
-/// sticker. Its box is sized from the width and
-/// height the message carries before any byte arrives, so the list does not
-/// jump. Inline it shows the server's thumbnail when there is one; until the
+/// sticker. A photo's box is sized from the width and height the message
+/// carries before any byte arrives, so the list does not jump. A sticker
+/// always takes the same square ([AppSizes.chatSticker]), whatever size it
+/// was sent at (the sets went out at 128, 200 or 256), so stickers match. Inline it shows the server's thumbnail when there is one; until the
 /// original is downloaded a badge shows its size, and a tap downloads it and
 /// then opens the viewer (if the image is still on screen).
 class ChatImageBody extends ConsumerWidget {
@@ -40,9 +42,9 @@ class ChatImageBody extends ConsumerWidget {
   final ChatMessage message;
   final ImageContent image;
 
-  /// Display size: the image scaled down (never up) into the max box, or a
+  /// A photo's display size: scaled down (never up) into the max box, or a
   /// fixed placeholder when the sender did not record a size.
-  Size get _size {
+  Size get _photoSize {
     final w = image.width;
     final h = image.height;
     if (w == null || h == null || w <= 0 || h <= 0) {
@@ -86,11 +88,16 @@ class ChatImageBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final radius = ChatMediaFrame.radiusOf(context);
-    final size = _size;
     final isSticker =
         ref.watch(stickerAttachmentTestProvider).value ??
         const IsStickerAttachment();
-    final lined = !isSticker(image);
+    final sticker = isSticker(image);
+    final lined = !sticker;
+    final size = sticker ? Size.square(context.sizes.chatSticker) : _photoSize;
+    // A sticker is shown whole in its square; a photo fills its box.
+    final fit = sticker ? BoxFit.contain : BoxFit.cover;
+    final cacheWidth = (size.width * MediaQuery.devicePixelRatioOf(context))
+        .round();
     // An own image not uploaded yet has no file on the server: it shows the
     // picked bytes while it is sent (no progress over them).
     final local = image.fileId == 0 && message.sendState != SendState.sent
@@ -103,10 +110,9 @@ class ChatImageBody extends ConsumerWidget {
           size: size,
           child: Image.memory(
             local,
-            fit: BoxFit.cover,
+            fit: fit,
             gaplessPlayback: true,
-            cacheWidth: (size.width * MediaQuery.devicePixelRatioOf(context))
-                .round(),
+            cacheWidth: cacheWidth,
           ),
         ),
       );
@@ -123,10 +129,9 @@ class ChatImageBody extends ConsumerWidget {
       // by make fast scrolling stutter.
       AsyncData(value: Ok(:final value)) => Image.memory(
         value,
-        fit: BoxFit.cover,
+        fit: fit,
         gaplessPlayback: true,
-        cacheWidth: (size.width * MediaQuery.devicePixelRatioOf(context))
-            .round(),
+        cacheWidth: cacheWidth,
       ),
       AsyncData(value: Err()) || AsyncError() => ColoredBox(
         color: c.surface,

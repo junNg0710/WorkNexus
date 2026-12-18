@@ -81,6 +81,8 @@ class AppSizes extends ThemeExtension<AppSizes> {
   double get chatMembersRow => 46; // a group's faces in the Info tab
   double get chatLinkThumb => 44; // a link's picture in the panel
   double get chatChip => 26; // reactions and "N replies" under a message
+  double get chatSticker =>
+      128; // a sticker in the chat, whatever size it was sent at
   double get ticketCard => 420; // a ticket shown under its message
   double get ticketList => 480; // several of them, a row each
   double get previewGap => 3; // between a message and what hangs on it
