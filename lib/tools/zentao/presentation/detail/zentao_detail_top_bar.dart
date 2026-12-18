@@ -18,11 +18,14 @@ import '../../../../core/widgets/zentao_kind_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/detail/presentation/widgets/detail_back_button.dart';
 import '../../../../shared/detail/presentation/widgets/detail_layout_toggle_button.dart';
+import '../../../../shared/detail/presentation/widgets/detail_pin_button.dart';
+import '../../../../shared/detail/presentation/widgets/detail_step_buttons.dart';
 import 'zentao_detail_menu_button.dart';
 
-/// The bar over a ZenTao bug's or task's page: back, what it is (a tap
-/// copies its ID), then edit, open in the browser, the "⋯" menu, the layout
-/// switch and close.
+/// The bar over a ZenTao bug's or task's page: back, previous / next through
+/// the list it was opened from, what it is (a tap copies its ID), then edit,
+/// open in the browser, the "⋯" menu, the layout switch, pin and close — the
+/// way through the tickets and the pin as on every other ticket page.
 class ZenTaoDetailTopBar extends ConsumerWidget {
   const ZenTaoDetailTopBar({super.key, required this.ticket, this.onClose});
 
@@ -46,6 +49,7 @@ class ZenTaoDetailTopBar extends ConsumerWidget {
           spacing: s.xxs,
           children: [
             const DetailBackButton(),
+            const DetailStepButtons(),
             Tooltip(
               message: l.copyId,
               child: InkWell(
@@ -97,6 +101,7 @@ class ZenTaoDetailTopBar extends ConsumerWidget {
               ),
             ZenTaoDetailMenuButton(ticket: ticket),
             const DetailLayoutToggleButton(),
+            const DetailPinButton(outlined: false),
             AppIconButton(
               icon: LucideIcons.x300,
               tooltip: l.close,
