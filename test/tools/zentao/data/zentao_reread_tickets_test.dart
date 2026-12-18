@@ -146,6 +146,11 @@ void main() {
       ], boardLabel: _board);
 
       expect(res, isA<Err<void>>());
+      // Kept, by the user's choice: only this board's marker goes.
+      final rows = await (db.select(
+        db.tickets,
+      )..where((t) => t.id.equals('zt:bug:1'))).get();
+      expect(rows, hasLength(1));
       final gone = await stored(1);
       expect(gone.providerStatus, 'active');
       expect(gone.labels, isNot(contains(_board)));
