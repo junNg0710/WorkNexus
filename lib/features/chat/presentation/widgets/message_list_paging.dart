@@ -203,9 +203,9 @@ mixin MessageListPaging on ConsumerState<MessageList> {
     jump.holdPlace(anchor);
   }
 
-  /// Leaves a jump window for the newest messages, scrolled to the bottom.
+  /// Leaves a jump window for the newest messages, kept at the bottom.
   void backToLatest() {
-    jump.release();
+    jump.toLatest();
     ref.read(chatMessageWindowProvider(widget.thread).notifier).state =
         const LiveWindow(ChatController.pageSize);
     extent.reset();

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'message_jump.dart';
 import 'message_list_anchor.dart';
+import 'message_row_at.dart';
 
 /// Wraps the message list's sliver (a [SliverList] of [rows]) and, while
 /// [jump] has a target among them, corrects the scroll offset during layout
@@ -80,7 +81,8 @@ class _RenderMessageJumpSliver extends RenderProxySliver {
   set rows(List<Object> value) {
     if (identical(value, _rows)) return;
     _rows = value;
-    if (_jump.target != null || _jump.place != null) markNeedsLayout();
+    if (_jump.latest) _jump.latestRowsChanged();
+    if (_holding) markNeedsLayout();
   }
 
   double _cacheExtent;
@@ -101,6 +103,14 @@ class _RenderMessageJumpSliver extends RenderProxySliver {
   bool _hidden = false;
   int _corrections = 0;
 
+  /// While kept at the newest row: where the list was when this frame's
+  /// layout began, and whether that is known for this frame.
+  double _frameStart = 0;
+  bool _frameStartKnown = false;
+
+  bool get _holding =>
+      _jump.target != null || _jump.place != null || _jump.latest;
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
@@ -115,6 +125,13 @@ class _RenderMessageJumpSliver extends RenderProxySliver {
 
   @override
   void performLayout() {
+    if (_jump.latest && !_frameStartKnown) {
+      _frameStartKnown = true;
+      _frameStart = _pixels;
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => _frameStartKnown = false,
+      );
+    }
     super.performLayout();
     _walkBack();
     final hidden = _hidden;
@@ -161,14 +178,27 @@ class _RenderMessageJumpSliver extends RenderProxySliver {
     // The list is fixing its own offsets first.
     if (geometry!.scrollOffsetCorrection != null) return;
     if (_jump.target != null) return _centre(list, _jump.target!);
-    if (_jump.place != null) _keepPlace(list, _jump.place!);
+    if (_jump.place != null) return _keepPlace(list, _jump.place!);
+    if (_jump.latest) _keepAtLatest();
+  }
+
+  /// Back at the bottom of the newest row when the rows laid out there moved
+  /// the list off it — before the frame is painted, so it lands there in one
+  /// motion. Only in a frame that began there: a glide down is left to run,
+  /// and its last frame is the one put right.
+  void _keepAtLatest() {
+    if (_frameStart.abs() >= 0.5 || !_jump.holdsLatest(_frameTime)) return;
+    final delta = _deltaTo(0);
+    if (delta.abs() < 0.5) return;
+    _hidden = true;
+    _scrollBy(delta);
   }
 
   void _centre(RenderSliverMultiBoxAdaptor list, int target) {
     final index = MessageJump.indexIn(_rows, target);
     if (index < 0 || !_jump.holds(_frameTime)) return;
     _hidden = _jump.seeking;
-    final row = _rowAt(list, index);
+    final row = messageRowAt(list, index);
     if (row == null) return;
     final c = constraints;
     final delta = _deltaTo(
@@ -188,7 +218,7 @@ class _RenderMessageJumpSliver extends RenderProxySliver {
   /// it — before the frame is painted, so it is never seen pushed away.
   void _keepPlace(RenderSliverMultiBoxAdaptor list, MessageListAnchor place) {
     final index = place.indexIn(_rows);
-    final row = index < 0 ? null : _rowAt(list, index);
+    final row = index < 0 ? null : messageRowAt(list, index);
     if (row == null) return _jump.settlePlace();
     final delta = _deltaTo(place.pixelsFor(row.start + row.height));
     // There (or as near as the list's extent allows).
@@ -208,7 +238,7 @@ class _RenderMessageJumpSliver extends RenderProxySliver {
       SchedulerBinding.instance.addPostFrameCallback((_) {
         _corrections = 0;
         if (!attached) return;
-        if (_jump.target != null || _jump.place != null) markNeedsLayout();
+        if (_holding) markNeedsLayout();
       });
     }
     geometry = SliverGeometry(scrollOffsetCorrection: delta);
@@ -221,46 +251,19 @@ class _RenderMessageJumpSliver extends RenderProxySliver {
         : binding.currentFrameTimeStamp;
   }
 
-  /// Where row [index] starts (in the list's offsets) and how tall it is;
-  /// estimated from the average row when it is not laid out. Null when
-  /// nothing is laid out.
-  ({double start, double height, bool laidOut})? _rowAt(
-    RenderSliverMultiBoxAdaptor list,
-    int index,
-  ) {
-    final first = list.firstChild;
-    final last = list.lastChild;
-    if (first == null || last == null) return null;
-    for (RenderBox? box = first; box != null; box = list.childAfter(box)) {
-      if (list.indexOf(box) != index) continue;
-      final offset = list.childScrollOffset(box);
-      if (offset == null) break;
-      return (start: offset, height: box.size.height, laidOut: true);
-    }
-    final start = list.childScrollOffset(first);
-    final lastOffset = list.childScrollOffset(last);
-    if (start == null || lastOffset == null) return null;
-    final firstIndex = list.indexOf(first);
-    final lastIndex = list.indexOf(last);
-    final end = lastOffset + last.size.height;
-    final average = (end - start) / (lastIndex - firstIndex + 1);
-    // Reversed or not, offsets grow with the index.
-    return (
-      start: index > lastIndex
-          ? end + average * (index - lastIndex - 1)
-          : start - average * (firstIndex - index),
-      height: average,
-      laidOut: false,
-    );
+  /// The scroll position this layout is at.
+  double get _pixels {
+    final c = constraints;
+    // Where this sliver starts in the viewport, when it starts inside it.
+    final lead = c.viewportMainAxisExtent - c.remainingPaintExtent;
+    return c.precedingScrollExtent + c.scrollOffset - lead;
   }
 
   /// How far to scroll for the scroll position to become [pixels], within
   /// the list's extent.
   double _deltaTo(double pixels) {
     final c = constraints;
-    // Where this sliver starts in the viewport, when it starts inside it.
-    final lead = c.viewportMainAxisExtent - c.remainingPaintExtent;
-    final now = c.precedingScrollExtent + c.scrollOffset - lead;
+    final now = _pixels;
     final maxPixels =
         c.precedingScrollExtent +
         geometry!.scrollExtent -

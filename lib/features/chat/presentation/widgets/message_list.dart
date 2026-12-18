@@ -131,6 +131,9 @@ class _MessageListState extends ConsumerState<MessageList>
   void _scrollToLatest() {
     if (window is AroundWindow) return backToLatest();
     if (!_scroll.hasClients) return;
+    // A row held centred or in place would pull the list back; the rows
+    // laid out on the way could leave it short.
+    _jump.toLatest();
     if (_scroll.offset > _kAnimateLimit) return _scroll.jumpTo(0);
     _scroll.animateTo(0, duration: _kScrollDuration, curve: Curves.easeOut);
   }

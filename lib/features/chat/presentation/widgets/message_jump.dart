@@ -21,7 +21,8 @@ import 'messages_behind_input.dart';
 /// to.
 ///
 /// The same way, it keeps the row being read in place while newer rows are
-/// added below it ([holdPlace]).
+/// added below it ([holdPlace]), and the list at its newest row once sent
+/// there ([toLatest]).
 class MessageJump extends ChangeNotifier {
   /// How many older pages a jump may load to find its message.
   static const maxPages = 20;
@@ -33,6 +34,10 @@ class MessageJump extends ChangeNotifier {
 
   /// A row that is in the list but never reached is let go after this.
   static const _giveUpAfter = Duration(seconds: 2);
+
+  /// How long the list is kept at its newest row once there, and after its
+  /// rows last changed.
+  static const _latestFor = Duration(seconds: 1);
 
   int? _target;
   bool _arrived = false;
@@ -48,12 +53,48 @@ class MessageJump extends ChangeNotifier {
 
   MessageListAnchor? _place;
 
+  bool _latest = false;
+  Duration? _latestSince;
+
+  /// Sent to the newest row: kept there as rows are laid out on the way or
+  /// grow, rather than left short of it.
+  bool get latest => _latest;
+
+  /// Lets go of any row held and keeps the list at its newest row from the
+  /// frame it gets there: the rows it passes on the way, laid out again, can
+  /// move it (their sizes changed while off screen).
+  void toLatest() {
+    _generation++;
+    _finish(false);
+    _target = null;
+    _place = null;
+    _latest = true;
+    _latestSince = null;
+    notifyListeners();
+  }
+
+  /// The rows changed (the latest page came in): kept at the newest row for
+  /// [_latestFor] again. Mid-build: nothing to notify.
+  void latestRowsChanged() => _latestSince = null;
+
+  /// From the list's layout, at frame time [now], at its newest row: whether
+  /// it is still to be kept there.
+  bool holdsLatest(Duration? now) {
+    if (!_latest) return false;
+    if (now == null) return true;
+    final since = _latestSince ??= now;
+    if (now - since <= _latestFor) return true;
+    _latest = false;
+    return false;
+  }
+
   /// The row to keep where it is as the rows added below it are laid out.
   MessageListAnchor? get place => _place;
 
   /// Keeps [anchor]'s row where it is in the coming layout: put back before
   /// that frame is painted, so the added rows never push it away.
   void holdPlace(MessageListAnchor anchor) {
+    _latest = false;
     _place = anchor;
     notifyListeners();
   }
@@ -76,6 +117,7 @@ class MessageJump extends ChangeNotifier {
   void aim(int serverId) {
     _finish(false);
     _generation++;
+    _latest = false;
     _target = serverId;
     _arrived = false;
     _heldSince = null;
@@ -148,6 +190,7 @@ class MessageJump extends ChangeNotifier {
     _generation++;
     _finish(false);
     _place = null;
+    _latest = false;
     if (_target == null) return;
     _target = null;
     notifyListeners();
