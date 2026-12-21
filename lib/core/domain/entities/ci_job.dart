@@ -7,7 +7,7 @@ import 'ci_upload.dart';
 part 'ci_job.freezed.dart';
 
 /// A CI job, as its card in a chat shows it: which run of which action, how
-/// each platform's leg went, what it uploaded and who started it.
+/// each platform's leg went, what it built and uploaded and who started it.
 @freezed
 abstract class CiJob with _$CiJob {
   const factory CiJob({
@@ -27,6 +27,11 @@ abstract class CiJob with _$CiJob {
     String? environment,
     @Default(<CiJobLeg>[]) List<CiJobLeg> legs,
     @Default(<CiUpload>[]) List<CiUpload> uploads,
+
+    /// The files it built and the server keeps, by name, with their size in
+    /// bytes when the server says. A phone on the server's network fetches
+    /// them straight from it.
+    @Default(<String, int?>{}) Map<String, int?> files,
 
     /// Who started it, as the server names them.
     String? startedBy,

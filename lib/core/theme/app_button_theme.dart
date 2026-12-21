@@ -123,13 +123,17 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
 /// hover/focus/pressed overlay is drawn in — `onAccent` for filled variants (so
 /// the fill lightens/darkens), the foreground role otherwise. Size, padding,
 /// text style, and shape are applied later by the widget.
+/// How much of a disabled control shows: its ink at this alpha, or the
+/// whole control at this opacity.
+const kDisabledAlpha = 0.38;
+
 ButtonStyle _style({
   required Color foreground,
   required Color stateLayer,
   Color? background,
   BorderSide? side,
 }) {
-  const disabledAlpha = 0.38;
+  const disabledAlpha = kDisabledAlpha;
   final baseBg = background ?? Colors.transparent;
   return ButtonStyle(
     foregroundColor: WidgetStateProperty.resolveWith(

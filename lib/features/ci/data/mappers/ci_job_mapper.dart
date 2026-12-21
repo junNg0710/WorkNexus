@@ -1,6 +1,7 @@
 import '../../../../core/domain/entities/ci_job.dart';
 import '../../../../core/domain/entities/ci_job_leg.dart';
 import '../../../../core/domain/entities/ci_upload.dart';
+import '../../../../core/domain/value_objects/ci_build_file.dart';
 import '../../../../core/domain/value_objects/ci_job_state.dart';
 
 /// The server's JSON for a job (`GET /api/v1/jobs/{id}`) → [CiJob]. Lenient:
@@ -9,6 +10,10 @@ abstract final class CiJobMapper {
   static CiJob fromJson(Map<String, dynamic> json) {
     final params = _map(json['action_params']);
     final state = CiJobState.parse(_str(json['state']));
+    final files = {
+      for (final MapEntry(:key, :value) in _map(json['artifacts']).entries)
+        if (key.trim().isNotEmpty) key.trim(): _int(value),
+    };
     final legs = [
       for (final leg in _list(_map(json['run'])['legs'])) ?_leg(_map(leg)),
     ];
@@ -40,8 +45,10 @@ abstract final class CiJobMapper {
         for (final MapEntry(:key, :value) in _map(
           json['firebase_uploads'],
         ).entries)
-          if (key.trim().isNotEmpty) _upload(key.trim(), _map(value)),
+          if (key.trim().isNotEmpty)
+            _upload(key.trim(), _map(value), files[key.trim()]),
       ],
+      files: files,
       startedBy: _str(json['created_by']),
       createdAt: _date(json['created_at']),
       startedAt: _date(json['started_at']),
@@ -63,16 +70,15 @@ abstract final class CiJobMapper {
     );
   }
 
-  static CiUpload _upload(String file, Map<String, dynamic> json) => CiUpload(
-    file: file,
-    platform: switch (file.split('.').last.toLowerCase()) {
-      'apk' || 'aab' => 'android',
-      'ipa' => 'ios',
-      _ => null,
-    },
-    installUrl: _str(json['tester_url']),
-    size: _int(json['size']),
-  );
+  /// [built]: the file's size in the job's own list of files, which an
+  /// upload does not repeat.
+  static CiUpload _upload(String file, Map<String, dynamic> json, int? built) =>
+      CiUpload(
+        file: file,
+        platform: ciFilePlatform(file),
+        installUrl: _str(json['tester_url']),
+        size: _int(json['size']) ?? built,
+      );
 
   static Map<String, dynamic> _map(Object? v) =>
       v is Map<String, dynamic> ? v : const {};

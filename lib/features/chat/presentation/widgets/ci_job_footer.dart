@@ -37,7 +37,7 @@ class CiJobFooter extends ConsumerWidget {
     final l = AppL10n.of(context);
     final s = context.spacing;
     final ink = PreviewInk.of(context);
-    final (:main, :more) = const ListCiJobActions()(job);
+    final (:main, :more) = const ListCiJobActions()(job, link);
     final at = job.createdAt ?? job.startedAt;
     final who = job.startedBy;
     final ago = at == null ? null : ciAgo(l, at);
@@ -105,15 +105,7 @@ class _InstallButtonState extends State<_InstallButton> {
     controller: _menu,
     style: appMenuAnchorStyle,
     alignmentOffset: Offset(0, context.spacing.xs),
-    menuChildren: [
-      CiInstallPanel(
-        link: widget.link,
-        uploads: [
-          for (final upload in widget.job.uploads)
-            if (upload.installUrl != null) upload,
-        ],
-      ),
-    ],
+    menuChildren: [CiInstallPanel(link: widget.link, job: widget.job)],
     builder: (context, controller, _) => TicketMainAction(
       label: AppL10n.of(context).ciInstall,
       onTap: () async {

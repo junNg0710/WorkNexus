@@ -3965,14 +3965,6 @@
   "ciScanAndroid": "Scan with an Android phone to install from Firebase. It works on any network, for testers signed in to Firebase.",
   "ciScanIos": "Scan with an iPhone to install from Firebase. It works on any network, for testers signed in to Firebase.",
   "ciDownloadHere": "Download to this computer",
-  "ciInstallQr": "QR code to install on {platform}",
-  "@ciInstallQr": {
-    "placeholders": {
-      "platform": {
-        "type": "String"
-      }
-    }
-  },
   "chatLinkPreviews": "Link previews",
   "chatLinkPreviewsOff": "Off",
   "chatLinkPreviewsMinimal": "Minimal",
@@ -4001,5 +3993,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "ciSourceFirebase": "Firebase",
+  "ciSourceLocal": "Local",
+  "ciFromLocal": "From {host} on this network",
+  "@ciFromLocal": {
+    "placeholders": {
+      "host": {"type": "String"}
+    }
+  },
+  "ciScanLocalAndroid": "Scan with an Android phone on the same network to download the APK straight from the CI server.",
+  "ciScanLocalIos": "Scan with an iPhone on the same network to install straight from the CI server. The phone must trust its certificate."
 }

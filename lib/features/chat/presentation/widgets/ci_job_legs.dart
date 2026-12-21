@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/domain/entities/ci_job.dart';
 import '../../../../core/domain/entities/ci_job_leg.dart';
+import '../../../../core/domain/value_objects/ci_build_file.dart';
 import '../../../../core/domain/value_objects/ci_job_state.dart';
 import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_radii.dart';
@@ -108,12 +109,18 @@ class _Leg extends StatelessWidget {
     final upload = job.uploads
         .where((u) => u.platform == leg.platform)
         .firstOrNull;
+    final file =
+        upload?.file ??
+        job.files.keys
+            .where((f) => ciFilePlatform(f) == leg.platform)
+            .firstOrNull;
     final (detail, failed) = switch (leg.state) {
-      CiJobState.succeeded when upload != null => (
+      CiJobState.succeeded when file != null => (
         [
-          upload.file,
-          if (upload.size case final size?) _size(size),
-          l.ciOnFirebase,
+          file,
+          if (job.files[file] ?? upload?.size case final size?)
+            ciFileSize(size),
+          if (upload?.installUrl != null) l.ciOnFirebase,
         ].join(', '),
         false,
       ),
@@ -183,17 +190,5 @@ class _Leg extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  /// "394.4 MB".
-  static String _size(int bytes) {
-    const units = ['B', 'KB', 'MB', 'GB'];
-    var value = bytes.toDouble();
-    var unit = 0;
-    while (value >= 1024 && unit < units.length - 1) {
-      value /= 1024;
-      unit++;
-    }
-    return '${value.toStringAsFixed(unit == 0 ? 0 : 1)} ${units[unit]}';
   }
 }

@@ -91,3 +91,15 @@ CiJob? watchCiJob(WidgetRef ref, String url) {
   if (jobs == null || !isCiJobLink(url)) return null;
   return ref.watch(jobs.preview(url)).job;
 }
+
+/// A file's size as the CI shows it: "394.4 MB".
+String ciFileSize(int bytes) {
+  const units = ['B', 'KB', 'MB', 'GB'];
+  var value = bytes.toDouble();
+  var unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return '${value.toStringAsFixed(unit == 0 ? 0 : 1)} ${units[unit]}';
+}

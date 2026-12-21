@@ -2342,7 +2342,6 @@
   "ciScanAndroid": "Quét bằng điện thoại Android để cài từ Firebase. Dùng được ở mọi mạng, cho tester đã đăng nhập Firebase.",
   "ciScanIos": "Quét bằng iPhone để cài từ Firebase. Dùng được ở mọi mạng, cho tester đã đăng nhập Firebase.",
   "ciDownloadHere": "Tải về máy này",
-  "ciInstallQr": "Mã QR để cài trên {platform}",
   "chatLinkPreviews": "Xem trước liên kết",
   "chatLinkPreviewsOff": "Tắt",
   "chatLinkPreviewsMinimal": "Gọn",
@@ -2351,5 +2350,10 @@
   "chatLinkPreviewsMinimalHint": "Mỗi liên kết có một bản xem trước ngắn dưới tin nhắn: tên, trạng thái và các thông tin chính.",
   "chatLinkPreviewsFullHint": "Thẻ đầy đủ với hình ảnh, các bước và việc cần làm tiếp.",
   "ciLeg": "{platform} {what}",
-  "ciByAgo": "{name}, {when}"
+  "ciByAgo": "{name}, {when}",
+  "ciSourceFirebase": "Firebase",
+  "ciSourceLocal": "Nội bộ",
+  "ciFromLocal": "Từ {host} trong mạng này",
+  "ciScanLocalAndroid": "Quét bằng điện thoại Android cùng mạng để tải APK thẳng từ server CI.",
+  "ciScanLocalIos": "Quét bằng iPhone cùng mạng để cài thẳng từ server CI. Điện thoại phải tin chứng chỉ của server."
 }

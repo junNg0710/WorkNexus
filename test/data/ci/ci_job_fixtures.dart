@@ -4,6 +4,7 @@ Map<String, dynamic> sampleCiJobJson({
   String state = 'succeeded',
   List<Map<String, dynamic>>? legs,
   Map<String, dynamic>? uploads,
+  Map<String, dynamic>? artifacts,
   String? failure,
 }) => {
   'id': 'j-sample-472',
@@ -60,7 +61,7 @@ Map<String, dynamic> sampleCiJobJson({
   'finished_at': '2026-12-18T01:18:00Z',
   'failure': failure,
   'last_line': 'Archiving',
-  'artifacts': <String, dynamic>{},
+  'artifacts': artifacts ?? <String, dynamic>{},
   'steps': <dynamic>[],
   'warnings': <dynamic>[],
 };

@@ -58,4 +58,23 @@ void main() {
     expect(job.failure, isNull);
     expect(job.createdAt, isNull);
   });
+
+  test("reads the files the job built, and an upload's size from them", () {
+    final job = CiJobMapper.fromJson(
+      sampleCiJobJson(
+        artifacts: {
+          'sample-1.0.0-1.apk': 2048,
+          'sample-1.0.0-1.ipa': '1024',
+          ' ': 1,
+          'notes.txt': 'large',
+        },
+      ),
+    );
+    expect(job.files, {
+      'sample-1.0.0-1.apk': 2048,
+      'sample-1.0.0-1.ipa': 1024,
+      'notes.txt': null,
+    });
+    expect(job.uploads.map((u) => u.size), [2048, 1024]);
+  });
 }
