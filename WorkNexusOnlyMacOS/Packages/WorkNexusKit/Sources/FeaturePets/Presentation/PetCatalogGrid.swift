@@ -38,7 +38,11 @@ struct PetGalleryToolbar: View {
     }
 }
 
-/// The catalogue's pets, a page at a time: the next page loads as the last card comes into view.
+/// The catalogue's pets, a page at a time: "Load more" brings the next page.
+///
+/// Never on its own as the last card appears: the settings page is drawn whole (`NativeScroll`), so every card "appears"
+/// at once, and each page then asked for the next until the whole catalogue was on the page - seconds to open it, and
+/// every poster in memory.
 struct PetCatalogGrid: View {
     @Environment(\.appTheme) private var theme
     let gallery: PetGalleryModel
@@ -59,10 +63,20 @@ struct PetCatalogGrid: View {
             LazyVGrid(columns: PetCardMetrics.columns, alignment: .leading, spacing: theme.spacing.s10) {
                 ForEach(gallery.pets) { pet in
                     PetCatalogCard(pet: pet, library: library, selected: selectedId == pet.id, onSelect: onSelect)
-                        .onAppear { if pet.id == gallery.pets.last?.id { Task { await gallery.loadMore() } } }
                 }
             }
-            if gallery.isLoading { AppInlineSpinner().frame(maxWidth: .infinity) }
+            if gallery.isLoading {
+                AppInlineSpinner().frame(maxWidth: .infinity)
+            } else if gallery.hasMore {
+                HStack(spacing: theme.spacing.s10) {
+                    AppButton(appString("pagedLoadMore", "Load more"), systemImage: "arrow.down.circle", kind: .secondary) {
+                        Task { await gallery.loadMore() }
+                    }
+                    Text(appFormat("leaderLoadedOf", "%1$@ of %2$@ loaded", "\(gallery.pets.count)", "\(max(gallery.total, gallery.pets.count))"))
+                        .font(theme.typography.meta).foregroundStyle(theme.colors.tx3)
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
     }
 }

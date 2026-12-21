@@ -99,16 +99,13 @@ final class PetLayerTests: XCTestCase {
         XCTAssertGreaterThan((1480 - edge.start) / edge.travel, 0.5)
     }
 
-    func testOverTheAppsWindowTheFloatingPetStrollsItsWholeWidth() {
-        let screen = CGRect(x: 0, y: 0, width: 1512, height: 950), window = CGRect(x: 100, y: 50, width: 1200, height: 800)
-        let over = FloatingPetPanel.strip(home: 700, petWidth: 96, span: FloatingPetPanel.strollSpan, screen: screen, window: window)
-        XCTAssertEqual(over.start, 100 + 48); XCTAssertEqual(over.travel, 1200 - 96)
-        // A window partly off the screen: only the part on it.
-        let off = FloatingPetPanel.strip(home: 1400, petWidth: 96, span: 360, screen: screen, window: CGRect(x: 1000, y: 0, width: 900, height: 600))
-        XCTAssertEqual(off.start + off.travel + 48, 1512)
-        // Away from the window: the strip around its place.
-        let away = FloatingPetPanel.strip(home: 50, petWidth: 96, span: 360, screen: screen, window: window)
-        XCTAssertEqual(away.travel, 360 - 96)
+    func testAroundItsSpotThePetNeverStrollsOffToTheMiddleOfTheScreen() {
+        // Put near the left edge (under the app's window or not): it keeps to the strip from there, far from the middle.
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 950)
+        let near = FloatingPetPanel.strip(home: 183, petWidth: 96, span: FloatingPetPanel.strollSpan, screen: screen)
+        XCTAssertEqual(near.start + near.travel / 2, 183)
+        XCTAssertEqual(near.travel, FloatingPetPanel.strollSpan - 96)
+        XCTAssertLessThan(near.start + near.travel, screen.midX)
     }
 
     func testAFloatingWalkGoesFromWhereThePetStands() {

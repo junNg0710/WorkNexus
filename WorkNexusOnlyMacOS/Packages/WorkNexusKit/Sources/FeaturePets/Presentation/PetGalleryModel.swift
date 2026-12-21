@@ -46,6 +46,14 @@ public final class PetGalleryModel {
         await load(last.next, generation: generation)
     }
 
+    /// Back to the first page: what "Load more" added is dropped, so the gallery is light to draw when it is shown
+    /// again (the model lives as long as the app; hundreds of cards took seconds to build each time).
+    public func trim() {
+        guard pets.count > Self.pageSize, !isLoading else { return }
+        pets = Array(pets.prefix(Self.pageSize))
+        lastQuery?.page = 1; hasMore = true
+    }
+
     private func load(_ q: PetQuery, generation mine: Int) async {
         isLoading = true; error = nil
         let outcome = await browse(q)

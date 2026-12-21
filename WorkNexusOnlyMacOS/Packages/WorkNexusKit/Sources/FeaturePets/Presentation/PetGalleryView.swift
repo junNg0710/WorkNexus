@@ -31,6 +31,7 @@ public struct PetGalleryView: View {
             guard !Task.isCancelled else { return }
             await gallery.reloadIfChanged()
         }
+        .onDisappear { gallery.trim() }
     }
 }
 

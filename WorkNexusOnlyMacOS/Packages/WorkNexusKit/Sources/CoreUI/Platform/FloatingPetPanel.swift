@@ -112,13 +112,8 @@ public final class FloatingPetPanel {
     static let strollSpan: CGFloat = 360
 
     /// The strip a pet `petWidth` wide strolls along around `home` (kept inside `screen`): where its middle is at the left
-    /// end, and how many points it can go from there.
-    /// Over the app's `window` (sideways), the strip is the window's width instead.
-    static func strip(home: CGFloat, petWidth: CGFloat, span: CGFloat, screen: CGRect?, window: CGRect? = nil) -> (start: CGFloat, travel: CGFloat) {
-        if let window, window.minX <= home, home <= window.maxX {
-            let left = max(window.minX, screen?.minX ?? window.minX), right = min(window.maxX, screen?.maxX ?? window.maxX)
-            if right - left >= petWidth * 2 { return (left + petWidth / 2, right - left - petWidth) }
-        }
+    /// end, and how many points it can go from there. Under the app's window too: it never strolls off to the middle.
+    static func strip(home: CGFloat, petWidth: CGFloat, span: CGFloat, screen: CGRect?) -> (start: CGFloat, travel: CGFloat) {
         var minX = home - span / 2
         if let screen, screen.width >= span { minX = min(max(minX, screen.minX), screen.maxX - span) }
         return (minX + petWidth / 2, max(span - petWidth, 1))
@@ -130,13 +125,7 @@ public final class FloatingPetPanel {
     private var currentStrip: (start: CGFloat, travel: CGFloat) {
         let screen = Self.screen(at: home)
         if roamsScreen, let screen { return Self.strip(home: home.x, petWidth: petSize.width, span: screen.width, screen: screen) }
-        return Self.strip(home: home.x, petWidth: petSize.width, span: Self.strollSpan, screen: screen, window: Self.appWindowFrame())
-    }
-
-    /// The app's main window on screen (the biggest ordinary one), if it is up.
-    static func appWindowFrame() -> CGRect? {
-        NSApp?.windows.filter { $0.isVisible && !$0.isMiniaturized && !($0 is NSPanel) && $0.level == .normal && $0.frame.width >= 400 }
-            .max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }?.frame
+        return Self.strip(home: home.x, petWidth: petSize.width, span: Self.strollSpan, screen: screen)
     }
 
     /// Where along its strip the pet stands (0 at the left end, 1 at the right) and how long the strip is, in points: what
