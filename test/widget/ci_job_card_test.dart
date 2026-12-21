@@ -40,6 +40,9 @@ class _Jobs implements CiJobs {
   ProviderListenable<CiJobPreview> preview(String url) => _preview(url);
 
   @override
+  ProviderListenable<String?> lanOrigin(String url) => Provider((ref) => null);
+
+  @override
   ProviderListenable<String?> origin(String url) => _origin(url);
 
   @override

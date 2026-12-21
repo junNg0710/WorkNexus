@@ -13,6 +13,7 @@ import '../../../../core/tools/ci_jobs.dart';
 import '../../domain/entities/ci_server.dart';
 import '../../domain/repositories/ci_job_repository.dart';
 import '../../domain/repositories/ci_server_repository.dart';
+import '../../domain/usecases/find_ci_lan_origin.dart';
 import '../../domain/usecases/match_ci_server.dart';
 import '../../domain/usecases/normalize_ci_server.dart';
 
@@ -154,6 +155,26 @@ final ciJobOriginProvider = Provider.autoDispose.family<String?, String>((
   return Uri.tryParse(server.baseUrl)?.origin;
 });
 
+/// Where a phone on the set-up server's network reaches it (see
+/// [FindCiLanOrigin]). Kept: read once a run, and again only for another
+/// server; a failed read is null, so the server's own address is used.
+final ciServerLanOriginProvider = FutureProvider<String?>((ref) async {
+  final server = await ref.watch(ciServerProvider.future);
+  if (server == null) return null;
+  final network = await ref.read(ciServerRepositoryProvider).network(server);
+  final value = network.valueOrNull;
+  return value == null ? null : const FindCiLanOrigin()(value);
+});
+
+/// [CiJobs.lanOrigin] for one job link.
+final ciJobLanOriginProvider = Provider.autoDispose.family<String?, String>((
+  ref,
+  url,
+) {
+  if (ref.watch(ciJobOriginProvider(url)) == null) return null;
+  return ref.watch(ciServerLanOriginProvider).value;
+});
+
 /// [CiJobs] as the chat uses it, wired in `main.dart`.
 class RiverpodCiJobs implements CiJobs {
   RiverpodCiJobs(this._ref);
@@ -166,6 +187,10 @@ class RiverpodCiJobs implements CiJobs {
 
   @override
   ProviderListenable<String?> origin(String url) => ciJobOriginProvider(url);
+
+  @override
+  ProviderListenable<String?> lanOrigin(String url) =>
+      ciJobLanOriginProvider(url);
 
   @override
   Future<Result<void>> run(String url, CiJobCommand command) async {

@@ -7,6 +7,7 @@ import '../../../../core/domain/value_objects/ci_job_link.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/tools/ci_jobs.dart';
 import '../../../../core/widgets/app_context_menu.dart';
 import '../../../../core/widgets/app_icon_button.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -70,7 +71,14 @@ class CiJobFooter extends ConsumerWidget {
         ),
         if (main != null)
           main.kind == CiJobActionKind.install
-              ? _InstallButton(link: link, job: job)
+              ? _InstallButton(
+                  link: link,
+                  job: job,
+                  lanOrigin: switch (ref.watch(ciJobsProvider)) {
+                    final jobs? => ref.watch(jobs.lanOrigin(url)),
+                    null => null,
+                  },
+                )
               : TicketMainAction(
                   label: ciActionLabel(l, main),
                   onTap: () => run(main),
@@ -88,10 +96,15 @@ class CiJobFooter extends ConsumerWidget {
 
 /// "Install", opening the build's install codes over the card.
 class _InstallButton extends StatefulWidget {
-  const _InstallButton({required this.link, required this.job});
+  const _InstallButton({
+    required this.link,
+    required this.job,
+    required this.lanOrigin,
+  });
 
   final CiJobLink link;
   final CiJob job;
+  final String? lanOrigin;
 
   @override
   State<_InstallButton> createState() => _InstallButtonState();
@@ -105,7 +118,13 @@ class _InstallButtonState extends State<_InstallButton> {
     controller: _menu,
     style: appMenuAnchorStyle,
     alignmentOffset: Offset(0, context.spacing.xs),
-    menuChildren: [CiInstallPanel(link: widget.link, job: widget.job)],
+    menuChildren: [
+      CiInstallPanel(
+        link: widget.link,
+        job: widget.job,
+        lanOrigin: widget.lanOrigin,
+      ),
+    ],
     builder: (context, controller, _) => TicketMainAction(
       label: AppL10n.of(context).ciInstall,
       onTap: () async {

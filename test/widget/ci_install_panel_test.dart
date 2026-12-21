@@ -34,7 +34,11 @@ const _job = CiJob(
 );
 
 void main() {
-  Future<void> pump(WidgetTester tester, {bool shown = true}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    bool shown = true,
+    String? lanOrigin,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -49,7 +53,7 @@ void main() {
           home: Scaffold(
             body: Center(
               child: shown
-                  ? const CiInstallPanel(link: _link, job: _job)
+                  ? CiInstallPanel(link: _link, job: _job, lanOrigin: lanOrigin)
                   : const SizedBox(),
             ),
           ),
@@ -179,5 +183,13 @@ void main() {
     await tap(tester, 'Copy link');
     expect(copied, _apk);
     await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets("on the server's network address, the Android code still says "
+      'the CI host set up', (tester) async {
+    await pump(tester, lanOrigin: 'http://10.0.0.5:8080');
+    await tap(tester, 'Local');
+    expect(code(tester).data, 'http://10.0.0.5:8080/j-472/sample-1.0.0.apk');
+    expect(find.text('From ci.example.com on this network'), findsOneWidget);
   });
 }

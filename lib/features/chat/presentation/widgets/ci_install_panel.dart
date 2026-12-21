@@ -27,10 +27,18 @@ import 'ci_job_labels.dart';
 /// below; then its link to copy and the file to download here. Opened again,
 /// it shows what was picked last for this job.
 class CiInstallPanel extends ConsumerWidget {
-  const CiInstallPanel({super.key, required this.link, required this.job});
+  const CiInstallPanel({
+    super.key,
+    required this.link,
+    required this.job,
+    this.lanOrigin,
+  });
 
   final CiJobLink link;
   final CiJob job;
+
+  /// Where a phone on the server's network reaches it, when it says.
+  final String? lanOrigin;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +47,11 @@ class CiInstallPanel extends ConsumerWidget {
     final s = context.spacing;
     final t = context.typography;
     final key = ciJobWebUrl(link);
-    final options = const ListCiInstallOptions()(job, link);
+    final options = const ListCiInstallOptions()(
+      job,
+      link,
+      lanOrigin: lanOrigin,
+    );
     final pick = ref.watch(ciInstallPicksProvider.select((m) => m[key]));
     final choice = const ChooseCiInstall()(
       options,

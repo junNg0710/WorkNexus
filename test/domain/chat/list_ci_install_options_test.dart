@@ -129,4 +129,16 @@ void main() {
       expect(choose(const [], (platform: null, source: null)), isNull);
     });
   });
+
+  test("an APK's code reaches the server at its network address when it "
+      'gives one; its download and iOS keep the server address', () {
+    final [android, ios] = list(
+      _job(),
+      _link,
+      lanOrigin: 'http://10.0.0.5:8080',
+    );
+    expect(android.localUrl, 'http://10.0.0.5:8080/j-472/sample%201.0.0.apk');
+    expect(android.fileUrl, 'https://ci.example.com/j-472/sample%201.0.0.apk');
+    expect(ios.localUrl, list(_job(), _link).last.localUrl);
+  });
 }

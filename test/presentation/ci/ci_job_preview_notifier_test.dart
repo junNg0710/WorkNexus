@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:work_nexus/core/domain/entities/ci_job.dart';
 import 'package:work_nexus/core/domain/value_objects/ci_job_state.dart';
 import 'package:work_nexus/core/error/failure.dart';
@@ -9,6 +10,7 @@ import 'package:work_nexus/core/error/result.dart';
 import 'package:work_nexus/core/tools/ci_jobs.dart';
 import 'package:work_nexus/features/ci/domain/entities/ci_server.dart';
 import 'package:work_nexus/features/ci/domain/repositories/ci_job_repository.dart';
+import 'package:work_nexus/features/ci/domain/repositories/ci_server_repository.dart';
 import 'package:work_nexus/features/ci/presentation/providers/ci_providers.dart';
 
 const _url = 'https://ci.example.com/#/jobs/j-1';
@@ -173,4 +175,61 @@ void main() {
       isNull,
     );
   });
+
+  test("a phone's address for the server is read once a run, for every "
+      'job link to it, and not for another host', () async {
+    final servers = _Servers();
+    when(() => servers.network(_server)).thenAnswer(
+      (_) async => const Ok((
+        landingUrl: 'http://ci-box.local:8080',
+        lanAddress: '10.0.0.5',
+      )),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        ciServerProvider.overrideWith((ref) async => _server),
+        ciServerRepositoryProvider.overrideWithValue(servers),
+      ],
+    );
+    addTearDown(container.dispose);
+    for (final id in ['j-1', 'j-2']) {
+      container.listen(
+        ciJobLanOriginProvider('https://ci.example.com/#/jobs/$id'),
+        (_, _) {},
+      );
+    }
+    await container.read(ciServerLanOriginProvider.future);
+    for (final id in ['j-1', 'j-2']) {
+      expect(
+        container.read(
+          ciJobLanOriginProvider('https://ci.example.com/#/jobs/$id'),
+        ),
+        'http://10.0.0.5:8080',
+      );
+    }
+    expect(
+      container.read(
+        ciJobLanOriginProvider('https://other.example.com/#/jobs/j-1'),
+      ),
+      isNull,
+    );
+    verify(() => servers.network(_server)).called(1);
+  });
+
+  test('a failed read is none, so the server address is used', () async {
+    final servers = _Servers();
+    when(
+      () => servers.network(_server),
+    ).thenAnswer((_) async => const Err(NetworkFailure('unreachable')));
+    final container = ProviderContainer(
+      overrides: [
+        ciServerProvider.overrideWith((ref) async => _server),
+        ciServerRepositoryProvider.overrideWithValue(servers),
+      ],
+    );
+    addTearDown(container.dispose);
+    expect(await container.read(ciServerLanOriginProvider.future), isNull);
+  });
 }
+
+class _Servers extends Mock implements CiServerRepository {}

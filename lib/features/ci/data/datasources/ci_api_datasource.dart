@@ -42,4 +42,13 @@ class CiApiDatasource {
   );
 
   Future<void> health(String base) => _dio.get<Object?>('$base/api/v1/health');
+
+  /// The server's status: its builders, services and network.
+  Future<Map<String, dynamic>> status(String base) async {
+    final data = (await _dio.get<Object?>('$base/api/v1/status')).data;
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('The status is not a JSON object');
+    }
+    return data;
+  }
 }

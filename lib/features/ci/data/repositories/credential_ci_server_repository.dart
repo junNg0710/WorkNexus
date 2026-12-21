@@ -5,7 +5,9 @@ import '../../../../core/error/result.dart';
 import '../../../../core/platform/credential_store.dart';
 import '../../domain/entities/ci_server.dart';
 import '../../domain/repositories/ci_server_repository.dart';
+import '../../domain/value_objects/ci_server_network.dart';
 import '../datasources/ci_api_datasource.dart';
+import '../mappers/ci_server_network_mapper.dart';
 import 'ci_failures.dart';
 
 /// Keeps the CI server — address and key — as one keychain item, read once a
@@ -78,6 +80,17 @@ class CredentialCiServerRepository implements CiServerRepository {
       return const Ok(null);
     } catch (e) {
       return Err(ciFailureOf(e, 'Reaching the CI server'));
+    }
+  }
+
+  @override
+  Future<Result<CiServerNetwork>> network(CiServer server) async {
+    try {
+      return Ok(
+        CiServerNetworkMapper.fromJson(await _api.status(server.baseUrl)),
+      );
+    } catch (e) {
+      return Err(ciFailureOf(e, 'Reading the CI server status'));
     }
   }
 }

@@ -35,6 +35,12 @@ abstract interface class CiJobs {
   /// read, or when no server is set up for the link.
   ProviderListenable<String?> origin(String url);
 
+  /// Where a phone on that server's own network reaches it
+  /// (`http://192.168.1.20:8080`), when the server says: for the code that
+  /// has a phone there fetch a build. Read once a run; null until then, or
+  /// when no server is set up for the link or it gives no such address.
+  ProviderListenable<String?> lanOrigin(String url);
+
   /// Asks the server to do [command] with the job [url] links to.
   Future<Result<void>> run(String url, CiJobCommand command);
 }
