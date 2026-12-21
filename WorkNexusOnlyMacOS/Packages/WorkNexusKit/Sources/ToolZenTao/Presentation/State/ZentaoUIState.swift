@@ -67,6 +67,8 @@ public final class ZentaoUIState {
     public var expandedProjects: Set<String> = []
     public var collapsedProjectSets: Set<String> = []
     public var collapsedProductSets: Set<String> = []
+    /// The ids of the modules folded in the module tree: the modules inside them are not listed.
+    public var collapsedModules: Set<String> = []
 
     // MARK: Source lists (cached first, then fresh)
     public internal(set) var products: [String: ZentaoLoad<[ProviderProduct]>] = [:]

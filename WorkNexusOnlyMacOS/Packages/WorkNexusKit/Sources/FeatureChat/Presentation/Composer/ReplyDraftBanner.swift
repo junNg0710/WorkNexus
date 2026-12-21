@@ -39,7 +39,7 @@ struct ReplyDraftBanner: View {
         case .emoji(let e): return DecodeEmoji()(e)
         case .code: return appString("chatCode", "Code")
         case .link(let url, let title): return title ?? url
-        case .notification(let n): return n.title ?? n.text
+        case .notification(let n): return n.title.map(ChatNoticeWording.title) ?? n.text
         case .unsupported(let t): return appString("chatUnsupportedMessage", "Unsupported message ({type})").replacingOccurrences(of: "{type}", with: t)
         }
     }

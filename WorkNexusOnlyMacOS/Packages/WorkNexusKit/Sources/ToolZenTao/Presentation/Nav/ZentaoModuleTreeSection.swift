@@ -30,9 +30,11 @@ struct ZentaoModuleTreeSection: View {
                 if addingIn == ZentaoModuleAddRow.top {
                     ZentaoModuleAddRow(state: state, bugs: bugs, parentId: nil, depth: 0) { addingIn = nil }
                 }
-                ForEach(tree.nodes, id: \.id) { node in
+                ForEach(ZentaoNavLogic.visibleModules(tree.nodes, collapsed: state.collapsedModules), id: \.node.id) { line in
+                    let node = line.node
                     // A pick of several (from the Filters popover) marks each.
-                    ZentaoModuleRow(node: node, selected: picked.contains(node.id)) { board.selectModule(node.id) }
+                    ZentaoModuleRow(line: line, folded: state.collapsedModules.contains(node.id), selected: picked.contains(node.id),
+                                    onToggle: { toggle(node.id) }) { board.selectModule(node.id) }
                         .contextMenu {
                             Button { addingIn = node.id } label: {
                                 Label(appString("zentaoAddModuleInside", "Add a module inside…"), systemImage: "folder.badge.plus")
@@ -52,6 +54,12 @@ struct ZentaoModuleTreeSection: View {
         }
         .task(id: ZentaoNavLogic.moduleScopeKey(bugs: bugs, product: state.product, execution: state.execution)) {
             state.loadModuleNames(bugs: bugs)
+        }
+    }
+
+    private func toggle(_ id: String) {
+        withAnimation(.easeOut(duration: theme.motion.fast)) {
+            if state.collapsedModules.contains(id) { state.collapsedModules.remove(id) } else { state.collapsedModules.insert(id) }
         }
     }
 }
@@ -100,18 +108,49 @@ private struct ZentaoModuleHeaderButton: View {
     }
 }
 
-/// A module of the tree, indented under its parents; empty modules read quieter, as ZenTao's own tree greys them.
+/// A module of the tree, indented under its parents; empty modules read quieter, as ZenTao's own tree greys them. A
+/// module with others inside has a chevron that folds them away; folded, it counts their tickets with its own.
 private struct ZentaoModuleRow: View {
     @Environment(\.appTheme) private var theme
-    let node: ZenTaoModuleNode
+    let line: ZentaoNavLogic.ModuleLine
+    let folded: Bool
     let selected: Bool
+    let onToggle: () -> Void
     let onTap: () -> Void
 
     var body: some View {
-        ScopeEntryRow(name: node.name, systemImage: node.depth == 0 ? "folder" : "arrow.turn.down.right", count: node.count,
-                      selected: selected, onTap: onTap)
-            .padding(.leading, theme.spacing.s12 * CGFloat(node.depth))
-            .opacity(node.count == 0 && !selected ? 0.6 : 1)
+        let node = line.node, count = folded ? line.total : node.count
+        HStack(spacing: 0) {
+            if line.hasChildren {
+                ZentaoModuleFoldButton(folded: folded, action: onToggle)
+            } else {
+                Color.clear.frame(width: theme.sizes.icon16)
+            }
+            ScopeEntryRow(name: node.name, systemImage: node.depth == 0 ? "folder" : "arrow.turn.down.right", count: count,
+                          selected: selected, onTap: onTap)
+                .opacity(count == 0 && !selected ? 0.6 : 1)
+        }
+        .padding(.leading, theme.spacing.s12 * CGFloat(node.depth))
+    }
+}
+
+/// Folds or unfolds the modules inside one.
+private struct ZentaoModuleFoldButton: View {
+    @Environment(\.appTheme) private var theme
+    @State private var hovering = false
+    let folded: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.right").font(.system(size: theme.sizes.icon12 * 0.75, weight: .semibold))
+                .foregroundStyle(hovering ? theme.colors.tx : theme.colors.tx3)
+                .rotationEffect(.degrees(folded ? 0 : 90))
+                .frame(width: theme.sizes.icon16, height: theme.sizes.icon16)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).onHover { hovering = $0 }
+        .help(folded ? appString("zentaoExpandModule", "Show the modules inside") : appString("zentaoCollapseModule", "Hide the modules inside"))
     }
 }
 

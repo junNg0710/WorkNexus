@@ -104,6 +104,30 @@ enum ZentaoNavLogic {
                                        selected: picked.count == 1 ? picked.first : nil)
     }
 
+    /// A module the tree lists: whether it has modules inside it, and how many tickets it and those hold together.
+    struct ModuleLine: Hashable {
+        var node: ZenTaoModuleNode
+        var hasChildren: Bool
+        var total: Int
+    }
+
+    /// The modules of `nodes` (parents before their children, by depth) that show while the ones in `collapsed` are folded:
+    /// nothing inside a folded module is listed.
+    static func visibleModules(_ nodes: [ZenTaoModuleNode], collapsed: Set<String>) -> [ModuleLine] {
+        var out: [ModuleLine] = []
+        var foldedAt: Int?
+        for (i, node) in nodes.enumerated() {
+            if let depth = foldedAt {
+                if node.depth > depth { continue }
+                foldedAt = nil
+            }
+            let inside = nodes[(i + 1)...].prefix { $0.depth > node.depth }
+            out.append(ModuleLine(node: node, hasChildren: !inside.isEmpty, total: node.count + inside.reduce(0) { $0 + $1.count }))
+            if !inside.isEmpty, collapsed.contains(node.id) { foldedAt = node.depth }
+        }
+        return out
+    }
+
     // MARK: Pickers
 
     private static func matches(_ search: String, _ texts: [String?]) -> Bool {

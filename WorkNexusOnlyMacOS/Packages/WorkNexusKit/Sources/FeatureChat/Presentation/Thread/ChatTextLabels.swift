@@ -111,9 +111,11 @@ enum ChatTextLabels {
         if m.deleted { return L.retracted }
         if reactions, let e = m.reactionEmoji { return L.reacted(e) }
         switch m.content {
-        case .text(let t, let md): return collapse(mentionsAsAt(md ? stripMarkdown(t) : t))
+        case .text(let t, let md):
+            let plain = md ? stripMarkdown(t) : t
+            return collapse(mentionsAsAt(m.isNotice ? ChatNoticeWording.group(plain) : plain))
         case .emoji(let e): return e
-        case .notification(let n): return collapse(n.title ?? stripMarkdown(n.text))
+        case .notification(let n): return collapse(n.title.map(ChatNoticeWording.title) ?? stripMarkdown(n.text))
         case .image(let i): return IsStickerImage()(i) ? L.sticker : L.image
         case .file(let f): return "\(L.file): \(f.name)"
         case .link(let u, let title): return title ?? u

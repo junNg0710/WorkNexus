@@ -282,4 +282,19 @@ final class PresentationNavTests: XCTestCase {
         .padding(12)
         try render("switcher-buttons", view, size: CGSize(width: 340, height: 90))
     }
+
+    func testAFoldedModuleHidesTheOnesInsideAndCountsTheirTickets() {
+        let nodes = [ZenTaoModuleNode(id: "1", name: "Team", depth: 0, count: 0),
+                     ZenTaoModuleNode(id: "2", name: "Cat", depth: 1, count: 1),
+                     ZenTaoModuleNode(id: "3", name: "Deep", depth: 2, count: 2),
+                     ZenTaoModuleNode(id: "4", name: "Nam", depth: 1, count: 1),
+                     ZenTaoModuleNode(id: "5", name: "Other", depth: 0, count: 3)]
+        let open = ZentaoNavLogic.visibleModules(nodes, collapsed: [])
+        XCTAssertEqual(open.map(\.node.id), ["1", "2", "3", "4", "5"])
+        XCTAssertEqual(open.map(\.hasChildren), [true, true, false, false, false])
+        XCTAssertEqual(open.map(\.total), [4, 3, 2, 1, 3])
+        XCTAssertEqual(ZentaoNavLogic.visibleModules(nodes, collapsed: ["1"]).map(\.node.id), ["1", "5"])
+        XCTAssertEqual(ZentaoNavLogic.visibleModules(nodes, collapsed: ["2"]).map(\.node.id), ["1", "2", "4", "5"])
+        XCTAssertEqual(ZentaoNavLogic.visibleModules(nodes, collapsed: ["4", "5"]).count, 5, "a module with nothing inside does not fold")
+    }
 }

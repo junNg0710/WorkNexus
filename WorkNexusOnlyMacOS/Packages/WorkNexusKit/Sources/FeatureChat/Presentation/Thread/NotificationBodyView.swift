@@ -19,11 +19,11 @@ struct NotificationBodyView: View {
         let subtitle = n.subtitle != n.title ? n.subtitle : nil
         // The card already says what the text would (and keeps it current).
         let ticketUrl = n.url.flatMap { FindLinkedTicket.parse($0) != nil ? $0 : nil }
-        let meta = [n.sender, subtitle].compactMap { $0 }.joined(separator: " · ")
+        let meta = [n.sender.map(ChatNoticeWording.sender), subtitle].compactMap { $0 }.joined(separator: " · ")
         let links = detailLinks(n, ticketUrl)
         VStack(alignment: .leading, spacing: 0) {
             if !meta.isEmpty { Text(meta).font(theme.typography.caption).foregroundStyle(ink.meta.color) }
-            if let title = n.title {
+            if let title = n.title.map(ChatNoticeWording.title) {
                 Text(title).font(theme.typography.font(size: ink.fontSize, weight: .semibold)).foregroundStyle(ink.text.color)
                     .padding(.top, meta.isEmpty ? 0 : theme.spacing.s2)
             }

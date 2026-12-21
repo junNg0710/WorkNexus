@@ -129,9 +129,9 @@ enum ChatShellLabels {
         if m.deleted { return shellString("chatRetracted", "Message retracted") }
         if reactions, let emoji = m.reactionEmoji { return shellString("chatReacted", "Reacted {emoji}", ["emoji": emoji]) }
         switch m.content {
-        case .text(let text, let markdown): return cachedLine(text, markdown: markdown)
+        case .text(let text, let markdown): return cachedLine(text, markdown: markdown, notice: m.isNotice)
         case .emoji(let e): return e
-        case .notification(let n): return oneLine(n.title ?? stripMarkdown(n.text))
+        case .notification(let n): return oneLine(n.title.map(ChatNoticeWording.title) ?? stripMarkdown(n.text))
         // A sticker is not a photo: the row says which of the two was sent.
         case .image(let i): return IsStickerImage()(i) ? shellString("chatSticker", "Sticker") : shellString("chatImage", "Image")
         case .file(let f): return "\(shellString("chatFile", "File")): \(f.name)"
@@ -146,10 +146,12 @@ enum ChatShellLabels {
     /// Every chat row in the list asks for its preview on each redraw; the regex passes are kept per text.
     nonisolated(unsafe) private static let lineCache: NSCache<NSString, NSString> = { let c = NSCache<NSString, NSString>(); c.countLimit = 1000; return c }()
 
-    private static func cachedLine(_ text: String, markdown: Bool) -> String {
-        let key = "\(markdown ? 1 : 0)\(text)" as NSString
+    /// A server notice is said in the app's language (`ChatNoticeWording`).
+    private static func cachedLine(_ text: String, markdown: Bool, notice: Bool) -> String {
+        let key = "\(markdown ? 1 : 0)\(notice ? 1 : 0)\(text)" as NSString
         if let hit = lineCache.object(forKey: key) { return hit as String }
-        let line = oneLine(markdown ? stripMarkdown(text) : text)
+        let plain = markdown ? stripMarkdown(text) : text
+        let line = oneLine(notice ? ChatNoticeWording.group(plain) : plain)
         lineCache.setObject(line as NSString, forKey: key)
         return line
     }

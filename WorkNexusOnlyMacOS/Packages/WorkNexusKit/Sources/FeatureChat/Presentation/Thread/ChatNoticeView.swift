@@ -20,7 +20,7 @@ struct ChatNoticeView: View {
         let scrimPill = onPicture && !ownPill
         let filled = ownPill || scrimPill
         let ink = scrimPill ? ChatColor(theme.colors.onScrim) : p.separatorText
-        let text: String = if case .text(let t, let md) = message.content { ChatTextLabels.noticeText(t, markdown: md) } else { ChatTextLabels.preview(message) }
+        let text: String = if case .text(let t, let md) = message.content { ChatNoticeWording.group(ChatTextLabels.noticeText(t, markdown: md)) } else { ChatTextLabels.preview(message) }
         let noticeInk = ChatBubbleInk(
             text: ink, meta: ink,
             // On a pill the names stand out by weight; plain text over the chat background can take the link colour.
