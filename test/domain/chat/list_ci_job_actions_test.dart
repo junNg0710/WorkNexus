@@ -35,7 +35,7 @@ void main() {
       CiJobActionKind.openInCi,
       CiJobActionKind.runAgain,
     ]);
-    expect(actions.more.first.upload?.file, 'a.apk');
+    expect(actions.more.first.file, 'a.apk');
   });
 
   test('a finished build with nothing uploaded has nothing to install', () {
@@ -79,16 +79,38 @@ void main() {
     }
   });
 
-  test('a build only on the CI server can be installed from it; its '
-      'Firebase links are only for one uploaded', () {
+  test('a build only on the CI server can be installed and downloaded from '
+      'it; its Firebase links are only for one uploaded', () {
     final actions = list(
       const CiJob(id: 'j', state: CiJobState.succeeded, files: {'a.apk': 1}),
       _link,
     );
     expect(actions.main?.kind, CiJobActionKind.install);
     expect(_kinds(actions), [
+      CiJobActionKind.download,
       CiJobActionKind.openInCi,
       CiJobActionKind.runAgain,
     ]);
+  });
+
+  test('an unsigned build installs nowhere, yet downloads; other files '
+      'the job kept are not builds', () {
+    final actions = list(
+      const CiJob(
+        id: 'j',
+        state: CiJobState.succeeded,
+        files: {'a-unsigned.ipa': 1, 'notes.txt': 1},
+      ),
+      _link,
+    );
+    expect(actions.main, isNull);
+    expect(
+      [for (final a in actions.more) (a.kind, a.file)],
+      [
+        (CiJobActionKind.download, 'a-unsigned.ipa'),
+        (CiJobActionKind.openInCi, null),
+        (CiJobActionKind.runAgain, null),
+      ],
+    );
   });
 }

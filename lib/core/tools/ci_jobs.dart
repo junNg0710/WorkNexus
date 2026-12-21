@@ -29,6 +29,12 @@ abstract interface class CiJobs {
   /// while it waits or runs, and only then.
   ProviderListenable<CiJobPreview> preview(String url);
 
+  /// The address of the CI server set up for the job [url] links to
+  /// (`https://ci.example.com`): its web app, and where it serves the job's
+  /// files. A link to it may name another scheme or port. Null while it is
+  /// read, or when no server is set up for the link.
+  ProviderListenable<String?> origin(String url);
+
   /// Asks the server to do [command] with the job [url] links to.
   Future<Result<void>> run(String url, CiJobCommand command);
 }

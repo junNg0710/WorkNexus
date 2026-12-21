@@ -30,3 +30,9 @@ CiJobLink? parseCiJobLink(String url) {
 /// it (`artifacts`).
 String ciJobWebUrl(CiJobLink link, {String? page}) =>
     '${link.origin}/#/jobs/${link.id}${page == null ? '' : '/$page'}';
+
+/// A [file] [link]'s job built, as the CI server serves it:
+/// `<server>/<job id>/<file>`, which a phone on its network can fetch.
+String ciJobFileUrl(CiJobLink link, String file) =>
+    '${link.origin}/${Uri.encodeComponent(link.id)}/'
+    '${Uri.encodeComponent(file)}';

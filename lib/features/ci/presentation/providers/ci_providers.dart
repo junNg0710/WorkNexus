@@ -141,6 +141,19 @@ final ciJobPreviewProvider = NotifierProvider.autoDispose
       CiJobPreviewNotifier.new,
     );
 
+/// The set-up server's address for a job link: see [CiJobs.origin].
+final ciJobOriginProvider = Provider.autoDispose.family<String?, String>((
+  ref,
+  url,
+) {
+  final link = parseCiJobLink(url);
+  final server = ref.watch(ciServerProvider).value;
+  if (link == null || server == null || !const MatchCiServer()(server, link)) {
+    return null;
+  }
+  return Uri.tryParse(server.baseUrl)?.origin;
+});
+
 /// [CiJobs] as the chat uses it, wired in `main.dart`.
 class RiverpodCiJobs implements CiJobs {
   RiverpodCiJobs(this._ref);
@@ -150,6 +163,9 @@ class RiverpodCiJobs implements CiJobs {
   @override
   ProviderListenable<CiJobPreview> preview(String url) =>
       ciJobPreviewProvider(url);
+
+  @override
+  ProviderListenable<String?> origin(String url) => ciJobOriginProvider(url);
 
   @override
   Future<Result<void>> run(String url, CiJobCommand command) async {

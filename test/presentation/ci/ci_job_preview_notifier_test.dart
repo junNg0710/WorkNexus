@@ -152,4 +152,25 @@ void main() {
     expect(jobs.reads, isEmpty);
     container.dispose();
   });
+
+  test("a job link's server address is the set-up server's, whatever the "
+      "link's scheme or port; none for another host", () async {
+    final container = ProviderContainer(
+      overrides: [ciServerProvider.overrideWith((ref) async => _server)],
+    );
+    addTearDown(container.dispose);
+    await container.read(ciServerProvider.future);
+    expect(
+      container.read(
+        ciJobOriginProvider('http://ci.example.com:8080/#/jobs/j-1'),
+      ),
+      'https://ci.example.com',
+    );
+    expect(
+      container.read(
+        ciJobOriginProvider('https://other.example.com/#/jobs/j-1'),
+      ),
+      isNull,
+    );
+  });
 }

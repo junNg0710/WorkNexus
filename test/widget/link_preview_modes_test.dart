@@ -127,6 +127,10 @@ class _Jobs implements CiJobs {
   ProviderListenable<CiJobPreview> preview(String url) => _preview(url);
 
   @override
+  ProviderListenable<String?> origin(String url) =>
+      Provider((ref) => 'https://ci.example.com');
+
+  @override
   Future<Result<void>> run(String url, CiJobCommand command) async =>
       const Ok(null);
 }

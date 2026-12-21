@@ -1,5 +1,5 @@
 import '../../../../core/domain/entities/ci_job.dart';
-import '../../../../core/domain/entities/ci_upload.dart';
+import '../../../../core/domain/value_objects/ci_build_file.dart';
 import '../../../../core/domain/value_objects/ci_job_link.dart';
 import '../../../../core/domain/value_objects/ci_job_state.dart';
 import 'list_ci_install_options.dart';
@@ -13,7 +13,7 @@ enum CiJobActionKind {
   /// Run it before the others waiting.
   runNow,
 
-  /// One of its builds, from the CI server.
+  /// One of the files it built, from the CI server.
   download,
   copyInstallLink,
   openInCi,
@@ -27,8 +27,8 @@ enum CiJobActionKind {
   retry,
 }
 
-/// One action; [upload] says which build a [CiJobActionKind.download] is.
-typedef CiJobAction = ({CiJobActionKind kind, CiUpload? upload});
+/// One action; [file] says which build a [CiJobActionKind.download] is.
+typedef CiJobAction = ({CiJobActionKind kind, String? file});
 
 /// The button a CI job's card shows ([main]) and the rest under "…".
 typedef CiJobActions = ({CiJobAction? main, List<CiJobAction> more});
@@ -39,18 +39,23 @@ typedef CiJobActions = ({CiJobAction? main, List<CiJobAction> more});
 class ListCiJobActions {
   const ListCiJobActions();
 
-  static CiJobAction _of(CiJobActionKind kind, [CiUpload? upload]) =>
-      (kind: kind, upload: upload);
+  static CiJobAction _of(CiJobActionKind kind, [String? file]) =>
+      (kind: kind, file: file);
 
   CiJobActions call(CiJob job, CiJobLink link) {
     final installable = const ListCiInstallOptions()(job, link).isNotEmpty;
     final uploaded = job.uploads.any((u) => u.installUrl != null);
+    // Each app it built, an unsigned one included: the server's own list,
+    // then any only on Firebase.
+    final built = {
+      ...job.files.keys,
+      ...job.uploads.map((u) => u.file),
+    }.where((file) => ciFilePlatform(file) != null);
     return switch (job.state) {
       CiJobState.succeeded => (
         main: installable ? _of(CiJobActionKind.install) : null,
         more: [
-          for (final upload in job.uploads)
-            _of(CiJobActionKind.download, upload),
+          for (final file in built) _of(CiJobActionKind.download, file),
           if (uploaded) _of(CiJobActionKind.copyInstallLink),
           _of(CiJobActionKind.openInCi),
           _of(CiJobActionKind.runAgain),

@@ -41,14 +41,14 @@ class ListCiInstallOptions {
       size: job.files[file] ?? upload?.size,
       firebaseUrl: uploaded[file],
       localUrl: local(file),
-      fileUrl: job.files.containsKey(file) ? _fileUrl(link, file) : null,
+      fileUrl: job.files.containsKey(file) ? ciJobFileUrl(link, file) : null,
     );
   }
 
   static String? _localUrl(CiJob job, CiJobLink link, String file) {
     if (!job.files.containsKey(file)) return null;
     final name = file.toLowerCase();
-    if (name.endsWith('.apk')) return _fileUrl(link, file);
+    if (name.endsWith('.apk')) return ciJobFileUrl(link, file);
     final https = Uri.tryParse(link.origin)?.scheme == 'https';
     if (!name.endsWith('.ipa') || name.contains('-unsigned') || !https) {
       return null;
@@ -59,8 +59,4 @@ class ListCiInstallOptions {
     return 'itms-services://?action=download-manifest'
         '&url=${Uri.encodeComponent(manifest)}';
   }
-
-  static String _fileUrl(CiJobLink link, String file) =>
-      '${link.origin}/${Uri.encodeComponent(link.id)}'
-      '/${Uri.encodeComponent(file)}';
 }

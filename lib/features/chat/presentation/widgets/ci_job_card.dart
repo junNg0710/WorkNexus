@@ -34,6 +34,13 @@ class CiJobCard extends ConsumerWidget {
     if (jobs == null || link == null) return LinkPreviewCard(url: url);
     final (:known, :job) = ref.watch(jobs.preview(url));
     if (!known) return LinkPreviewCard(url: url);
+    // What the card does with the build (its files, its pages) goes to the
+    // server set up for it, at its own address, whatever the link says.
+    final served = (
+      host: link.host,
+      origin: ref.watch(jobs.origin(url)) ?? link.origin,
+      id: link.id,
+    );
     final l = AppL10n.of(context);
     final s = context.spacing;
     final ink = PreviewInk.of(context);
@@ -96,7 +103,7 @@ class CiJobCard extends ConsumerWidget {
                 if (job.branch != null || job.environment != null)
                   CiBranchRow(job: job),
                 if (job.legs.isNotEmpty) CiJobLegs(job: job),
-                CiJobFooter(url: url, link: link, job: job),
+                CiJobFooter(url: url, link: served, job: job),
               ],
             ),
           ),

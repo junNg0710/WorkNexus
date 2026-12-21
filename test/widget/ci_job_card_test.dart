@@ -8,6 +8,7 @@ import 'package:work_nexus/core/domain/entities/ci_upload.dart';
 import 'package:work_nexus/core/domain/value_objects/ci_job_state.dart';
 import 'package:work_nexus/core/error/failure.dart';
 import 'package:work_nexus/core/error/result.dart';
+import 'package:work_nexus/core/platform/link_router.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/core/tools/ci_jobs.dart';
@@ -31,8 +32,15 @@ class _Jobs implements CiJobs {
     (ref, url) => answer,
   );
 
+  /// The set-up server's address, which a link may not repeat.
+  String server = 'https://ci.example.com';
+  late final _origin = Provider.family<String?, String>((ref, url) => server);
+
   @override
   ProviderListenable<CiJobPreview> preview(String url) => _preview(url);
+
+  @override
+  ProviderListenable<String?> origin(String url) => _origin(url);
 
   @override
   Future<Result<void>> run(String url, CiJobCommand command) async {
@@ -88,7 +96,11 @@ void main() {
 
   setUp(() => jobs = _Jobs());
 
-  Future<void> pump(WidgetTester tester, CiJobPreview preview) async {
+  Future<void> pump(
+    WidgetTester tester,
+    CiJobPreview preview, {
+    String url = _url,
+  }) async {
     jobs.answer = preview;
     tester.view.physicalSize = const Size(900, 900);
     tester.view.devicePixelRatio = 1;
@@ -112,12 +124,12 @@ void main() {
             surface: SurfaceStyle.outline,
             density: AppDensity.comfortable,
           ),
-          home: const Scaffold(
+          home: Scaffold(
             body: Align(
               alignment: Alignment.bottomLeft,
               child: SizedBox(
                 width: 420,
-                child: PreviewFrame(last: true, child: CiJobCard(url: _url)),
+                child: PreviewFrame(last: true, child: CiJobCard(url: url)),
               ),
             ),
           ),
@@ -257,4 +269,55 @@ void main() {
     await pump(tester, (known: false, job: null));
     expect(find.byType(LinkPreviewCard), findsOneWidget);
   });
+
+  testWidgets("a build's files come from the set-up server's own address, "
+      'though the link names another port', (tester) async {
+    final opened = <String>[];
+    final catcher = _Opened(opened);
+    linkRouter.register(LinkStage.app, catcher);
+    addTearDown(() => linkRouter.unregister(LinkStage.app, catcher));
+    final job = _job(CiJobState.succeeded).copyWith(
+      files: {'sample-1.0.0-1.apk': 2048, 'sample-1.0.0-1-unsigned.ipa': 1},
+    );
+    await pump(tester, (
+      known: true,
+      job: job,
+    ), url: 'http://ci.example.com:8080/#/jobs/j-472');
+    await tester.tap(find.text('Install'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Local'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<QrCodeView>(find.byType(QrCodeView)).data,
+      'https://ci.example.com/j-472/sample-1.0.0-1.apk',
+    );
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
+    // Every app built has a Download, the unsigned one too: straight from
+    // the server when it lists the file, else its artifacts page.
+    await openMore(tester);
+    await tester.tap(find.text('Download sample-1.0.0-1-unsigned.ipa'));
+    await tester.pumpAndSettle();
+    await openMore(tester);
+    await tester.tap(find.text('Download sample-1.0.0-1.ipa'));
+    await tester.pumpAndSettle();
+    expect(opened, [
+      'https://ci.example.com/j-472/sample-1.0.0-1-unsigned.ipa',
+      'https://ci.example.com/#/jobs/j-472/artifacts',
+    ]);
+  });
+}
+
+/// Takes every link opened, so none reaches the browser.
+class _Opened implements LinkHandler {
+  _Opened(this.urls);
+
+  final List<String> urls;
+
+  @override
+  bool handle(String url) {
+    urls.add(url);
+    return true;
+  }
 }

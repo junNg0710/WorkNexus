@@ -19,7 +19,7 @@ String ciActionLabel(AppL10n l, CiJobAction action) => switch (action.kind) {
   CiJobActionKind.install => l.ciInstall,
   CiJobActionKind.viewLog => l.ciViewLog,
   CiJobActionKind.runNow => l.ciRunNow,
-  CiJobActionKind.download => l.ciDownload(action.upload?.file ?? ''),
+  CiJobActionKind.download => l.ciDownload(action.file ?? ''),
   CiJobActionKind.copyInstallLink => l.ciCopyInstallLink,
   CiJobActionKind.openInCi => l.ciOpenInCi,
   CiJobActionKind.runAgain => l.ciRunAgain,
@@ -60,9 +60,14 @@ Future<void> runCiJobAction(
     case CiJobActionKind.viewLog || CiJobActionKind.openInCi:
       await openLinkExternally(ciJobWebUrl(link));
     case CiJobActionKind.download:
-      // The server offers no file to fetch by itself: its artifacts page
-      // has them.
-      await openLinkExternally(ciJobWebUrl(link, page: 'artifacts'));
+      // A file the server lists comes straight from it; one it does not
+      // (only on Firebase) is on its artifacts page, if anywhere.
+      final file = action.file;
+      await openLinkExternally(
+        file != null && job.files.containsKey(file)
+            ? ciJobFileUrl(link, file)
+            : ciJobWebUrl(link, page: 'artifacts'),
+      );
     case CiJobActionKind.copyInstallLink:
       await _copy(
         context,
