@@ -50,8 +50,19 @@ struct ChatThreadPane: View {
         }
         .onDisappear { state.video.stop() }
         .onChange(of: state.chat.unreadCount) { _, unread in session.unreadChanged(unread) }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: ChatPanelProbe.emojiPanel)) { state.sidePanel = ($0.object as? Bool) == true ? .emoji : .pinned }
+        #endif
     }
 }
+
+#if DEBUG
+/// Benches only (`WN_DEMO_STICKERS`): posted with true it opens the sticker panel of the chats built, with false the
+/// pinned messages in its place - a panel that costs next to nothing, where the chat's info would blur what is measured.
+public enum ChatPanelProbe {
+    public static let emojiPanel = Notification.Name("ChatPanelProbe.emojiPanel")
+}
+#endif
 
 extension ChatThreadPane {
     /// The chat's name in the input's hint, or dots while the privacy mode hides names (no reveal on hover: it is a hint).
@@ -81,9 +92,26 @@ extension ChatThreadPane {
     }
 }
 
-/// The panel beside the chat: one at a time (`ChatThreadState.sidePanel`).
+/// The panel beside the chat: one at a time (`ChatThreadState.sidePanel`). Work, summary, pins, shared and info are tabs
+/// over the panel; picking one shows it in place of the others.
 /// Ported from: lib/features/chat/presentation/widgets/thread_pane.dart
 struct ChatSidePanelContent: View {
+    @Environment(\.chatShellLayout) private var layout
+    let model: ChatShellModel
+    let session: ChatThreadSession
+    let panel: ChatSidePanel
+
+    var body: some View {
+        let state = session.state, infoRoom = layout.infoRoom
+        ChatSidePanelBody(model: model, session: session, panel: panel)
+            .environment(\.chatPanelTabs, ChatPanelTabs.order.contains(panel) ? ChatPanelTabs(current: panel) { tab in
+                // With room, the info is what shows when nothing else is open.
+                state.sidePanel = tab == .info && infoRoom ? nil : tab
+            } : nil)
+    }
+}
+
+private struct ChatSidePanelBody: View {
     let model: ChatShellModel
     let session: ChatThreadSession
     let panel: ChatSidePanel
@@ -100,6 +128,7 @@ struct ChatSidePanelContent: View {
                 ChatEmojiSidePanel(state: session.state)
             }
         case .assistant: ChatAssistantPanel(session: session)
+        case .work: ChatWorkPanel(session: session)
         case .search: EmptyView()
         }
     }

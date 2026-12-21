@@ -98,3 +98,81 @@ final class FrameGaps: NSObject {
     }
 }
 #endif
+
+#if DEBUG
+import FeatureChat
+
+/// `WN_DEMO_STICKERS=<set>,<set>,…` (with `WN_DEMO_CHAT_CYCLE` and `WN_DEMO_CHAT_CYCLE_COUNT=1` leaving a chat open): the
+/// sticker panel beside the chat is opened on each of those sets in turn, left open three seconds and closed. For each it
+/// prints what opening cost (the main thread's CPU and the frames of the first second), what it goes on costing while it
+/// is open (animated stickers play) and the app's memory before and after.
+@MainActor
+enum StickerPanelBench {
+    static func start(chat: ChatWiring) {
+        guard let spec = ProcessInfo.processInfo.environment["WN_DEMO_STICKERS"] else { return }
+        let packs = spec.split(separator: ",").map(String.init)
+        guard !packs.isEmpty else { return }
+        let frames = FrameGaps()
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(8))
+            var round = 0
+            // `WN_DEMO_STICKERS_FLIP=<ms>`: the panel is only opened and closed, that far apart, with nothing printed -
+            // for a `sample` of what opening costs, without the seconds it stays open.
+            if let flip = ProcessInfo.processInfo.environment["WN_DEMO_STICKERS_FLIP"].flatMap(Int.init) {
+                while !Task.isCancelled {
+                    _ = await chat.services.stickers?.rememberPack(packs[round % packs.count])
+                    NotificationCenter.default.post(name: ChatPanelProbe.emojiPanel, object: true)
+                    try? await Task.sleep(for: .milliseconds(flip))
+                    NotificationCenter.default.post(name: ChatPanelProbe.emojiPanel, object: false)
+                    try? await Task.sleep(for: .milliseconds(flip))
+                    round += 1
+                }
+            }
+            // `WN_DEMO_STICKERS_HOLD=1`: the panel is opened once and left open, printing each second what it costs.
+            if ProcessInfo.processInfo.environment["WN_DEMO_STICKERS_HOLD"] == "1" {
+                _ = await chat.services.stickers?.rememberPack(packs[0])
+                NotificationCenter.default.post(name: ChatPanelProbe.emojiPanel, object: true)
+                while !Task.isCancelled {
+                    frames.reset()
+                    _ = MainCPU.take()
+                    try? await Task.sleep(for: .seconds(1))
+                    print("BENCH stickers held \(packs[0]): main \(MainCPU.take()) ms/s, \(frames.summary); memory \(footprint()) MB")
+                    fflush(stdout)
+                }
+            }
+            while !Task.isCancelled {
+                let pack = packs[round % packs.count]
+                _ = await chat.services.stickers?.rememberPack(pack)
+                let before = footprint()
+                frames.reset()
+                _ = MainCPU.take()
+                NotificationCenter.default.post(name: ChatPanelProbe.emojiPanel, object: true)
+                try? await Task.sleep(for: .seconds(1))
+                let opening = MainCPU.take(), first = frames.summary
+                frames.reset()
+                try? await Task.sleep(for: .seconds(2))
+                let open = MainCPU.take() / 2, steady = frames.summary
+                let memory = footprint()
+                frames.reset()
+                _ = MainCPU.take()
+                NotificationCenter.default.post(name: ChatPanelProbe.emojiPanel, object: false)
+                try? await Task.sleep(for: .seconds(1))
+                print("BENCH stickers \(round) \(pack): opening main \(opening) ms, \(first); open main \(open) ms/s, \(steady); "
+                      + "memory \(before) -> \(memory) MB; closing main \(MainCPU.take()) ms, \(frames.summary)")
+                fflush(stdout)
+                round += 1
+            }
+        }
+    }
+
+    /// The app's memory as Activity Monitor shows it, in MB.
+    private static func footprint() -> Int {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+        }
+        return result == KERN_SUCCESS ? Int(info.phys_footprint >> 20) : 0
+    }
+}
+#endif

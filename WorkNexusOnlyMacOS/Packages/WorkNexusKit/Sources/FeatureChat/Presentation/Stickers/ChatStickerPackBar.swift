@@ -14,22 +14,53 @@ struct ChatStickerPackCover: Identifiable, Equatable {
 }
 
 /// The row of sticker sets under the grid: the user's own, imported and bundled sets, imports in progress and the "add set" button.
+/// The imported and bundled sets are dragged into the order wanted: the one held follows the pointer and the others make
+/// room for it (not in the Flutter app).
 struct ChatStickerPackBar: View {
     @Environment(\.appTheme) private var theme
     let packs: [ChatStickerPackCover]
+    /// The sets that can be dragged, in their order: the last ones of `packs`.
+    let movable: [String]
     let importing: [StickerImportJob]
     let selected: String
     let onSelect: (String) -> Void
     let onImport: () -> Void
     let onRemove: (ChatStickerPackCover) -> Void
+    let onReorder: ([String]) -> Void
+    /// The set held and how far it was dragged.
+    @State private var drag: (pack: String, x: CGFloat)?
+
+    /// From one set's button to the next.
+    private var step: CGFloat { theme.sizes.control36 + theme.spacing.s4 }
+
+    /// Where the set held would land, among the movable ones.
+    private var landing: (from: Int, to: Int)? {
+        guard let drag, let from = movable.firstIndex(of: drag.pack) else { return nil }
+        return (from, min(max(0, from + Int((drag.x / step).rounded())), movable.count - 1))
+    }
+
+    /// The movable sets with the one held where it would land.
+    private var order: [String] {
+        guard let drag, let landing else { return movable }
+        return OrderStickerPacks().moving(drag.pack, to: landing.to, in: movable)
+    }
+
+    private var shown: [ChatStickerPackCover] {
+        guard drag != nil else { return packs }
+        let byId = Dictionary(packs.map { ($0.pack, $0) }, uniquingKeysWith: { a, _ in a })
+        return packs.filter { !movable.contains($0.pack) } + order.compactMap { byId[$0] }
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: theme.spacing.s4) {
-                    ForEach(packs) { p in
+                    ForEach(shown) { p in
                         PackButton(pack: p, selected: p.pack == selected) { onSelect(p.pack) }
                             .id(p.pack)
+                            .offset(x: held(p.pack))
+                            .zIndex(drag?.pack == p.pack ? 1 : 0)
+                            .highPriorityGesture(movable.contains(p.pack) ? move(p.pack) : nil)
                             .contextMenu {
                                 if p.removable {
                                     Button(role: .destructive) { onRemove(p) } label: { Label(appString("stickerPackRemove", "Remove sticker set"), systemImage: "trash") }
@@ -41,11 +72,31 @@ struct ChatStickerPackBar: View {
                     ComposerToolButton(systemImage: "plus", help: appString("stickerImportTitle", "Add a Telegram sticker set"), action: onImport)
                 }
                 .padding(.horizontal, theme.spacing.s8)
+                // The others slide aside as the one held passes them.
+                .animation(.easeOut(duration: theme.motion.base), value: order)
             }
             .onChange(of: selected) { _, new in withAnimation(.easeOut(duration: theme.motion.base)) { proxy.scrollTo(new, anchor: .center) } }
             .onAppear { proxy.scrollTo(selected, anchor: .center) }
         }
         .frame(height: theme.sizes.control36 + theme.spacing.s8)
+    }
+
+    /// The set held stays under the pointer: dragged this far, less how far its place moved.
+    private func held(_ pack: String) -> CGFloat {
+        guard let drag, drag.pack == pack, let landing else { return 0 }
+        return drag.x - CGFloat(landing.to - landing.from) * step
+    }
+
+    /// A drag of `pack`: measured on the window, as the button itself moves under the pointer.
+    private func move(_ pack: String) -> some Gesture {
+        DragGesture(minimumDistance: theme.spacing.s4, coordinateSpace: .global)
+            .onChanged { drag = (pack, $0.translation.width) }
+            .onEnded { _ in
+                let next = order
+                if next != movable { onReorder(next) }
+                // The set let go settles into its place.
+                withAnimation(.easeOut(duration: theme.motion.fast)) { drag = nil }
+            }
     }
 }
 

@@ -39,17 +39,20 @@ struct ChatStickerPanel: View {
 
     var body: some View {
         let sets = sets
+        // The bundled sets, then the imported ones as they were added (a new set comes last), in the order the user
+        // dragged them into.
+        let order = OrderStickerPacks()((sets.bundled + sets.imported).map(\.0), saved: store.packOrder)
+        let imported = Set(sets.imported.map(\.0))
         let recents = store.recents(in: stickers)
         let recentPack = StickerStore.recentPack
         let known: (String) -> Bool = { $0.isEmpty || sets.all[$0] != nil || ($0 == recentPack && !recents.isEmpty) }
-        let last = store.lastPack
-        let current = (pack.flatMap { known($0) ? $0 : nil }) ?? (last.flatMap { known($0) ? $0 : nil })
-            ?? (sets.mine.isEmpty && !sets.all.isEmpty ? (sets.imported + sets.bundled).first!.0 : "")
+        // The picker opens on the stickers sent lately, at the start of the bar; with none sent yet, on the first set.
+        let current = (pack.flatMap { known($0) ? $0 : nil }) ?? (recents.isEmpty ? nil : recentPack)
+            ?? (sets.mine.isEmpty ? order.first ?? "" : "")
         let onRecent = current == recentPack
         VStack(spacing: 0) {
             ChatStickerGrid(stickers: onRecent ? recents : current.isEmpty ? sets.mine : sets.all[current] ?? [], editable: current.isEmpty, store: store,
-                            // Sent from the recent ones, the bar stays on them; from a set, that set is the one to reopen on.
-                            onPick: { if !onRecent { store.remember($0.pack) }; store.noteSent($0); onPick($0) }, onError: onError)
+                            onPick: { store.noteSent($0); onPick($0) }, onError: onError)
                 // The recent grid keeps its identity while its order changes (the sticker just sent moves to the front).
                 .id(current)
             Rectangle().fill(theme.colors.line).frame(height: theme.borders.hairline)
@@ -57,10 +60,13 @@ struct ChatStickerPanel: View {
                 packs: (recents.isEmpty ? [] : [ChatStickerPackCover(pack: recentPack, title: appString("chatRecentStickers", "Recently sent"),
                                                                      cover: nil, removable: false, symbol: "clock.arrow.circlepath")])
                     + [ChatStickerPackCover(pack: "", title: nil, cover: nil, removable: false)]
-                    + sets.imported.map { ChatStickerPackCover(pack: $0.0, title: $0.1.first?.packTitle, cover: $0.1.first, removable: true) }
-                    + sets.bundled.map { ChatStickerPackCover(pack: $0.0, title: nil, cover: $0.1.first, removable: false) },
-                importing: jobs.running, selected: current,
-                onSelect: { pack = $0; store.remember($0) }, onImport: { importOpen = true }, onRemove: { removing = $0 })
+                    + order.map { id in
+                        let mine = imported.contains(id), first = sets.all[id]?.first
+                        return ChatStickerPackCover(pack: id, title: mine ? first?.packTitle : nil, cover: first, removable: mine)
+                    },
+                movable: order, importing: jobs.running, selected: current,
+                onSelect: { pack = $0 }, onImport: { importOpen = true }, onRemove: { removing = $0 },
+                onReorder: { store.reorder($0) })
         }
         .sheet(isPresented: $importOpen) { ImportStickerPackSheet() }
         .confirmationDialog(

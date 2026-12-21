@@ -35,13 +35,16 @@ struct ChatStickerGrid: View {
                         }.aspectRatio(1, contentMode: .fit)
                     }
                     ForEach(stickers) { s in
-                        StickerTile(action: { onPick(s) }) { ChatStickerImage(sticker: s, animated: true).padding(theme.spacing.s4) }
+                        let tile = StickerTile(action: { onPick(s) }) { ChatStickerImage(sticker: s, animated: true).padding(theme.spacing.s4) }
                             .aspectRatio(1, contentMode: .fit)
-                            .contextMenu {
-                                if editable {
-                                    Button(role: .destructive) { remove(s) } label: { Label(appString("chatRemoveSticker", "Remove sticker"), systemImage: "trash") }
-                                }
+                        // Only the user's own stickers have a menu: an empty one on every tile of a set is built for nothing.
+                        if editable {
+                            tile.contextMenu {
+                                Button(role: .destructive) { remove(s) } label: { Label(appString("chatRemoveSticker", "Remove sticker"), systemImage: "trash") }
                             }
+                        } else {
+                            tile
+                        }
                     }
                 }
                 .padding(theme.spacing.s8)

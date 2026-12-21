@@ -40,4 +40,6 @@ final class LimitedStickerRepository: StickerRepository, @unchecked Sendable {
     func rememberPack(_ pack: String) async -> Outcome<Void> { await inner.rememberPack(pack) }
     func recentStickers() async -> Outcome<[String]> { await inner.recentStickers() }
     func rememberRecentStickers(_ keys: [String]) async -> Outcome<Void> { await inner.rememberRecentStickers(keys) }
+    func packOrder() async -> Outcome<[String]> { await inner.packOrder() }
+    func rememberPackOrder(_ packs: [String]) async -> Outcome<Void> { await inner.rememberPackOrder(packs) }
 }

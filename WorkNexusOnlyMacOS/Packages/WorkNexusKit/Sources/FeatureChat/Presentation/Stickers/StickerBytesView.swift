@@ -7,10 +7,9 @@ import Lottie
 import SwiftUI
 
 /// Draws a sticker/image from its bytes: a Telegram `.tgs` (gzipped Lottie JSON) as a looping animation, an animated GIF /
-/// WebP / PNG through `FrameAnimatedImage` (it plays when `animated`), anything else through `NSImage`. Falls back to a
-/// broken-image glyph.
+/// WebP / PNG through `FrameAnimatedImage` (it plays when `animated`), anything else as one picture (`StickerStill`), which
+/// shows a broken-image glyph for bytes that are no image.
 struct StickerBytesView: View {
-    @Environment(\.appTheme) private var theme
     /// False in a chat kept open behind another one and while the message list scrolls: nothing plays there.
     @KeptAwake private var animationsRun
     /// The animation has run here. Until it has, a paused one shows a frame from its middle: many start from nothing,
@@ -23,55 +22,46 @@ struct StickerBytesView: View {
     static let stillProgress: CGFloat = 0.4
 
     var body: some View {
-        let plays = animated && animationsRun
-        switch StickerDecoder.decode(data) {
-        case .lottie(let animation):
-            if animated {
-                LottieView(animation: animation)
-                    .playbackMode(animationsRun ? .playing(.toProgress(1, loopMode: .loop))
-                                  : .paused(at: hasPlayed ? .currentFrame : .progress(StickerBytesView.stillProgress)))
-                    .resizable()
-                    .onChange(of: animationsRun, initial: true) { _, runs in if runs { hasPlayed = true } }
+        if StickerDecoder.isTgs(data) {
+            if let animation = StickerDecoder.lottie(data) {
+                if animated {
+                    LottieView(animation: animation)
+                        .playbackMode(animationsRun ? .playing(.toProgress(1, loopMode: .loop))
+                                      : .paused(at: hasPlayed ? .currentFrame : .progress(StickerBytesView.stillProgress)))
+                        .resizable()
+                        .onChange(of: animationsRun, initial: true) { _, runs in if runs { hasPlayed = true } }
+                } else {
+                    LottieView(animation: animation).playbackMode(.paused(at: .progress(StickerBytesView.stillProgress))).resizable()
+                }
             } else {
-                LottieView(animation: animation).playbackMode(.paused(at: .progress(StickerBytesView.stillProgress))).resizable()
+                StickerBrokenGlyph()
             }
-        case .image(let image):
+        } else if animated, StickerDecoder.isAnimated(data) {
             // `NSImage` sees the frames of a GIF only: an animated WebP showed its first frame for ever.
-            if StickerDecoder.isAnimated(data) { FrameAnimatedImage(data: data, animated: plays) }
-            else { AnimatedImage(image: image, animated: plays) }
-        case .none:
-            Image(systemName: "photo.badge.exclamationmark").foregroundStyle(theme.colors.tx3)
+            FrameAnimatedImage(data: data, animated: animationsRun)
+        } else {
+            // One that never plays here (a set's button, a suggestion) is its first frame.
+            StickerStill(data: data)
         }
     }
 }
 
-enum DecodedSticker {
-    case lottie(LottieAnimation)
-    case image(NSImage)
-    case none
+struct StickerBrokenGlyph: View {
+    @Environment(\.appTheme) private var theme
+    var body: some View { Image(systemName: "photo.badge.exclamationmark").foregroundStyle(theme.colors.tx3) }
 }
 
 enum StickerDecoder {
-    private static let cache = NSCache<NSData, NSImage>()
-
     static func isTgs(_ data: Data) -> Bool { data.count > 2 && data[data.startIndex] == 0x1F && data[data.startIndex + 1] == 0x8B }
 
-    static func decode(_ data: Data) -> DecodedSticker {
-        if isTgs(data) {
-            // Parsed once: the JSON of an animated sticker parsed again on every redraw of its row.
-            let key = data as NSData
-            if let hit = lottieCache.object(forKey: key) { return .lottie(hit.animation) }
-            if let json = gunzip(data), let a = try? LottieAnimation.from(data: json) {
-                lottieCache.setObject(LottieBox(a), forKey: key, cost: data.count)
-                return .lottie(a)
-            }
-            return .none
-        }
+    /// The animation of a `.tgs` sticker; nil when its bytes are not one. Parsed once: the JSON of an animated sticker
+    /// parsed again on every redraw of its row.
+    static func lottie(_ data: Data) -> LottieAnimation? {
         let key = data as NSData
-        if let hit = cache.object(forKey: key) { return .image(hit) }
-        guard let image = NSImage(data: data) else { return .none }
-        cache.setObject(image, forKey: key, cost: data.count)
-        return .image(image)
+        if let hit = lottieCache.object(forKey: key) { return hit.animation }
+        guard let json = gunzip(data), let a = try? LottieAnimation.from(data: json) else { return nil }
+        lottieCache.setObject(LottieBox(a), forKey: key, cost: data.count)
+        return a
     }
 
     private static let animatedCache = NSCache<NSData, NSNumber>()
@@ -100,83 +90,5 @@ enum StickerDecoder {
         guard i < b.count - 8 else { return nil }
         let body = Data(b[i..<(b.count - 8)])
         return try? (body as NSData).decompressed(using: .zlib) as Data
-    }
-}
-
-/// An `NSImageView` so animated GIFs play; scales proportionally.
-struct AnimatedImage: NSViewRepresentable {
-    let image: NSImage
-    var animated: Bool
-
-    func makeNSView(context: Context) -> NSImageView {
-        let v = NoDropImageView()
-        v.imageScaling = .scaleProportionallyUpOrDown
-        v.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        v.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        return v
-    }
-
-    func updateNSView(_ v: NSImageView, context: Context) {
-        if v.image !== image { v.image = image }
-        v.animates = animated
-    }
-}
-
-/// Plays an animated GIF / WebP / PNG frame by frame with ImageIO, scaled to fit; still on its first frame when not `animated`.
-/// It plays only while it is in a window, so a sticker scrolled away (or in a closed panel) costs nothing.
-struct FrameAnimatedImage: NSViewRepresentable {
-    let data: Data
-    var animated: Bool
-
-    func makeNSView(context: Context) -> FramePlayerView {
-        let v = FramePlayerView()
-        v.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        v.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        return v
-    }
-
-    func updateNSView(_ v: FramePlayerView, context: Context) { v.show(data, animated: animated) }
-}
-
-final class FramePlayerView: NSView {
-    private var data: Data?
-    private var animated = false
-    /// Bumped whenever what plays changes: a running animation of an earlier generation stops at its next frame.
-    private var generation = 0
-    private(set) var isPlaying = false
-
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        wantsLayer = true
-        layer?.contentsGravity = .resizeAspect
-    }
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    func show(_ data: Data, animated: Bool) {
-        guard data != self.data || animated != self.animated else { return }
-        let pausing = data == self.data && !animated
-        self.data = data; self.animated = animated
-        // Paused, it keeps the frame it is on: going back to the first one decoded it again, for every animated picture
-        // on screen at the moment a scroll starts.
-        if pausing { generation += 1; isPlaying = false } else { restart() }
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        restart()
-    }
-
-    private func restart() {
-        generation += 1
-        isPlaying = false
-        guard let data else { layer?.contents = nil; return }
-        if let source = CGImageSourceCreateWithData(data as CFData, nil) { layer?.contents = CGImageSourceCreateImageAtIndex(source, 0, nil) }
-        guard animated, window != nil else { return }
-        let mine = generation
-        isPlaying = true
-        CGAnimateImageDataWithBlock(data as CFData, nil) { [weak self] _, frame, stop in
-            guard let self, self.generation == mine else { stop.pointee = true; return }
-            self.layer?.contents = frame
-        }
     }
 }

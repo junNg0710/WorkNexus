@@ -15,7 +15,8 @@ final class LocalStickerRepository: StickerRepository, @unchecked Sendable {
     private let bundleRoot: URL?
     private let directory: URL
     private let converter: StickerConverter?
-    private static let packMeta = "pack.json", lastPackName = "last_pack", recentName = "recent_stickers.json"
+    private static let packMeta = "pack.json", lastPackName = "last_pack", recentName = "recent_stickers.json",
+                       orderName = "pack_order.json"
     /// A bundled set's tags, beside its images.
     private static let tagsFile = "stickers.json"
     private var fm: FileManager { .default }
@@ -71,8 +72,11 @@ final class LocalStickerRepository: StickerRepository, @unchecked Sendable {
         return out
     }
 
+    /// The imported sets in the order they were added, so that a new one comes last.
     private func imported() -> [ChatSticker] {
-        list(packsDir).filter { $0.hasDirectoryPath && !$0.lastPathComponent.hasPrefix(".") }.sorted { $0.path < $1.path }.flatMap { folder -> [ChatSticker] in
+        let added = { (u: URL) in (try? u.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast }
+        let folders = list(packsDir).filter { $0.hasDirectoryPath && !$0.lastPathComponent.hasPrefix(".") }.map { ($0, added($0)) }
+        return folders.sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.path < $1.0.path }.map(\.0).flatMap { folder -> [ChatSticker] in
             guard let data = try? Data(contentsOf: folder.appendingPathComponent(Self.packMeta)), let meta = try? JSONValue.parse(data: data),
                   let pack = meta["id"]?.string else { return [] }
             let title = meta["title"]?.string ?? pack
@@ -172,6 +176,19 @@ final class LocalStickerRepository: StickerRepository, @unchecked Sendable {
             try JSONEncoder().encode(keys).write(to: directory.appendingPathComponent(Self.recentName), options: .atomic)
             return .success(())
         } catch { return .failure(.storage("Could not keep the recent stickers: \(error.localizedDescription)")) }
+    }
+
+    func packOrder() async -> Outcome<[String]> {
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent(Self.orderName)) else { return .success([]) }
+        return .success((try? JSONDecoder().decode([String].self, from: data)) ?? [])
+    }
+
+    func rememberPackOrder(_ packs: [String]) async -> Outcome<Void> {
+        do {
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            try JSONEncoder().encode(packs).write(to: directory.appendingPathComponent(Self.orderName), options: .atomic)
+            return .success(())
+        } catch { return .failure(.storage("Could not keep the order of the sticker sets: \(error.localizedDescription)")) }
     }
 }
 

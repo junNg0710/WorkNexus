@@ -46,10 +46,11 @@ struct ChatEmojiTabs<Action: View>: View {
     let onSent: () -> Void
     @ViewBuilder let action: Action
     @State private var tab = Tab.stickers
-    @State private var store: StickerStore?
     @State private var error: String?
 
     var body: some View {
+        // Kept between openings: opened again, the sets show at once.
+        let store = services?.stickers.map { StickerStore.kept(for: $0) }
         VStack(spacing: 0) {
             HStack(spacing: theme.spacing.s4) {
                 TabButton(title: appString("chatStickersTab", "Stickers"), selected: tab == .stickers) { tab = .stickers }
@@ -64,14 +65,14 @@ struct ChatEmojiTabs<Action: View>: View {
             }
             switch tab {
             case .emoji: EmojiGrid(onPick: onInsert)
-            case .stickers: stickers
+            case .stickers: stickers(store)
             }
         }
-        .task { await load() }
-        .task(id: StickerImportJobs.shared.importedTick) { if store != nil { await store?.reload() } }
+        // On opening, and again when a set was imported meanwhile.
+        .task(id: StickerImportJobs.shared.importedTick) { await store?.reload() }
     }
 
-    @ViewBuilder private var stickers: some View {
+    @ViewBuilder private func stickers(_ store: StickerStore?) -> some View {
         if let store {
             switch store.phase {
             case .loading: ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -82,13 +83,6 @@ struct ChatEmojiTabs<Action: View>: View {
             Text(appString("chatAttachmentFailed", "Couldn't load the attachment")).font(theme.typography.meta).foregroundStyle(theme.colors.tx2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-
-    private func load() async {
-        guard store == nil, let repo = services?.stickers else { return }
-        let s = StickerStore(repo)
-        store = s
-        await s.reload()
     }
 
     private func send(_ sticker: ChatSticker) {

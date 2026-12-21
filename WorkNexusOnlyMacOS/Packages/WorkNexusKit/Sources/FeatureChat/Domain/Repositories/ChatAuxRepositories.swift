@@ -50,6 +50,9 @@ public protocol StickerRepository: Sendable {
     /// The stickers sent lately (`ChatSticker.recentKey`), newest first.
     func recentStickers() async -> Outcome<[String]>
     func rememberRecentStickers(_ keys: [String]) async -> Outcome<Void>
+    /// The sticker sets in the order the user dragged them into (`OrderStickerPacks`).
+    func packOrder() async -> Outcome<[String]>
+    func rememberPackOrder(_ packs: [String]) async -> Outcome<Void>
 }
 
 /// The group chats the signed-in accounts are in, by id: who gets the sticker sets of a group (`LimitStickerPacks`).
@@ -69,6 +72,8 @@ public extension StickerRepository {
     /// A store that keeps none.
     func recentStickers() async -> Outcome<[String]> { .success([]) }
     func rememberRecentStickers(_ keys: [String]) async -> Outcome<Void> { .success(()) }
+    func packOrder() async -> Outcome<[String]> { .success([]) }
+    func rememberPackOrder(_ packs: [String]) async -> Outcome<Void> { .success(()) }
 }
 
 /// Ported from: lib/features/chat/domain/repositories/wallpaper_repository.dart

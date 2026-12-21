@@ -48,7 +48,7 @@ final class CompositionRoot {
     let ticketLinks: TicketLinkHandler
     let notifications: NotificationsModel?
     let chat: ChatWiring
-    /// The panic switch ("Thầy vô"): the floating button, the sticker listener and its settings card.
+    /// The panic switch (Focus mode): the floating button, the sticker listener and its settings card.
     let panic: PanicSwitchWiring
     /// The local chat API for AI tools and the MCP setup guide.
     let aiTools: AiToolsWiring
@@ -200,6 +200,9 @@ final class CompositionRoot {
             await DemoSeed.insert(services: services)
             DemoSeed.applyEnvironment(shell: shell)
             ChatSwitchBench.start(chat: chat)
+            #if DEBUG
+            StickerPanelBench.start(chat: chat)
+            #endif
             PlaceSwitchBench.start(shell: shell, services: services)
             DragViewsProbe.start()
             DemoRailMoves.start(shell: shell, rail: miniApps.rail)
