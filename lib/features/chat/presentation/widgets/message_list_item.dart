@@ -133,6 +133,7 @@ class MessageListItem extends ConsumerWidget {
         ? 0.0
         : spaceAfterPreviews(
             context,
+            ref,
             message,
             gap: style.runGap,
             most: style.groupGap,

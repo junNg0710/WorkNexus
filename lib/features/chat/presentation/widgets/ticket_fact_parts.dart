@@ -100,6 +100,20 @@ class _Level extends StatelessWidget {
   }
 }
 
+/// The path of the module [ticket] sits in, as its tool names it; null until
+/// it is known, or when it has none.
+String? watchTicketModulePath(WidgetRef ref, Ticket ticket) {
+  final module = ref.watch(toolRegistryProvider)[ticket.providerType];
+  final named = module?.moduleName(ticket);
+  final path = named == null ? null : ref.watch(named)?.trim();
+  return path == null || path.isEmpty ? null : path;
+}
+
+/// "2", "1.5": hours as a ticket's facts say them.
+String ticketHoursText(double hours) => hours == hours.roundToDouble()
+    ? hours.toStringAsFixed(0)
+    : hours.toStringAsFixed(1);
+
 /// The module [ticket] sits in, as its tool names it: the last part of its
 /// path in a chip, the whole path in a tooltip. Nothing until it is known.
 class TicketModuleChip extends ConsumerWidget {
@@ -109,10 +123,8 @@ class TicketModuleChip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final module = ref.watch(toolRegistryProvider)[ticket.providerType];
-    final named = module?.moduleName(ticket);
-    final path = named == null ? null : ref.watch(named);
-    if (path == null || path.trim().isEmpty) return const SizedBox.shrink();
+    final path = watchTicketModulePath(ref, ticket);
+    if (path == null) return const SizedBox.shrink();
     final ink = PreviewInk.of(context);
     final s = context.spacing;
     return Tooltip(

@@ -3972,5 +3972,34 @@
         "type": "String"
       }
     }
+  },
+  "chatLinkPreviews": "Link previews",
+  "chatLinkPreviewsOff": "Off",
+  "chatLinkPreviewsMinimal": "Minimal",
+  "chatLinkPreviewsFull": "Full",
+  "chatLinkPreviewsOffHint": "Links stay as text, with nothing under the message.",
+  "chatLinkPreviewsMinimalHint": "A short preview under the message for each link: its name, its state and the key facts.",
+  "chatLinkPreviewsFullHint": "Cards with the picture, the steps and what to do next.",
+  "ciLeg": "{platform} {what}",
+  "@ciLeg": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "ciByAgo": "{name}, {when}",
+  "@ciByAgo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -11,6 +11,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../core/widgets/quick_settings_parts.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'chat_link_previews_setting.dart';
 import 'chat_style.dart';
 import 'chat_style_preview.dart';
 import 'chat_text_size_setting.dart';
@@ -30,8 +31,8 @@ String chatAppearanceLabel(AppL10n l, ChatAppearance a) => switch (a) {
 
 /// The chat's look, as a Quick Settings section: a preview card per style,
 /// the wallpaper shared by every style, for the messenger styles whether own
-/// bubbles use the app's accent, and whether emoji replies read as
-/// reactions. Picks apply at once.
+/// bubbles use the app's accent, whether emoji replies read as reactions,
+/// and how links show under a message. Picks apply at once.
 class ChatAppearanceSettings extends ConsumerWidget {
   const ChatAppearanceSettings({super.key});
 
@@ -95,6 +96,7 @@ class ChatAppearanceSettings extends ConsumerWidget {
           value: reactions,
           onChanged: settings.setChatReactions,
         ),
+        const ChatLinkPreviewsSetting(),
       ],
     );
   }

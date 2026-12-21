@@ -73,7 +73,7 @@ class LinkPreviewText extends StatelessWidget {
           children: [
             switch (mark) {
               LinkPreviewMark.none => const SizedBox.shrink(),
-              LinkPreviewMark.letter => _SiteTile(site: site),
+              LinkPreviewMark.letter => LinkSiteTile(site: site),
               LinkPreviewMark.youtube => const _YouTubeTile(),
             },
             Flexible(
@@ -116,10 +116,13 @@ class LinkPreviewText extends StatelessWidget {
 
 /// The site's first letter on a small tile, its colour picked by the name so
 /// a site keeps it from card to card.
-class _SiteTile extends StatelessWidget {
-  const _SiteTile({required this.site});
+class LinkSiteTile extends StatelessWidget {
+  const LinkSiteTile({super.key, required this.site, this.size});
 
   final String site;
+
+  /// The tile's side; the one before a site's address by default.
+  final double? size;
 
   @override
   Widget build(BuildContext context) {
@@ -130,6 +133,7 @@ class _SiteTile extends StatelessWidget {
         : String.fromCharCode(site.trim().runes.first).toUpperCase();
     return _Tile(
       fill: fill,
+      size: size,
       child: Text(
         letter,
         style: context.typography.caption.copyWith(
@@ -157,16 +161,17 @@ class _YouTubeTile extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.fill, required this.child});
+  const _Tile({required this.fill, required this.child, this.size});
 
   final Color fill;
   final Widget child;
+  final double? size;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Container(
-      width: context.sizes.linkPreviewSite,
-      height: context.sizes.linkPreviewSite,
+      width: size ?? context.sizes.linkPreviewSite,
+      height: size ?? context.sizes.linkPreviewSite,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: fill,

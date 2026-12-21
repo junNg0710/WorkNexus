@@ -178,6 +178,10 @@ class Settings extends Table {
   BoolColumn get chatStickerSuggestions =>
       boolean().withDefault(const Constant(true))();
 
+  /// What a chat shows under a message for its links (`LinkPreviewMode`).
+  TextColumn get chatLinkPreviews =>
+      text().withDefault(const Constant('full'))();
+
   /// Most disk space chat attachments may use, in MB.
   IntColumn get chatCacheLimitMb =>
       integer().withDefault(const Constant(2048))();
@@ -649,7 +653,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 67;
+  int get schemaVersion => 68;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1020,6 +1024,10 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(comments, comments.attachmentsJson);
       }
       if (from < 67) await _ensureCiJobTable(m);
+      // Guarded: the installed app shares this file and steps it back.
+      if (from < 68 && !await _hasColumn('settings', 'chat_link_previews')) {
+        await m.addColumn(settings, settings.chatLinkPreviews);
+      }
     },
   );
 

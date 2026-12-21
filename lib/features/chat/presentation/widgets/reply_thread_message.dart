@@ -52,7 +52,7 @@ class ReplyThreadMessage extends ConsumerWidget {
         top: firstOfRun ? s.xl2 : s.xs,
         bottom: lastOfRun
             ? 0
-            : spaceAfterPreviews(context, message, gap: s.xs, most: s.xl2),
+            : spaceAfterPreviews(context, ref, message, gap: s.xs, most: s.xl2),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

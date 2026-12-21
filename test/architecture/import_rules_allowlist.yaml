@@ -140,15 +140,15 @@ line_count_exemptions:
     owner_phase: "Phase 2"
     reason: "Injectable composition root wiring all features and services (panic switch and mini apps wired in their own modules)"
   - file: lib/core/database/database.dart
-    max_lines: 1198
+    max_lines: 1206
     owner_phase: "Permanent"
-    reason: "Central Drift database schema tables definition (+ zen_tao_doc_snapshots, schema 58; chat privacy columns, schema 62; group settings + category columns, schema 65; comment files column, schema 66; cached CI jobs, schema 67). build.yaml points drift at this file only, so tables stay here"
+    reason: "Central Drift database schema tables definition (+ zen_tao_doc_snapshots, schema 58; chat privacy columns, schema 62; group settings + category columns, schema 65; comment files column, schema 66; cached CI jobs, schema 67; link previews column, schema 68). build.yaml points drift at this file only, so tables stay here"
   - file: lib/core/database/seed/design_seed.dart
     max_lines: 960
     owner_phase: "Phase 5"
     reason: "Design seed fixture data table (per Open question 2)"
   - file: lib/core/settings/app_settings.dart
-    max_lines: 452
+    max_lines: 461
     owner_phase: "Follow-up"
     reason: "Freezed app settings model: one field + doc per persisted setting"
   - file: lib/core/theme/chat_style_palette.dart

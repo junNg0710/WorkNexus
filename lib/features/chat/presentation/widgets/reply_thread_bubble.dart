@@ -55,7 +55,7 @@ class ReplyThreadBubble extends ConsumerWidget {
             onTap: () => jumpFromPanel(context, ref, chat, answered),
           )
         : null;
-    final links = const ListPreviewedLinks()(message);
+    final links = watchPreviewedLinks(ref, message);
     return Column(
       crossAxisAlignment: side,
       children: [

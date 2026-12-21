@@ -47,6 +47,17 @@ class MergeRequestChangeBar extends StatelessWidget {
 }
 
 /// How many approvals a merge request has, and of how many it needs.
+/// "1 of 2 approvals", "Approved".
+String mergeRequestApprovalsText(AppL10n l, MergeRequestApprovals approvals) {
+  final (:given, :required, :done) = approvals;
+  return switch (required) {
+    null => l.chatMrApprovals(given),
+    1 when done => l.chatMrApproved,
+    final of when done => l.chatMrApprovedOf(given, of),
+    final of => l.chatMrApprovalsOf(given, of),
+  };
+}
+
 class MergeRequestApprovalsLabel extends StatelessWidget {
   const MergeRequestApprovalsLabel({
     super.key,
@@ -61,14 +72,7 @@ class MergeRequestApprovalsLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppL10n.of(context);
-    final (:given, :required, :done) = approvals;
-    final label = switch (required) {
-      null => l.chatMrApprovals(given),
-      1 when done => l.chatMrApproved,
-      final of when done => l.chatMrApprovedOf(given, of),
-      final of => l.chatMrApprovalsOf(given, of),
-    };
+    final label = mergeRequestApprovalsText(AppL10n.of(context), approvals);
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: context.spacing.xs,

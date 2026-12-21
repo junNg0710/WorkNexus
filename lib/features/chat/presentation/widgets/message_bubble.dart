@@ -129,7 +129,7 @@ class MessageBubble extends ConsumerWidget {
           )
         : null;
     final media = quote == null && messageStandsBare(style, message);
-    final links = const ListPreviewedLinks()(message);
+    final links = watchPreviewedLinks(ref, message);
 
     final hasSlot =
         (!mine || style.ownAvatar) && (showSender || style.avatarInDirectChats);

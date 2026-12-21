@@ -96,6 +96,14 @@ class AppSizes extends ThemeExtension<AppSizes> {
   double get mrChangeCell => 7; // a cell of a merge request's change bar
   double get taskHoursBar => 56; // a task's hours on its card, never wider
   double get taskHoursBarThick => 4; // and how thick that bar is
+  double get miniPreviewPad => 9; // above and below a short link preview
+  double get miniPreviewLead => 20; // its icon's or site letter's room
+  double get miniPreviewIcon => 18; // the icon in that room
+  double get miniPreviewLines => 3; // between its two lines
+  double get miniPreviewThumb => 76; // a page's picture beside it, wide
+  double get miniPreviewVideo => 72; // a video's picture beside it, wide
+  double get miniPreviewThumbTall => 40; // and how tall either is
+  double get miniPreviewPlay => 22; // the play disc on a video's picture
   double get ciInstallPanel => 296; // a build's install codes
   double get ciInstallQr => 180; // the code in it, quiet zone included
   double get ciJobLoading => 220; // a build card's rows, while it is read
