@@ -1,7 +1,7 @@
 import Foundation
 
 /// Ported from: lib/features/panic_switch/domain/panic_switch_constants.dart
-/// Fixed facts of the panic switch ("Thầy vô"). Shared with the Flutter app: both send and recognise the same sticker.
+/// Fixed facts of the panic switch (Focus mode). Shared with the Flutter app: both send and recognise the same sticker.
 public enum PanicSwitchConstants {
     /// The file name the sticker is sent under. The chat server gives every upload a new id and carries no sticker
     /// identity, so this reserved name is what receivers recognise it by.

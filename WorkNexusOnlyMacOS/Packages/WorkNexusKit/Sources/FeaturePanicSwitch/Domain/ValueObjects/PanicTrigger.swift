@@ -1,7 +1,7 @@
 /// Ported from: lib/features/panic_switch/domain/value_objects/panic_trigger.dart
 /// The two triggers of the panic switch, running side by side, each with its own sticker, chat and debounce.
 public enum PanicTrigger: String, Sendable, CaseIterable, Hashable {
-    /// The team's group, with the "Thầy vô" sticker: the pet's gesture.
+    /// The team's group, with the Focus mode sticker: the pet's gesture.
     case release
     /// The demo chat, with the demo sticker, only in demo mode: "Demo" in the pet's right-click menu.
     case demo

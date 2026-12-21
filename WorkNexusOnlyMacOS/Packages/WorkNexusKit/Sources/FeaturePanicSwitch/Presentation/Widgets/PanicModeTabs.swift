@@ -50,7 +50,7 @@ struct PanicOfficialTab: View {
         VStack(alignment: .leading, spacing: 0) {
             PanicSteps(steps: [
                 .init(icon: "cursorarrow.click.2", text: PanicPetTab.howStep(config)),
-                .init(icon: "paperplane", text: appFormat("panicSwitchHowStep2", "The \"Thầy vô\" sticker goes to %1$@.", team)),
+                .init(icon: "paperplane", text: appFormat("panicSwitchHowStep2", "A sticker goes to %1$@.", team)),
                 .init(icon: "macwindow.on.rectangle",
                       text: appString("panicSwitchHowStep3", "Every computer in the group, yours included, opens the chosen apps and hides all the others.")),
             ])

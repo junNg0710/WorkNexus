@@ -27,7 +27,7 @@ public protocol PanicOverlay: AnyObject {
 }
 
 /// Ported from: lib/features/panic_switch/domain/repositories/panic_sticker_source.dart
-/// The "Thầy vô" sticker image.
+/// The Focus mode sticker image.
 public protocol PanicStickerSource: Sendable {
     func bytes() -> Outcome<Data>
 }

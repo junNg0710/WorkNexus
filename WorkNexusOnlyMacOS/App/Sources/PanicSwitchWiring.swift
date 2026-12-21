@@ -4,7 +4,7 @@ import FeatureChat
 import FeaturePanicSwitch
 import Foundation
 
-/// The panic switch ("Thầy vô") at the composition root (lib/app/di/service_locator.dart, the panic switch part, and
+/// The panic switch (Focus mode) at the composition root (lib/app/di/service_locator.dart, the panic switch part, and
 /// lib/app/shell/app_shell.dart's `PanicSwitchListener`): its settings file, the bundled sticker, and chat reached through
 /// the panic switch's own gateway. Started with the app (not in demo mode), so it listens while the window is hidden too.
 @MainActor

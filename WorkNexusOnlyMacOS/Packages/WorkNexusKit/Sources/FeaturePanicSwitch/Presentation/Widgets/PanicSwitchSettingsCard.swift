@@ -3,7 +3,7 @@ import CoreUI
 import SwiftUI
 
 /// Ported from: lib/features/panic_switch/presentation/widgets/panic_switch_settings_card.dart (+ panic_switch_save.dart)
-/// Settings' "Thầy vô" card: one "Turn on Thầy vô" switch at the top (off: nothing is sent, stickers are ignored, the tabs
+/// Settings' Focus mode card: one "Turn on Focus mode" switch at the top (off: nothing is sent, stickers are ignored, the tabs
 /// are hidden), then three tabs so none reads as one long list — "Official" (the team group), "Demo" (a chat of your own)
 /// and "Pet" (the gesture). Shown only to users of the ZenTao the feature is offered for; on its own settings page it is
 /// shown flat (`appExpandableCardFlat`).
@@ -34,7 +34,7 @@ public struct PanicSwitchSettingsCard: View {
 /// The card itself, over the loaded settings.
 private struct PanicCardSections: View {
     static let icon = "light.beacon.max"
-    static var title: String { appString("panicSwitchTitle", "Thầy vô (boss alert)") }
+    static var title: String { appString("panicSwitchTitle", "Focus mode") }
 
     @Environment(\.toasts) private var toasts
     let model: PanicSwitchModel
@@ -43,7 +43,7 @@ private struct PanicCardSections: View {
 
     var body: some View {
         AppExpandableCard(icon: Self.icon, title: Self.title, summary: summary, initiallyExpanded: initiallyExpanded) {
-            AppExpandableCardSection(title: appString("panicSwitchEnabledLabel", "Turn on Thầy vô"),
+            AppExpandableCardSection(title: appString("panicSwitchEnabledLabel", "Turn on Focus mode"),
                                      hint: appString("panicSwitchPetEnabledHint", "Off: on this computer the pet does not set it off, nothing is sent and arriving stickers are ignored."),
                                      trailing: { PanicToggle(isOn: config.enabled) { on in save { $0.enabled = on } } })
             if config.enabled {

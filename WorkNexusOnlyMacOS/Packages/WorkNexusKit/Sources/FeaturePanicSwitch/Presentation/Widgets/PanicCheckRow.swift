@@ -2,7 +2,7 @@ import CoreUI
 import SwiftUI
 
 /// Ported from: lib/features/panic_switch/presentation/widgets/panic_check_row.dart
-/// A tickable row of the "Thầy vô" lists (apps to open, allowed senders): the whole row toggles, and shows a rounded,
+/// A tickable row of the Focus mode lists (apps to open, allowed senders): the whole row toggles, and shows a rounded,
 /// outlined tint on hover. `leading` is an avatar or an app icon. When not `enabled` it only shows `picked`.
 struct PanicCheckRow<Leading: View>: View {
     @Environment(\.appTheme) private var theme
