@@ -148,6 +148,13 @@ final class ChatThreadSession {
         }
     }
 
+    /// A notice came in while the chat is open (someone was added, removed or left, also by another member): the members
+    /// and their count are read again, as they are not pushed on their own.
+    func noticeArrived(_ message: ChatMessage?) {
+        guard opened, let message, message.isNotice, state.chat.type != .one2one else { return }
+        tasks.append(Task { [weak self] in await self?.reloadMembers() })
+    }
+
     /// Loads the members again after people were added or removed, with the count shown in the info.
     func reloadMembers() async {
         await loadMembers()

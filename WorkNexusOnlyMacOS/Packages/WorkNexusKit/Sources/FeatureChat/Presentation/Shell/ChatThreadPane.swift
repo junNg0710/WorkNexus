@@ -50,6 +50,7 @@ struct ChatThreadPane: View {
         }
         .onDisappear { state.video.stop() }
         .onChange(of: state.chat.unreadCount) { _, unread in session.unreadChanged(unread) }
+        .onChange(of: state.chat.lastMessage?.gid) { session.noticeArrived(state.chat.lastMessage) }
         #if DEBUG
         .onReceive(NotificationCenter.default.publisher(for: ChatPanelProbe.emojiPanel)) { state.sidePanel = ($0.object as? Bool) == true ? .emoji : .pinned }
         #endif
