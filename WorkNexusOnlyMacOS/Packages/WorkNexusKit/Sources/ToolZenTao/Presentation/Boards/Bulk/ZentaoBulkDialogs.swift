@@ -78,7 +78,7 @@ struct ZentaoBulkPriorityDialog: View {
             ZentaoFieldLabel(appString("priority", "Priority"))
             HStack(spacing: theme.spacing.s6) {
                 ForEach(Priority.allCases, id: \.self) { p in
-                    FilterOptionChip(FilterChipOption(label: "\(p.level + 1) · \(priorityName(p))", active: pri == p.level + 1,
+                    FilterOptionChip(FilterChipOption(label: "\(priorityCode(p)) · \(priorityName(p))", active: pri == p.level + 1,
                                                       onTap: { pri = p.level + 1 }))
                 }
             }

@@ -18,12 +18,18 @@ struct EditorLevelInput: View {
         HStack(spacing: theme.spacing.s6) {
             ForEach(1...4, id: \.self) { i in
                 LevelChip(label: label(i), color: color(i), selected: value == i) { onChanged(i) }
+                    .help(name(i))
             }
         }
     }
 
     private func label(_ i: Int) -> String {
-        switch level { case .severity: zentaoSeverityLabel(i) ?? "S\(i)"; case .priority: "Pri \(i)" }
+        switch level { case .severity: severityCode(i); case .priority: priorityCode(Priority.fromLevel(i - 1)) }
+    }
+
+    /// What the short label stands for: "Severity 1, Critical".
+    private func name(_ i: Int) -> String {
+        switch level { case .severity: severityFullName(i) ?? ""; case .priority: priorityFullName(Priority.fromLevel(i - 1)) }
     }
 
     private func color(_ i: Int) -> Color {

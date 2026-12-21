@@ -55,8 +55,26 @@ public func priorityLabel(_ prov: ProviderType, _ p: Priority) -> String {
     case .github: return "P\(lv)"
     case .gitlab: return "priority::\(lv + 1)"
     case .jira: return "◆ " + ["Highest", "High", "Medium", "Low"][lv]
-    case .zentao: return "Pri \(lv + 1)"
+    case .zentao: return priorityCode(p)
     }
+}
+
+/// A priority as ZenTao's List, cards and details show it: P1 (urgent) to P4 (low), the same in every language. The
+/// name goes in a tooltip (`priorityFullName`).
+/// Ported from: lib/core/util/labels.dart (priorityCode)
+public func priorityCode(_ p: Priority) -> String { "P\(p.level + 1)" }
+
+/// A ZenTao severity (1 the worst) as shown beside its colour: S1 to S4.
+public func severityCode(_ level: Int) -> String { "S\(level)" }
+
+/// What `priorityCode` stands for: "Priority 1, Urgent".
+public func priorityFullName(_ p: Priority) -> String {
+    appFormat("ticketPriorityName", "Priority %1$@, %2$@", "\(p.level + 1)", priorityName(p))
+}
+
+/// What `severityCode` stands for: "Severity 1, Critical" (nil for a level ZenTao does not have).
+public func severityFullName(_ level: Int) -> String? {
+    zentaoSeverityLabel(level).map { appFormat("ticketSeverityName", "Severity %1$@, %2$@", "\(level)", $0) }
 }
 
 /// `#12`, `Bug #12`, `PROJ-12`.

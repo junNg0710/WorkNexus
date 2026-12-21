@@ -17,6 +17,7 @@ public struct PriorityTag: View {
             .padding(.vertical, large ? theme.spacing.s4 : theme.spacing.s2)
             .background(color.opacity(0.17), in: RoundedRectangle(cornerRadius: theme.radii.md))
             .overlay { if theme.showOutline { RoundedRectangle(cornerRadius: theme.radii.md).stroke(color.opacity(0.44), lineWidth: theme.borders.hairline) } }
+            .help(priorityFullName(priority))
     }
 }
 
@@ -28,11 +29,12 @@ public struct SeverityTag: View {
         let color = theme.colors.severityColor(severity) ?? theme.colors.tx3
         HStack(spacing: theme.spacing.s4) {
             Circle().fill(color).frame(width: 6, height: 6)
-            Text(zentaoSeverityLabel(severity) ?? "S\(severity)").font(theme.typography.badge).foregroundStyle(color)
+            Text(severityCode(severity)).font(theme.typography.badge).foregroundStyle(color)
         }
         .padding(.horizontal, theme.spacing.s6).padding(.vertical, theme.spacing.s2)
         .background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: theme.radii.md))
         .overlay { if theme.showOutline { RoundedRectangle(cornerRadius: theme.radii.md).stroke(color.opacity(0.4), lineWidth: theme.borders.hairline) } }
+        .help(severityFullName(severity) ?? "")
     }
 }
 

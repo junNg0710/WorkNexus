@@ -59,11 +59,10 @@ struct ZentaoCardTopLine: View {
         HStack(spacing: theme.spacing.s6) {
             Text(verbatim: "#\(ticket.externalKey)").font(theme.typography.mono).foregroundStyle(theme.colors.tx3)
             if let s = ticket.severity {
-                SeverityTag(s).help(appFormat("tipSeverity", "Severity: %1$@", zentaoSeverityLabel(s) ?? "\(s)"))
+                SeverityTag(s)
             }
             if hasExplicitPriority(ticket) {
                 PriorityTag(ticket.providerType, ticket.priority)
-                    .help(appFormat("tipPriority", "Priority %1$@ (1 is the most urgent)", "\(ticket.priority.level + 1)"))
             }
             Spacer(minLength: 0)
             if let age = Self.age(ticket.updatedAt) { Text(age).font(theme.typography.caption).foregroundStyle(theme.colors.tx3) }

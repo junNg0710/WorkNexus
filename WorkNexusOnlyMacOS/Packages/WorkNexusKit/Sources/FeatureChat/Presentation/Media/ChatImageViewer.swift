@@ -5,7 +5,7 @@ import CoreUI
 import SwiftUI
 
 /// Full-size media viewer sheet, as large as most of the window it opens over. Pictures: zoom (buttons, pinch, double-click to
-/// fit), rotate, drag to pan; a GIF or an animated WebP plays. Videos play on the stage with their controls. Previous/next
+/// fit), rotate; fitted, a sideways drag goes to the next or previous one, zoomed in a drag pans; a GIF or an animated WebP plays. Videos play on the stage with their controls. Previous/next
 /// among the chat's pictures and videos (the arrows at the sides, or the strip of thumbnails along the bottom) - stickers are
 /// left out. Save a copy, copy, save as sticker and open in the default app. Keys: ←/→, +/−, 0 (fit), R (rotate), Esc.
 struct ChatImageViewer: View {
@@ -31,11 +31,17 @@ struct ChatImageViewer: View {
     /// Quarter turns clockwise.
     @State private var turns = 0
     @State private var dragStart = CGSize.zero
+    /// How far a sideways drag of the fitted picture has taken it (`ChatImageSwipe`).
+    @State private var slide: CGFloat = 0
+    @State private var swiping = false
     @State private var note: String?
 
     private var content: MessageContent { item.content }
     private var index: Int? { items.firstIndex(of: item) }
     private var isVideo: Bool { if case .video = item { true } else { false } }
+    private var zoomed: Bool { scale > 1.01 }
+    private var hasPrevious: Bool { (index ?? 0) > 0 }
+    private var hasNext: Bool { index.map { $0 < items.count - 1 } ?? false }
 
     init(accountId: String, chatGid: String, item: ChatMediaItem) {
         self.accountId = accountId; self.chatGid = chatGid; _item = State(initialValue: item)
@@ -66,9 +72,9 @@ struct ChatImageViewer: View {
                     ChatViewerVideoStage(accountId: accountId, file: file).id(file)
                 } else if let picture {
                     ChatViewerPicture(picture: picture, data: animated ? data : nil).padding(theme.spacing.s16)
-                        .rotationEffect(.degrees(Double(turns) * 90)).scaleEffect(scale).offset(offset)
-                        .gesture(DragGesture().onChanged { offset = CGSize(width: dragStart.width + $0.translation.width, height: dragStart.height + $0.translation.height) }
-                            .onEnded { _ in dragStart = offset })
+                        .rotationEffect(.degrees(Double(turns) * 90)).scaleEffect(scale).offset(offset).offset(x: slide)
+                        .gesture(DragGesture().onChanged(dragged).onEnded(dropped))
+                        .pointerStyle(swiping ? .grabActive : .grabIdle)
                         .gesture(MagnifyGesture().onChanged { scale = max(0.2, min(8, base * $0.magnification)) }.onEnded { _ in base = scale })
                         .onTapGesture(count: 2) { fit() }
                 } else if failed {
@@ -104,6 +110,36 @@ struct ChatImageViewer: View {
     }
 
     private func fit() { scale = 1; base = 1; offset = .zero; dragStart = .zero }
+
+    /// Zoomed in, a drag pans; fitted, the picture follows the pointer sideways only.
+    private func dragged(_ v: DragGesture.Value) {
+        if zoomed {
+            offset = CGSize(width: dragStart.width + v.translation.width, height: dragStart.height + v.translation.height)
+        } else {
+            swiping = true
+            slide = ChatImageSwipe.offset(v.translation.width, hasPrevious: hasPrevious, hasNext: hasNext)
+        }
+    }
+
+    /// Let go far or fast enough, the picture slides away and the next (leftwards) or previous one slides in; else it
+    /// snaps back.
+    private func dropped(_ v: DragGesture.Value) {
+        guard !zoomed else { dragStart = offset; return }
+        swiping = false
+        let width = size.width, fast = theme.motion.fast
+        let d: Int
+        switch ChatImageSwipe.decide(dx: v.translation.width, velocity: v.velocity.width, width: width,
+                                     hasPrevious: hasPrevious, hasNext: hasNext) {
+        case .stay: withAnimation(.easeOut(duration: fast)) { slide = 0 }; return
+        case .next: d = 1
+        case .previous: d = -1
+        }
+        withAnimation(.easeIn(duration: fast)) { slide = -CGFloat(d) * width } completion: {
+            step(d)
+            slide = CGFloat(d) * width
+            withAnimation(.easeOut(duration: fast)) { slide = 0 }
+        }
+    }
     private func rotate() { turns = (turns + 1) % 4 }
     private func zoom(_ factor: CGFloat) { scale = max(0.2, min(8, scale * factor)); base = scale }
 

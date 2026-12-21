@@ -10,7 +10,8 @@ import SwiftUI
 /// repository (`ChatServices.ticketLookup`); a tap opens the item beside the chat.
 struct TicketLinkCard: View {
     @Environment(\.appTheme) private var theme
-    let ctx: ThreadContext
+    let services: ChatServices
+    let openLink: (String) -> Void
     let url: String
     /// Shown until the ticket is loaded, or when it cannot be (a bot notification already names the item).
     var fallbackTitle: String?
@@ -19,6 +20,15 @@ struct TicketLinkCard: View {
     /// Why the provider could not be asked or answered; nil while fine.
     @State private var failure: CoreDomain.Failure?
     @MainActor private static var freshness = MergeRequestFreshness()
+
+    init(ctx: ThreadContext, url: String, fallbackTitle: String? = nil) {
+        self.init(services: ctx.services, openLink: ctx.openLink, url: url, fallbackTitle: fallbackTitle)
+    }
+
+    /// Outside a message (the chat's Work tab).
+    init(services: ChatServices, openLink: @escaping (String) -> Void, url: String, fallbackTitle: String? = nil) {
+        self.services = services; self.openLink = openLink; self.url = url; self.fallbackTitle = fallbackTitle
+    }
 
     var body: some View {
         let mr = ParseMergeRequestLink()(url)
@@ -52,8 +62,8 @@ struct TicketLinkCard: View {
     /// The stored item first, then (for a GitLab/GitHub link) the provider's current state.
     private func load(resumed: Bool) async {
         if ticket == nil { loading = true }
-        if ticket == nil { ticket = await ctx.services.ticketLookup?(url) }
-        guard let link = ParseMergeRequestLink()(url), let service = ctx.services.mergeRequests,
+        if ticket == nil { ticket = await services.ticketLookup?(url) }
+        guard let link = ParseMergeRequestLink()(url), let service = services.mergeRequests,
               Self.freshness.needsFetch(url, stored: ticket, resumed: resumed) else { loading = false; return }
         loading = ticket == nil
         switch await service.fetchMergeRequest(link) {
@@ -64,7 +74,7 @@ struct TicketLinkCard: View {
     }
 
     private func tap() {
-        if let ticket, let open = ctx.services.openTicket { open(ticket) } else { ctx.openLink(url) }
+        if let ticket, let open = services.openTicket { open(ticket) } else { openLink(url) }
     }
 
     private func headParts(_ mr: MergeRequestLink?, _ zt: (type: String, id: String, host: String)?, _ tint: ChatColor?) -> [ChatCardPart] {
@@ -83,7 +93,7 @@ struct TicketLinkCard: View {
 
     private func footParts(_ t: Ticket, _ mr: MergeRequestLink?) -> [ChatCardPart] {
         if mr == nil {
-            var parts: [ChatCardPart] = [.strong("Pri \(t.priority.level + 1)", TicketCardStyle.priorityColor(t.priority, theme: theme.colors))]
+            var parts: [ChatCardPart] = [.strong(priorityCode(t.priority), TicketCardStyle.priorityColor(t.priority, theme: theme.colors))]
             if let a = t.assignee { parts.append(.plain(a)) }
             return parts
         }
@@ -107,7 +117,7 @@ struct TicketLinkCard: View {
     private func note(_ mr: MergeRequestLink?, _ zt: (type: String, id: String, host: String)?) -> String {
         if loading { return L.mrLoading }
         if case .notFound? = failure { return L.mrNoAccount(mr?.host ?? zt?.host ?? "") }
-        if ctx.services.ticketLookup == nil && ctx.services.mergeRequests == nil { return L.mrNoAccount(mr?.host ?? zt?.host ?? "") }
+        if services.ticketLookup == nil && services.mergeRequests == nil { return L.mrNoAccount(mr?.host ?? zt?.host ?? "") }
         return L.mrUnavailable
     }
 

@@ -24,8 +24,9 @@ func facetLabel(_ kind: BoardFacetKind, _ value: String) -> String {
     case .status, .resolvedBy, .openedBy, .module: value
     case .confirmed: value == "1" ? appString("confirmed", "Confirmed") : appString("bugUnconfirmed", "Not confirmed")
     case .assignee, .reviewer: value.isEmpty ? appString("unassigned", "Unassigned") : value
-    case .severity: zentaoSeverityLabel(Int(value)) ?? value
-    case .priority: Priority(rawValue: value).map(priorityName) ?? value
+    // As the List shows them: S1…S4, P1…P4.
+    case .severity: Int(value).flatMap { zentaoSeverityLabel($0) != nil ? severityCode($0) : nil } ?? value
+    case .priority: Priority(rawValue: value).map(priorityCode) ?? value
     case .bugType: zentaoBugTypeLabel(value) ?? value
     case .resolution: zentaoResolutionLabel(value) ?? value
     }
