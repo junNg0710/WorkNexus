@@ -78,20 +78,22 @@ extension ThreadContext {
         let tr = model.translation
         guard hasText, tr.available else { return [] }
         let shown = tr.isShown(message.gid)
+        // The chat's own language when it translates on its own, else the one in Settings.
+        let usual = tr.usualLang(settings)
         var out = [MessageAction(id: "translate", icon: "character.bubble", title: shown ? L.hideTranslation : L.translate) {
             Task { @MainActor in
-                if shown { await tr.hide(message, lang: settings.translationLang) }
-                else { await tr.translate(message, lang: settings.translationLang, model: settings.translationModel) }
+                if shown { await tr.hide(message, lang: usual) }
+                else { await tr.translate(message, lang: usual, model: settings.translationModel) }
             }
         }]
         if tr.hasDone(message.gid) {
-            let lang = tr.language(of: message.gid) ?? settings.translationLang
+            let lang = tr.language(of: message.gid) ?? usual
             out.append(MessageAction(id: "retranslate", icon: "arrow.clockwise", title: L.retranslate) {
                 Task { @MainActor in await tr.translate(message, lang: lang, model: settings.translationModel, force: true) }
             })
         }
         // Into another language than the usual one, for this message only (the usual one stays as Settings has it).
-        let others = tr.languages.filter { $0.code != settings.translationLang }
+        let others = tr.languages.filter { $0.code != usual }
         if !others.isEmpty {
             out.append(MessageAction(id: "translateTo", icon: "globe", title: L.translateTo, children: others.map { l in
                 MessageAction(id: "translateTo.\(l.code)", icon: "character.bubble", title: "\(l.flag) \(l.nativeName)") {

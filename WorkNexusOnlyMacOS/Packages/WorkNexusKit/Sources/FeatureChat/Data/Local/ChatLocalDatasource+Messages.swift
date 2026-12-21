@@ -179,6 +179,12 @@ extension ChatLocalDatasource {
         watchRows(accountId, sql: "SELECT * FROM chatMessages WHERE accountId=? AND cgid=? AND replyToId IS NOT NULL ORDER BY sentAt ASC", args: [accountId, cgid])
     }
 
+    /// The chat's text and link messages that hold a web address, newest first.
+    func watchLinkMessages(_ accountId: String, _ cgid: String) -> AsyncStream<[ChatMessage]> {
+        watchRows(accountId, sql: "SELECT * FROM chatMessages WHERE accountId=? AND cgid=? AND contentType IN ('plain','text','object') AND deleted=0 AND content LIKE '%://%' ORDER BY sentAt DESC",
+                  args: [accountId, cgid])
+    }
+
     func watchAttachments(_ accountId: String, _ cgid: String) -> AsyncStream<[ChatMessage]> {
         watchRows(accountId, sql: "SELECT * FROM chatMessages WHERE accountId=? AND cgid=? AND contentType IN ('image','file') AND deleted=0 ORDER BY sentAt DESC", args: [accountId, cgid])
     }

@@ -227,4 +227,18 @@ final class GroupUseCaseTests: XCTestCase {
         XCTAssertFalse(ChatListFilter().isNarrowed)
         XCTAssertTrue(ChatListFilter(unreadOnly: true).isNarrowed)
     }
+
+    func testTheUnreadTabListsChatsWithSomethingUnreadAndKeepsTheOpenOne() {
+        let work = chat("1", category: "Work", unread: 2), quiet = chat("2", category: "Work")
+        let home = chat("3", category: "Home", unread: 1), hidden = chat("4", unread: 5, hidden: true)
+        func shown(_ f: ChatListFilter) -> [String] { [work, quiet, home, hidden].filter(f.matches).map(\.gid) }
+        XCTAssertEqual(shown(ChatListFilter(tab: .unread)), ["1", "3"])
+        // The chat just opened (and so read) stays where it was.
+        XCTAssertEqual(shown(ChatListFilter(tab: .unread, openGid: "2")), ["1", "2", "3"])
+        XCTAssertEqual(shown(ChatListFilter(unreadOnly: true, openGid: "2")), ["1", "2", "3"])
+        XCTAssertEqual(shown(ChatListFilter(tab: .unread, categories: ["Home"], openGid: "2")), ["3"])
+        // Elsewhere the open chat is not let through by being open.
+        XCTAssertEqual(shown(ChatListFilter(tab: .direct, openGid: "2")), [])
+        XCTAssertEqual(shown(ChatListFilter(tab: .unread, openGid: "4")), ["1", "3"])
+    }
 }

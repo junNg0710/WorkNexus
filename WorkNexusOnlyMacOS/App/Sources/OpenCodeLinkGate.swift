@@ -35,6 +35,12 @@ final class OpenCodeLinkGate {
         problem = AiSetupProblem(purpose: purpose, readiness: readiness)
         return false
     }
+
+    /// Whether a run for `purpose` can start, without telling the user anything when it cannot.
+    func isLinked(_ purpose: AiPurpose = .translation) async -> Bool {
+        guard let check else { return true }
+        return await check.readiness(purpose) == .ready
+    }
 }
 
 /// Why an AI run of `purpose` could not start.

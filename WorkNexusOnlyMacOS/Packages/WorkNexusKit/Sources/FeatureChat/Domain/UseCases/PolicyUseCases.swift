@@ -27,8 +27,10 @@ public struct CountBadgeUnread: Sendable {
 /// Ported from: lib/features/chat/domain/usecases/count_tab_unread.dart
 public struct CountTabUnread: Sendable {
     public init() {}
+    /// The unread tab counts the chats with something unread: its messages are those of "All".
     public func callAsFunction(_ chats: [ChatConversation], _ tab: ChatListTab) -> Int {
-        chats.filter { !$0.hidden && !$0.archived && tab.matches($0) }.reduce(0) { $0 + $1.unreadCount }
+        let shown = chats.filter { !$0.hidden && !$0.archived && tab.matches($0) }
+        return tab == .unread ? shown.count : shown.reduce(0) { $0 + $1.unreadCount }
     }
 }
 

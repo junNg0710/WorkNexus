@@ -9,6 +9,13 @@ final class ChatTextLabelsTests: XCTestCase {
         XCTAssertEqual(t, [.text("hi "), .mention(name: "Ann", userId: 7), .text(", see "), .url("https://x.dev/a?b=1"), .text(".")])
     }
 
+    func testAMessageToEveryoneIsPickedOutOnlyAsAWordOfItsOwn() {
+        XCTAssertEqual(ChatTextLabels.tokens("@all AE nhớ report"), [.everyone("@all"), .text(" AE nhớ report")])
+        XCTAssertEqual(ChatTextLabels.tokens("hi @All!"), [.text("hi "), .everyone("@All"), .text("!")])
+        // Part of an address, a longer name or another word, it is plain text.
+        XCTAssertEqual(ChatTextLabels.tokens("@allison me@all.io"), [.text("@allison me@all.io")])
+    }
+
     func testAdjacentTokensGetASpaceBetween() {
         XCTAssertEqual(ChatTextLabels.tokens("[@A](@#1)[@B](@#2)"),
                        [.mention(name: "A", userId: 1), .text(" "), .mention(name: "B", userId: 2)])

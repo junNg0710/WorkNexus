@@ -3,10 +3,12 @@ import CoreDomain
 import CoreUI
 import Foundation
 
-/// A piece of plain message text: words, a `[@Name](@#id)` mention, or a web address.
+/// A piece of plain message text: words, a `[@Name](@#id)` mention, `@all` (everyone in the group, sent as plain text),
+/// or a web address.
 enum ChatTextToken: Hashable {
     case text(String)
     case mention(name: String, userId: Int)
+    case everyone(String)
     case url(String)
 }
 
@@ -14,7 +16,7 @@ enum ChatTextToken: Hashable {
 enum ChatTextLabels {
     private static let urlPattern =
         #"https?://(?:\[[^\s<>()\[\]]*\]|[^\s<>()\[\]])*(?:\[[^\s<>()\[\]]*\]|[^\s<>()\[\].,;:!?'"])"#
-    private static let token = RX(#"\[@([^\]]+)\]\(@#(\d+)\)|"# + urlPattern)
+    private static let token = RX(#"\[@([^\]]+)\]\(@#(\d+)\)|(?<![\w@])(@(?i:all))(?!\w)|"# + urlPattern)
     private static let url = RX(urlPattern)
     private static let mentionLink = RX(#"^@#(\d+)$"#)
     private static let mentionPattern = RX(#"\[@([^\]]+)\]\(@#(\d+)\)"#)
@@ -41,6 +43,7 @@ enum ChatTextLabels {
             if m.start > at { out.append(.text(ns.substring(with: NSRange(location: at, length: m.start - at)))) }
             else if !out.isEmpty { out.append(.text(" ")) }
             if let name = m[1], let id = m[2].flatMap(Int.init) { out.append(.mention(name: name, userId: id)) }
+            else if let all = m[3] { out.append(.everyone(all)) }
             else { out.append(.url(m.whole)) }
             at = m.end
         }

@@ -24,6 +24,8 @@ final class ChatThreadSession {
     var shared: (media: [ChatMessage], files: [ChatMessage])? {
         attachments.map { ChatShellLabels.splitAttachments($0, stickerNames: stickerNames) }
     }
+    /// The tasks, bugs and merge requests the chat's stored messages link, the one mentioned last first; nil until read.
+    private(set) var work: [ChatWorkLink]?
     /// A group's member ids; nil until loaded.
     private(set) var memberIds: [Int]?
     private(set) var membersFailed = false
@@ -125,6 +127,12 @@ final class ChatThreadSession {
         lastUnreadMarked = state.chat.unreadCount
         if case .failure(let f) = await MarkChatRead(repository)(accountId: state.accountId, chatGid: state.chatGid) {
             BackgroundChatFailure.handle(f, while: "marking a chat read", notify: onFailure)
+        }
+    }
+
+    func watchWork() async {
+        for await list in repository.watchLinkMessages(accountId: state.accountId, chatGid: state.chatGid) {
+            work = ListChatWork()(list, urls: MessageLinkPreviews.previewUrls)
         }
     }
 

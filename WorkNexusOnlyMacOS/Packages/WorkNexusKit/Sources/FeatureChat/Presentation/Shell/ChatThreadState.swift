@@ -16,6 +16,8 @@ public struct StagedFile: Identifiable, Hashable, Sendable {
 /// Which side panel is open next to the thread.
 public enum ChatSidePanel: Hashable, Sendable {
     case info, members, pinned, files, search
+    /// The tasks, bugs and merge requests the chat links.
+    case work
     case thread(rootServerId: Int)
     case emoji, stickers
     /// The AI summary of the chat.

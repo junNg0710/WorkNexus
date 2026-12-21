@@ -22,6 +22,8 @@ public struct ChatSettings: Equatable, Sendable {
     public var replyRole = ChatReplyRole.auto
     public var translationLang = "vi"
     public var translationModel = ""
+    /// The chats that translate their messages on their own, by `ChatAutoTranslate.key`.
+    public var autoTranslate: [String: ChatAutoTranslate] = [:]
     /// The privacy mode (hiding chats on screen); the views read what it hides from `\.chatPrivacyHidden`.
     public var privacy = ChatPrivacy()
 
@@ -35,6 +37,12 @@ public struct ChatSettings: Equatable, Sendable {
         stickerSuggestions = s.chatStickerSuggestions
         replyRole = ChatReplyRole(rawValue: s.chatAiReplyRole) ?? .auto
         translationLang = s.translationLang; translationModel = s.translationModel; privacy = s.chatPrivacy
+        autoTranslate = s.chatAutoTranslate
+    }
+
+    /// What `chat` translates on its own; nil: nothing.
+    public func autoTranslate(_ chat: ChatConversation) -> ChatAutoTranslate? {
+        autoTranslate.isEmpty ? nil : autoTranslate[ChatAutoTranslate.key(accountId: chat.accountId, chatGid: chat.gid)]
     }
 }
 

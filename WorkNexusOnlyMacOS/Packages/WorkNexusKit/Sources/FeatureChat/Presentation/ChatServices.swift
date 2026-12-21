@@ -14,6 +14,12 @@ public struct ChatServices: Sendable {
     /// Asked before a message is translated: false means translating cannot run (no OpenCode login / API key) and the host has
     /// already told the user how to fix it (`ensureOpenCodeLinked`). nil: always ready.
     public var ensureTranslatorReady: (@Sendable () async -> Bool)?
+    /// Whether translating can run now, asked without telling the user anything: what a chat that translates on its own
+    /// checks before it starts (it must not open a dialog for every message). nil: always ready.
+    public var translatorReady: (@Sendable () async -> Bool)?
+    /// Sets what a chat translates on its own (nil: nothing); the host saves it in `AppSettings.chatAutoTranslate`. nil
+    /// hides the setting.
+    public var setAutoTranslate: (@Sendable (_ accountId: String, _ chatGid: String, ChatAutoTranslate?) -> Void)?
     /// The AI backend for summaries, reply ideas and draft rewrites (the translation backend, adapted by the host); nil hides
     /// the ✨ AI help. Asked through `ensureAiReady` first (`ensureTranslatorReady` when that is nil).
     public var ai: ChatAiTextGenerator?

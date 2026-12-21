@@ -83,6 +83,8 @@ final class UseCaseTests: XCTestCase {
         XCTAssertEqual(CountBadgeUnread()(chats), 6)
         XCTAssertEqual(CountTabUnread()(chats, .all), 10)   // muted still counts on its tab
         XCTAssertEqual(CountTabUnread()(chats, .groups), 7); XCTAssertEqual(CountTabUnread()(chats, .direct), 2); XCTAssertEqual(CountTabUnread()(chats, .bots), 1)
+        // The unread tab counts chats, not messages.
+        XCTAssertEqual(CountTabUnread()(chats, .unread), 4)
     }
 
     func testShouldNotify() {

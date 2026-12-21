@@ -32,10 +32,11 @@ public struct ChatHistoryProgress: Hashable, Sendable {
 
 /// The tabs above the chat list, each a slice of the conversations.
 public enum ChatListTab: String, CaseIterable, Hashable, Sendable {
-    case all, direct, groups, bots
+    case all, unread, direct, groups, bots
     public func matches(_ chat: ChatConversation) -> Bool {
         switch self {
         case .all: true
+        case .unread: chat.unreadCount > 0
         case .direct: chat.type == .one2one
         case .groups: chat.type == .group
         case .bots: chat.type == .bot || chat.type == .system

@@ -63,6 +63,14 @@ struct MentionTextView: View {
                 a.foregroundColor = ink.link.color
                 a.link = URL(string: "\(mentionScheme)://\(id)")
                 out += a
+            case .everyone(let s):
+                // Marked like a mention and tinted behind, so a message to everyone stands out also in an own
+                // bubble, whose colour is close to the mention's; it opens no one.
+                var a = AttributedString(s)
+                a.font = font.weight(.bold)
+                a.foregroundColor = ink.link.color
+                a.backgroundColor = ink.link.color.opacity(0.18)
+                out += a
             case .url(let u):
                 var a = AttributedString(u)
                 a.foregroundColor = ink.link.color

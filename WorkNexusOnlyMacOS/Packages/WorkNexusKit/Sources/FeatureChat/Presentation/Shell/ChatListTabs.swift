@@ -2,7 +2,8 @@ import CoreDomain
 import CoreUI
 import SwiftUI
 
-/// Above the chat list: filter chips — all, direct, groups, bots, each with the unread count of the chats it shows — and, on
+/// Above the chat list: filter chips — all, unread, direct, groups, bots, each with the unread count of the chats it shows (the
+/// unread tab: how many chats) — and, on
 /// the right, the filter by status and category tags.
 /// Ported from: lib/features/chat/presentation/widgets/chat_list_tabs.dart
 struct ChatListTabs: View {
@@ -11,7 +12,7 @@ struct ChatListTabs: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            // All four tabs show whole: roomy when they fit, tighter when unread badges crowd the row (the last tab used to
+            // All the tabs show whole: roomy when they fit, tighter when unread badges crowd the row (the last tab used to
             // be cut off there, with nothing saying the row scrolled). Scrolling is only for a list narrower still.
             ViewThatFits(in: .horizontal) {
                 ChatTabRow(model: model, compact: false)
@@ -30,6 +31,7 @@ struct ChatListTabs: View {
     static func label(_ tab: ChatListTab) -> String {
         switch tab {
         case .all: shellString("chatTabAll", "All")
+        case .unread: shellString("chatTabUnread", "Unread")
         case .direct: shellString("chatTabDirect", "Direct")
         case .groups: shellString("chatTabGroups", "Groups")
         case .bots: shellString("chatTabBots", "Bots")
@@ -37,7 +39,7 @@ struct ChatListTabs: View {
     }
 }
 
-/// The four tabs in a row; `compact` draws them closer together.
+/// The tabs in a row; `compact` draws them closer together.
 private struct ChatTabRow: View {
     @Environment(\.appTheme) private var theme
     let model: ChatShellModel

@@ -71,6 +71,12 @@ final class ChatWiring {
                 if url.isFileURL || !LinkRouter.shared.route(url.absoluteString, skip: [.miniApp]) { NSWorkspace.shared.open(url) }
             }
         }
+        // A chat that translates on its own asks quietly whether translating can run (no dialog for every message), and
+        // its rule is kept with the app's settings, under the chat of that account.
+        made.translatorReady = { await OpenCodeLinkGate.shared.isLinked() }
+        made.setAutoTranslate = { accountId, chatGid, rule in
+            Task { @MainActor in shell.updateSettings { $0.chatAutoTranslate[ChatAutoTranslate.key(accountId: accountId, chatGid: chatGid)] = rule } }
+        }
         services = made
         relay.handler = { [weak self] accountId, gid in Task { @MainActor in self?.show(accountId: accountId, chatGid: gid) } }
         events.onViewProfile = { _ in nav.setWorkspaceSection("integrations") }

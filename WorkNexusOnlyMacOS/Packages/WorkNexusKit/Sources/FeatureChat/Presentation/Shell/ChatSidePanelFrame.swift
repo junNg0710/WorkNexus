@@ -6,6 +6,8 @@ import SwiftUI
 /// Ported from: lib/features/chat/presentation/widgets/chat_side_panel_frame.dart
 struct ChatSidePanelFrame<Content: View>: View {
     @Environment(\.appTheme) private var theme
+    /// Set for the panels that are tabs: the tabs show in the header instead of the title and the back button.
+    @Environment(\.chatPanelTabs) private var tabs
     let title: String
     var width: CGFloat = ChatShellLayout.sidePanelWidth
     var onBack: (() -> Void)?
@@ -21,9 +23,13 @@ struct ChatSidePanelFrame<Content: View>: View {
                 if let onCollapse {
                     AppIconButton(panel: .collapse, side: .trailing, help: shellString("chatHideInfo", "Hide chat info"), perform: onCollapse)
                 }
-                if let onBack { AppIconButton("arrow.left", help: shellString("chatBackToInfo", "Back to chat info"), action: onBack) }
-                Text(title).font(theme.typography.title).foregroundStyle(theme.colors.tx).lineLimit(1)
-                    .padding(.leading, onBack == nil && onCollapse == nil ? theme.spacing.s12 : 0)
+                if let tabs {
+                    ChatPanelTabStrip(tabs: tabs)
+                } else {
+                    if let onBack { AppIconButton("arrow.left", help: shellString("chatBackToInfo", "Back to chat info"), action: onBack) }
+                    Text(title).font(theme.typography.title).foregroundStyle(theme.colors.tx).lineLimit(1)
+                        .padding(.leading, onBack == nil && onCollapse == nil ? theme.spacing.s12 : 0)
+                }
                 Spacer(minLength: 0)
                 if let onClose { AppIconButton("xmark", help: shellString("chatClosePanel", "Close"), action: onClose) }
             }
@@ -36,7 +42,7 @@ struct ChatSidePanelFrame<Content: View>: View {
         .frame(width: width)
         .background(theme.colors.bg)
         .overlay(alignment: .leading) { Rectangle().fill(theme.colors.line).frame(width: theme.borders.hairline) }
-        .onExitCommand { (onClose ?? onBack)?() }
+        .onExitCommand { (onClose ?? (tabs == nil ? onBack : nil))?() }
     }
 }
 

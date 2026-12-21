@@ -59,6 +59,7 @@ struct ChatInfoPanel: View {
                             model.groupDialog = .settings(chat)
                         }
                     }
+                    ChatAutoTranslateCard(chat: chat)
                     ChatInfoStorageCard(repository: model.repository, accountId: model.accountId, chatGid: chat.gid,
                                         onManage: model.events.onOpenStorage)
                     ChatInfoFilesSection(model: model, session: session)
@@ -69,11 +70,18 @@ struct ChatInfoPanel: View {
             // Pointing anywhere on the panel shows all of it while the privacy mode hides it.
             .chatPrivacyRevealRegion()
         }
+        // Who is in the group, for how many of them are online.
+        .task(id: chat.gid) { if !oneToOne, session.memberIds == nil { await session.loadMembers() } }
     }
 
     private func subtitle(_ chat: ChatConversation, _ peer: ChatUser?) -> String? {
         if chat.isMyCloud { return shellString("chatMyCloudHint", "Notes, links and files you keep for yourself") }
-        if chat.type != .one2one, let n = session.memberCount { return ChatShellLabels.memberCount(n) }
+        if chat.type != .one2one, let n = session.memberCount {
+            let count = ChatShellLabels.memberCount(n)
+            guard let ids = session.memberIds else { return count }
+            let online = ids.filter { model.users[$0].map { ChatPresence.from(status: $0.status) == .online } ?? false }.count
+            return count + ", " + shellString("chatOnlineCount", "{count} online", ["count": "\(online)"])
+        }
         if let status = peer?.status { return ChatShellLabels.presenceLabel(ChatPresence.from(status: status)) }
         return peer.map { "@\($0.account)" }
     }

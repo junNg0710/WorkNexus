@@ -83,6 +83,8 @@ final class MessageTimelineModel {
     var notify: (String) -> Void = { _ in }
     /// Translations shown under messages.
     let translation: MessageTranslationController
+    /// Translates what is on screen when the chat is set to (`ChatAutoTranslate`).
+    @ObservationIgnored private(set) var autoTranslation: MessageAutoTranslation?
 
     var typingRoster = TypingRoster()
 
@@ -116,6 +118,11 @@ final class MessageTimelineModel {
         translation = MessageTranslationController(services: services)
         (windowStream, windowEvents) = AsyncStream<ChatMessageWindow>.makeStream(bufferingPolicy: .bufferingNewest(1))
         windowEvents.yield(window)
+        autoTranslation = MessageAutoTranslation(controller: translation) { [weak self] ids in
+            self?.rows.compactMap { row in
+                if case .message(let m) = row.item, ids.contains(row.id) { m } else { nil }
+            } ?? []
+        }
     }
 
     /// The chat is on screen again: what came in behind the other chat is shown.

@@ -32,6 +32,8 @@ public protocol ChatRepository: ChatRuntimeSettings {
     func watchReplies(accountId: String, chatGid: String) -> AsyncStream<[ChatMessage]>
     func watchReactions(accountId: String, chatGid: String) -> AsyncStream<[Int: [MessageReaction]]>
     func watchAttachments(accountId: String, chatGid: String) -> AsyncStream<[ChatMessage]>
+    /// The chat's stored text and link messages that hold a web address, newest first.
+    func watchLinkMessages(accountId: String, chatGid: String) -> AsyncStream<[ChatMessage]>
     func watchSelfUserId(accountId: String) -> AsyncStream<Int?>
     func watchTyping(accountId: String) -> AsyncStream<ChatTypingSignal>
 

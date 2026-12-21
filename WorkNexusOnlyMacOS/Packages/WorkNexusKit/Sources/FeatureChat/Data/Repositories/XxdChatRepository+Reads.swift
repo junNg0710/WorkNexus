@@ -24,6 +24,7 @@ extension XxdChatRepository {
     }
 
     public func watchAttachments(accountId: String, chatGid: String) -> AsyncStream<[ChatMessage]> { local.watchAttachments(accountId, chatGid) }
+    public func watchLinkMessages(accountId: String, chatGid: String) -> AsyncStream<[ChatMessage]> { local.watchLinkMessages(accountId, chatGid) }
     public func watchUsers(accountId: String) -> AsyncStream<[ChatUser]> { local.watchUsers(accountId) }
     public func watchSelfUserId(accountId: String) -> AsyncStream<Int?> { local.watchSelfUserId(accountId) }
 

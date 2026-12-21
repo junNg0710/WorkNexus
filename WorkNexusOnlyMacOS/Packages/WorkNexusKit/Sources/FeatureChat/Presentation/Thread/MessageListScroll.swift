@@ -162,6 +162,7 @@ struct MessageListScroll: View {
         var ids = Set(rows.compactMap { $0.base as? String })
         if end { ids.insert(Self.bottomId) }
         visible.ids = ids
+        ctx.model.autoTranslation?.showing(ids)
         if ids.isEmpty { noteIfBlank(after: ChatEmptyListLog.rowsLeft) }
         if PerformanceLog.isEnabled { PerformanceLog.setContext("chat", ChatRowsOnScreen.describe(ctx.model.rows, visible: ids)) }
     }

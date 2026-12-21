@@ -23,6 +23,7 @@ class StubChatRepository: ChatRepository, @unchecked Sendable {
     func watchReplies(accountId: String, chatGid: String) -> AsyncStream<[ChatMessage]> { empty() }
     func watchReactions(accountId: String, chatGid: String) -> AsyncStream<[Int: [MessageReaction]]> { empty() }
     func watchAttachments(accountId: String, chatGid: String) -> AsyncStream<[ChatMessage]> { empty() }
+    func watchLinkMessages(accountId: String, chatGid: String) -> AsyncStream<[ChatMessage]> { empty() }
     func watchSelfUserId(accountId: String) -> AsyncStream<Int?> { empty() }
     func watchTyping(accountId: String) -> AsyncStream<ChatTypingSignal> { empty() }
     func refreshMessages(accountId: String, chatGid: String) async -> Outcome<Void> { unstubbed() }

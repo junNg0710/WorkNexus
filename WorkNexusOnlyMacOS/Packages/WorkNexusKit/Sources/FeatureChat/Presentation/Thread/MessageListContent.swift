@@ -64,6 +64,10 @@ struct MessageListContent: View {
         }
         .task { await open() }
         .onChange(of: settings.reactions, initial: true) { _, on in model.reactionsOn = on }
+        // What the chat translates on its own (its info panel sets it), and with which model.
+        .onChange(of: AutoTranslateKey(rule: settings.autoTranslate(state.chat), model: settings.translationModel), initial: true) { _, key in
+            model.autoTranslation?.set(rule: key.rule, model: key.model)
+        }
         .onChange(of: settings.appearance, initial: true) { _, a in
             model.markerGap = ChatStyle.resolve(a, theme: theme).separatorGap
         }
@@ -94,4 +98,9 @@ struct MessageListContent: View {
 
     /// At most this many frames are spent waiting for the first page before the list shows anyway.
     private static let loadWaitFrames = 15
+}
+
+private struct AutoTranslateKey: Equatable {
+    var rule: ChatAutoTranslate?
+    var model: String
 }

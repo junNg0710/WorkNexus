@@ -38,9 +38,10 @@ extension ChatShellModel {
 
     /// The filter the list applies: picked categories that no longer have chats drop out.
     var listFilter: ChatListFilter {
-        guard !filter.categories.isEmpty else { return filter }
         var f = filter
-        f.categories = f.categories.intersection(categories.map(\.name))
+        // Only a list of unread chats cares: elsewhere opening a chat leaves the list be.
+        if f.tab == .unread || f.unreadOnly { f.openGid = selectedGid }
+        if !f.categories.isEmpty { f.categories = f.categories.intersection(categories.map(\.name)) }
         return f
     }
 
