@@ -609,6 +609,8 @@
   "chatAutoTranslateOldHint": "开启自动翻译之前发送的消息也会被翻译",
   "chatAutoTranslateOwn": "同时翻译我的消息",
   "chatAutoTranslateOwnHint": "你发送的消息也会被翻译",
+  "chatIdCopy": "复制会话 ID",
+  "chatIdLabel": "会话 ID",
   "chatTabAll": "全部",
   "chatTabUnread": "未读",
   "chatTabBots": "机器人",

@@ -44,8 +44,11 @@ struct ChatInfoPanel: View {
                         ChatPrivacyText(text: subtitle, part: chatSubtitleNamesPeer(subtitle, peerAccount: nil) ? .identity : nil,
                                         font: theme.typography.meta, color: theme.colors.tx2)
                     }
-                    ChatInfoDetails(chat: chat, peer: peer, users: users, roleNames: model.roleNames)
-                        .padding(.top, theme.spacing.s20)
+                    VStack(spacing: 0) {
+                        ChatInfoDetails(chat: chat, peer: peer, users: users, roleNames: model.roleNames)
+                        ChatInfoIdCard(gid: chat.gid)
+                    }
+                    .padding(.top, theme.spacing.s20)
                     ChatPanelLink(icon: "pin", label: shellString("chatPinnedMessages", "Pinned messages"), count: chat.pinnedMessageIds.count) {
                         session.state.togglePanel(.pinned, infoRoom: layout.infoRoom)
                     }
