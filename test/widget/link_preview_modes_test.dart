@@ -284,8 +284,9 @@ void main() {
     ]) {
       expect(inMini(find.text(text)), findsWidgets, reason: text);
     }
-    // Who has the bug and the task.
-    expect(inMini(find.textContaining('Assigned to ')), findsNWidgets(2));
+    // Who has the bug and the task, by the name the chat knows, as the
+    // card says it.
+    expect(inMini(find.text('Assigned to Lisa')), findsNWidgets(2));
     expect(tester.takeException(), isNull);
     await disposeTree(tester);
   });

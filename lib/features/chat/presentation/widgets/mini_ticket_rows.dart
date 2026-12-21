@@ -14,6 +14,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/usecases/describe_merge_request_change.dart';
 import '../../domain/usecases/describe_ticket_facts.dart';
 import '../../domain/usecases/parse_merge_request_link.dart';
+import '../../domain/value_objects/ticket_person.dart';
 import '../providers/chat_providers.dart';
 import 'linked_ticket_view.dart';
 import 'merge_request_change_parts.dart';
@@ -130,14 +131,25 @@ class MiniTicketRow extends ConsumerWidget {
     ];
   }
 
-  String _person(AppL10n l, WidgetRef ref, Ticket ticket) =>
-      switch (watchTicketPerson(ref, ticket, thread.accountId).person) {
-        null => l.chatTicketUnassigned,
-        (name: final name, isMe: _, opened: true) => l.chatTicketOpenedBy(name),
-        (name: _, isMe: true, opened: _) => l.chatTicketAssignedYou,
-        (name: final name, isMe: _, opened: _) => l.chatTicketAssigned(name),
-      };
+  String _person(AppL10n l, WidgetRef ref, Ticket ticket) {
+    final (:person, user: _, :name) = watchTicketPerson(
+      ref,
+      ticket,
+      thread.accountId,
+    );
+    return _personText(l, person, name) ?? l.chatTicketUnassigned;
+  }
 }
+
+/// Who has a ticket, by the [name] the chat knows them by (not the tool's
+/// login), as its card says it; null when no one does.
+String? _personText(AppL10n l, TicketPerson? person, String name) =>
+    switch (person) {
+      null => null,
+      (name: _, isMe: _, opened: true) => l.chatTicketOpenedBy(name),
+      (name: _, isMe: true, opened: _) => l.chatTicketAssignedYou,
+      _ => l.chatTicketAssigned(name),
+    };
 
 /// A story or an issue a message links, in a short preview: what it is, its
 /// title and state, then who has it.
@@ -159,9 +171,10 @@ class MiniItemRow extends ConsumerWidget {
       url,
     );
     final title = ticket?.title ?? note;
-    final person = ticket == null
+    final who = ticket == null
         ? null
-        : watchTicketPerson(ref, ticket, accountId).person;
+        : watchTicketPerson(ref, ticket, accountId);
+    final person = who == null ? null : _personText(l, who.person, who.name);
     return MiniPreviewRow(
       lead: Icon(
         ticketKindGlyph(ticketKind(url)),
@@ -180,17 +193,7 @@ class MiniItemRow extends ConsumerWidget {
               ticket.providerStatus,
               ticket.providerType,
             ).$2,
-      facts: [
-        if (person case (:final name, :final isMe, :final opened))
-          miniFact(
-            opened
-                ? l.chatTicketOpenedBy(name)
-                : isMe
-                ? l.chatTicketAssignedYou
-                : l.chatTicketAssigned(name),
-            shrinks: true,
-          ),
-      ],
+      facts: [if (person != null) miniFact(person, shrinks: true)],
       onTap: () => openLinkedTicket(ref, url, ticket),
     );
   }
