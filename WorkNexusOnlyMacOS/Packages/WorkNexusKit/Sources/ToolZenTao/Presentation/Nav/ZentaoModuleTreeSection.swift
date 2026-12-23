@@ -13,6 +13,15 @@ struct ZentaoModuleTreeSection: View {
     let bugs: Bool
     /// Where a module is being added: inside the module of this id, or at the top (`ZentaoModuleAddRow.top`).
     @State private var addingIn: String?
+    /// The module being dragged, and where it would land.
+    @State private var dragged: String?
+    @State private var dropHint: ZentaoModuleDropHint?
+    /// The module asked about before it is deleted.
+    @State private var deleting: ZenTaoModuleNode?
+    /// The module whose edit sheet is open.
+    @State private var editing: String?
+    /// Why ZenTao did not delete or move a module.
+    @State private var failure: String?
 
     var body: some View {
         let board = bugs ? state.bugBoard : state.taskBoard
@@ -27,6 +36,8 @@ struct ZentaoModuleTreeSection: View {
                                                      leader: state.leader(bugs: bugs), names: state.memberNames, paths: paths, hideEmpty: state.hideEmptyModules)
                 ScopeEntryRow(name: appString("zentaoAllModules", "All modules"), systemImage: "square.stack.3d.up", count: tree.total,
                               selected: picked.isEmpty, onTap: { board.selectModule(nil) })
+                    .zentaoModuleDropTarget(nil, dragged: $dragged, hint: $dropHint, allowed: { canDrop($0, onto: nil, $1) },
+                                            onDrop: { move($0, onto: nil, $1) })
                 if addingIn == ZentaoModuleAddRow.top {
                     ZentaoModuleAddRow(state: state, bugs: bugs, parentId: nil, depth: 0) { addingIn = nil }
                 }
@@ -35,10 +46,13 @@ struct ZentaoModuleTreeSection: View {
                     // A pick of several (from the Filters popover) marks each.
                     ZentaoModuleRow(line: line, folded: state.collapsedModules.contains(node.id), selected: picked.contains(node.id),
                                     onToggle: { toggle(node.id) }) { board.selectModule(node.id) }
+                        .zentaoModuleDraggable(node.id, dragged: $dragged)
+                        .zentaoModuleDropTarget(node.id, dragged: $dragged, hint: $dropHint, allowed: { canDrop($0, onto: node.id, $1) },
+                                                onDrop: { move($0, onto: node.id, $1) })
                         .contextMenu {
-                            Button { addingIn = node.id } label: {
-                                Label(appString("zentaoAddModuleInside", "Add a module inside…"), systemImage: "folder.badge.plus")
-                            }
+                            ZentaoModuleRowMenu(state: state, bugs: bugs, id: node.id, name: node.name,
+                                                onAdd: { addingIn = $0 ?? ZentaoModuleAddRow.top }, onEdit: { editing = node.id },
+                                                onDelete: { deleting = node }, onFailure: { failure = $0 })
                         }
                     if addingIn == node.id {
                         ZentaoModuleAddRow(state: state, bugs: bugs, parentId: node.id, depth: node.depth + 1) { addingIn = nil }
@@ -55,6 +69,34 @@ struct ZentaoModuleTreeSection: View {
         .task(id: ZentaoNavLogic.moduleScopeKey(bugs: bugs, product: state.product, execution: state.execution)) {
             state.loadModuleNames(bugs: bugs)
         }
+        .alert(appFormat("zentaoDeleteModuleTitle", "Delete module “%1$@”?", deleting?.name ?? ""),
+               isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { node in
+            Button(appString("zentaoDeleteModuleConfirm", "Delete"), role: .destructive) { delete(node.id) }
+            Button(appString("cancel", "Cancel"), role: .cancel) {}
+        } message: { _ in
+            Text(appString("zentaoDeleteModuleMessage",
+                           "The modules inside it are deleted too. Its bugs and tasks move to the module it is in."))
+        }
+        .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+            if let editing { ZentaoModuleEditSheet(state: state, bugs: bugs, moduleId: editing) }
+        }
+        .alert(appString("zentaoModuleChangeFailed", "Couldn't change the modules"),
+               isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+        } message: {
+            Text(verbatim: failure ?? "")
+        }
+    }
+
+    private func canDrop(_ id: String, onto target: String?, _ drop: ZenTaoModuleDrop) -> Bool {
+        state.canDropModule(id, onto: target, drop, bugs: bugs)
+    }
+
+    private func move(_ id: String, onto target: String?, _ drop: ZenTaoModuleDrop) {
+        Task { if let f = await state.moveModule(id, onto: target, drop, bugs: bugs) { failure = f.message } }
+    }
+
+    private func delete(_ id: String) {
+        Task { if let f = await state.deleteModule(id, bugs: bugs) { failure = f.message } }
     }
 
     private func toggle(_ id: String) {

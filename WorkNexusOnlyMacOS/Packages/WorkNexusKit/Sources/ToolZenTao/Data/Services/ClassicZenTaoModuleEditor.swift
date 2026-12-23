@@ -8,9 +8,32 @@ public struct ClassicZenTaoModuleEditor: ZenTaoModuleEditor {
     public init(clients: ZenTaoClientProvider) { self.clients = clients }
 
     public func addModule(accountId: String, rootId: String, bugs: Bool, name: String, parentId: String?) async -> Outcome<[FormOption]> {
+        await run(accountId) { try await $0.addModule(rootId: rootId, bugs: bugs, name: name, parentId: parentId) }
+    }
+
+    public func deleteModule(accountId: String, rootId: String, bugs: Bool, moduleId: String) async -> Outcome<[FormOption]> {
+        await run(accountId) { try await $0.deleteModule(rootId: rootId, bugs: bugs, moduleId: moduleId) }
+    }
+
+    public func moveModule(accountId: String, rootId: String, bugs: Bool, move: ZenTaoModuleMove) async -> Outcome<[FormOption]> {
+        await run(accountId) { try await $0.moveModule(rootId: rootId, bugs: bugs, move: move) }
+    }
+
+    public func moduleForm(accountId: String, rootId: String, bugs: Bool, moduleId: String) async -> Outcome<ZenTaoModuleForm> {
+        guard let client = await clients.zenTaoClient(accountId: accountId) else { return .failure(.auth("ZenTao account is not signed in")) }
+        do { return .success(try await ZenTaoTicketForms(client: client).moduleForm(bugs: bugs, moduleId: moduleId)) }
+        catch let f as Failure { return .failure(f) }
+        catch { return .failure(.network("ZenTao request failed")) }
+    }
+
+    public func saveModule(accountId: String, rootId: String, bugs: Bool, moduleId: String, changes: ZenTaoModuleChanges) async -> Outcome<[FormOption]> {
+        await run(accountId) { try await $0.saveModule(rootId: rootId, bugs: bugs, moduleId: moduleId, changes: changes) }
+    }
+
+    private func run(_ accountId: String, _ work: (ZenTaoTicketForms) async throws -> [FormOption]) async -> Outcome<[FormOption]> {
         guard let client = await clients.zenTaoClient(accountId: accountId) else { return .failure(.auth("ZenTao account is not signed in")) }
         do {
-            return .success(try await ZenTaoTicketForms(client: client).addModule(rootId: rootId, bugs: bugs, name: name, parentId: parentId))
+            return .success(try await work(ZenTaoTicketForms(client: client)))
         } catch let f as Failure { return .failure(f) }
         catch let e as ZenTaoError {
             if case .format = e { return .failure(.parse("ZenTao sent an unreadable reply")) }
