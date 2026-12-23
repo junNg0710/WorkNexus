@@ -28,6 +28,8 @@ final class ZentaoBulkModel {
         let board = bugs ? state.bugBoard : state.taskBoard
         if case .assign(let login, _, _, _) = action, let accountId = plan.tickets.first?.accountId { state.rememberAssignee(login, accountId: accountId) }
         let result = await drive([(action, plan)], state: state, board: board)
+        // Closing moves tasks from one column to another: the module tree's counts are read again.
+        if !bugs, !result.succeeded.isEmpty { state.reloadTaskModuleCounts(.now) }
         // What the action covered leaves the pick; what failed or never ran stays, to be retried; other picks stay.
         let covered = Set(plan.tickets.map(\.id) + plan.skipped.map(\.ticket.id))
         board.select(board.selectedIds.subtracting(covered).union(result.failed.map(\.ticketId) + result.notRun))

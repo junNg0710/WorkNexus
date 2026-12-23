@@ -31,6 +31,9 @@ struct ZentaoTaskColumn: View {
             BoardColumnDot(color)
         } badge: {
             PagedColumnCount(column.count, more: more)
+            ZentaoColumnCloseAll(state: state, controller: state.taskBoard, tickets: column.tickets) {
+                await state.closeAll(taskColumn: column.column)
+            }
             ZentaoColumnSelectAll(controller: state.taskBoard, tickets: column.tickets)
         } content: {
             let order = column.tickets.map(\.id)

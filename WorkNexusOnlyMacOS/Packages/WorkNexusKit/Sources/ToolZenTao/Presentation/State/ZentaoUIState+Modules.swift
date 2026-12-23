@@ -8,6 +8,7 @@ extension ZentaoUIState {
     /// without restarting the app. The list on screen stays until the new one is in.
     public func reloadModuleNames(bugs: Bool) {
         guard let (key, accountId, id) = moduleKey(bugs), !reloadingModules.contains(key) else { return }
+        if !bugs { reloadTaskModuleCounts(.now) }
         guard moduleNames[key]?.value != nil else { loadModuleNames(bugs: bugs); return }
         reloadingModules.insert(key)
         Task {

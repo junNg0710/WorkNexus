@@ -28,14 +28,24 @@ struct ZentaoPeopleStrip: View {
         return Array(rows.prefix(limit)) + rows.dropFirst(limit).filter { picked.contains($0.login) }
     }
 
+    /// The people to list. While chips or a keyword narrow the board, people with nothing left are noise; with a
+    /// module picked in the tree (`holders`: who holds a ticket of it), so is everyone outside the module. Whoever is
+    /// picked stays, and so does the work nobody holds.
+    static func listed(_ rows: [ZenTaoWorkload], picked: Set<String>, narrowing: Bool, holders: Set<String>?) -> [ZenTaoWorkload] {
+        rows.filter { row in
+            if picked.contains(row.login) { return true }
+            if narrowing, row.open == 0 { return false }
+            return holders.map { row.isUnassigned || $0.contains(row.login) } ?? true
+        }
+    }
+
     var body: some View {
         let leader = state.leader(bugs: bugs)
         let narrowing = !leader.quick.isEmpty || !leader.trimmedKeyword.isEmpty
-        // While chips or a keyword narrow the board, people with nothing left are noise: only the picked ones stay.
         let pinned = state.pinnedPeople
         // The pinned people lead, in the leader's order; then everyone else, most work first.
-        let rows = OrderWorkload()(state.workload(bugs: bugs).filter { !narrowing || $0.open > 0 || leader.people.contains($0.login) },
-                                   pinned: pinned)
+        let rows = OrderWorkload()(Self.listed(state.workload(bugs: bugs), picked: leader.people, narrowing: narrowing,
+                                               holders: state.moduleHolders(bugs: bugs)), pinned: pinned)
         let loading = (bugs ? state.bugSlice.isLoading : state.taskSlice.isLoading) || (state.team(bugs: bugs)?.isLoading ?? false)
         if loading && rows.count <= 1 && leader.people.isEmpty {
             // The row the people will fill, held while the board loads: the board below does not jump down when they come.

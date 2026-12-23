@@ -16,6 +16,21 @@ public final class ZentaoUIState {
     @ObservationIgnored public let bugBoard: BoardController
     @ObservationIgnored public let bugStreams: PagedViewsController<ZenTaoBugStream>
     @ObservationIgnored public let taskStreams: PagedViewsController<ZenTaoTaskColumn>
+    /// The same views narrowed by ZenTao to the one module picked on a board (`ZentaoUIState+ModuleStreams`).
+    @ObservationIgnored public let bugModuleStreams: PagedViewsController<ZenTaoBugStream>
+    @ObservationIgnored public let taskModuleStreams: PagedViewsController<ZenTaoTaskColumn>
+    /// The module each board's module views are read for; nil while the board draws on the whole product / execution.
+    public internal(set) var bugModule: String?
+    public internal(set) var taskModule: String?
+    /// What the module views of the modules picked before loaded, by view: they stay on the board and in the counts.
+    var bugModuleKept: [ZenTaoBugStream: Set<String>] = [:]
+    /// Boards (`"bugs"` / `"tasks"`) whose module views came back with other modules' tickets: a server that does not
+    /// narrow them, so the board filters what it reads as it did before.
+    var unnarrowedModuleViews: Set<String> = []
+    /// How many tasks each module of the open execution holds in each column, counted by ZenTao (`+ModuleCounts`).
+    public internal(set) var taskModuleCounts: [ZenTaoTaskColumn: [String: Int]] = [:]
+    @ObservationIgnored var taskModuleCountsRun = ModuleCountsRun()
+    var taskModuleKept: [ZenTaoTaskColumn: Set<String>] = [:]
     /// What each board derives from its tickets, kept until an input changes (`ZentaoBoardCache`).
     @ObservationIgnored let taskCache = ZentaoBoardCache()
     @ObservationIgnored let bugCache = ZentaoBoardCache()
@@ -103,6 +118,16 @@ public final class ZentaoUIState {
             fetchPage: { view, page, limit, cancel in
                 await box.value?.fetchTaskPage(view, page: page, limit: limit, cancel: cancel) ?? .failure(.cancelled("closed"))
             })
+        bugModuleStreams = PagedViewsController<ZenTaoBugStream>(
+            isFiltered: { box.value?.scansPages(bugs: true) ?? false },
+            fetchPage: { view, page, limit, cancel in
+                await box.value?.fetchModulePage(bugs: view, tasks: nil, page: page, limit: limit, cancel: cancel) ?? .failure(.cancelled("closed"))
+            })
+        taskModuleStreams = PagedViewsController<ZenTaoTaskColumn>(
+            isFiltered: { box.value?.scansPages(bugs: false) ?? false },
+            fetchPage: { view, page, limit, cancel in
+                await box.value?.fetchModulePage(bugs: nil, tasks: view, page: page, limit: limit, cancel: cancel) ?? .failure(.cancelled("closed"))
+            })
         box.value = self
         taskBoard.scopeTickets = { [weak self] in self?.scopeTasks($0) ?? [] }
         bugBoard.scopeTickets = { [weak self] in self?.scopeBugs($0) ?? [] }
@@ -129,8 +154,13 @@ public final class ZentaoUIState {
     private func observeStreams() {
         withObservationTracking {
             _ = bugStreams.loads; _ = taskStreams.loads
+            _ = bugModuleStreams.loads; _ = taskModuleStreams.loads
+            // A module picked or dropped, or a team opened: the module views follow.
+            _ = bugBoard.filter.modules; _ = taskBoard.filter.modules; _ = bugTeam == nil; _ = taskTeam == nil; _ = product; _ = execution
+            // A column put on screen: the module tree counts it too.
+            _ = taskBoard.filter.zentaoStatuses
         } onChange: { [weak self] in
-            Task { @MainActor in self?.rescope(); self?.observeStreams() }
+            Task { @MainActor in self?.syncModuleStreams(); self?.countShownTaskColumns(); self?.rescope(); self?.observeStreams() }
         }
     }
 
@@ -174,10 +204,11 @@ public final class ZentaoUIState {
         guard execution?.accountId != e.accountId || execution?.executionId != e.id else { return }
         execution = ZentaoExecutionSelection(accountId: e.accountId, projectId: e.projectId, executionId: e.id, executionName: e.name)
         reopenTaskStreams()
+        reloadTaskModuleCounts(.newExecution)
     }
 
     public func clearProduct() { if product != nil { product = nil; reopenBugStreams(); rescope() } }
-    public func clearExecution() { if execution != nil { execution = nil; reopenTaskStreams(); rescope() } }
+    public func clearExecution() { if execution != nil { execution = nil; reopenTaskStreams(); reloadTaskModuleCounts(.newExecution); rescope() } }
 
     public func setBugTab(_ tab: ZenTaoBugBrowseType) {
         guard tab != bugTab else { return }
@@ -185,7 +216,8 @@ public final class ZentaoUIState {
         bugTab = tab
         if relatedChanged { reopenBugStreams() }
         // The Closed column draws on the all-bugs view, which only loads once the tab that shows it is open.
-        if tab == .all, bugStreams.views[.all]?.started != true { Task { await bugStreams.loadMore(.all) } }
+        let streams = bugStreamsInUse
+        if tab == .all, streams.views[.all]?.started != true { Task { await streams.loadMore(.all) } }
         rescope()
     }
 

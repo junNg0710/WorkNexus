@@ -118,6 +118,13 @@ final class ZentaoLeaderRenderTests: XCTestCase {
         XCTAssertEqual(env.state.bulkTargets(bugs: false).map(\.externalKey), ["1"])
     }
 
+    func testAColumnOfFinishedTasksOffersCloseAll() async throws {
+        let env = await env()
+        env.state.taskBoard.toggleZenTaoStatus(ZenTaoTaskColumn.doneVerify.name)
+        XCTAssertEqual(env.state.closable(env.state.shownTickets(bugs: false)).map(\.externalKey), ["10"])
+        try await render("tasks-close-all", section(env), size: CGSize(width: 1500, height: 640))
+    }
+
     func testListWithDeadlineAndHours() async throws {
         let env = await env()
         env.nav.setViewMode("list", section: ZentaoSection.tasks, accountId: "zt1")

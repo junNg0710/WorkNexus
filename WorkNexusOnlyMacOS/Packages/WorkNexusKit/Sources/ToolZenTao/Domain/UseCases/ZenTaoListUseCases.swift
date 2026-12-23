@@ -17,12 +17,14 @@ public struct ZenTaoModuleTree: Hashable, Sendable {
 
 /// A ZenTao board's module tree: each module named by the last part of its path, indented under its parents,
 /// with the count of tickets the board would show on picking it. `paths` is id -> "Live stream/Share" in ZenTao's order.
+/// `counted`: the counts when the server made them (module id -> tickets, `"0"`: no module); else `tickets` are counted,
+/// which only knows the tickets loaded so far.
 public struct BuildZenTaoModuleTree: Sendable {
     public init() {}
     public func callAsFunction(paths: [(id: String, path: String)], tickets: [Ticket], hideEmpty: Bool = false,
-                               selected: String? = nil) -> ZenTaoModuleTree {
-        var counts: [String: Int] = [:]
-        for t in tickets { if let m = zentaoModuleOf(t) { counts[m, default: 0] += 1 } }
+                               selected: String? = nil, counted: [String: Int]? = nil) -> ZenTaoModuleTree {
+        var counts: [String: Int] = counted ?? [:]
+        if counted == nil { for t in tickets { if let m = zentaoModuleOf(t) { counts[m, default: 0] += 1 } } }
         let modules = paths.compactMap { e -> (id: String, parts: [String], count: Int)? in
             let parts = Self.parts(e.path)
             return e.id != "0" && !parts.isEmpty ? (e.id, parts, counts[e.id] ?? 0) : nil
@@ -36,9 +38,9 @@ public struct BuildZenTaoModuleTree: Sendable {
                 (!hideEmpty || busy.contains(m.parts.joined(separator: "/")))
                     ? ZenTaoModuleNode(id: m.id, name: m.parts.last!, depth: m.parts.count - 1, count: m.count) : nil
             },
-            total: tickets.count)
+            total: counted.map { $0.values.reduce(0, +) } ?? tickets.count)
     }
-    private static func parts(_ path: String) -> [String] {
+    static func parts(_ path: String) -> [String] {
         path.split(separator: "/", omittingEmptySubsequences: false)
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
@@ -76,6 +78,18 @@ public struct IsDueThisWeek: Sendable {
         cal.firstWeekday = 2
         guard let week = cal.dateInterval(of: .weekOfYear, for: now) else { return false }
         return date >= week.start && date < week.end
+    }
+}
+
+/// Whether `date` is before the week `now` is in began (its Monday, at midnight in `timeZone`).
+public struct IsBeforeThisWeek: Sendable {
+    public init() {}
+    public func callAsFunction(_ date: Date, now: Date = Date(), timeZone: TimeZone = .current) -> Bool {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        cal.firstWeekday = 2
+        guard let week = cal.dateInterval(of: .weekOfYear, for: now) else { return false }
+        return date < week.start
     }
 }
 

@@ -6,20 +6,52 @@ import Foundation
 extension ZenTaoTicketServiceImpl {
     public func syncProductBugsPage(accountId: String, productId: String, browseType: String, page: Int, limit: Int,
                                     sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
+        await syncProductBugsPage(accountId: accountId, productId: productId, browseType: browseType, module: nil, page: page, limit: limit,
+                                  sort: sort, cancel: cancel)
+    }
+
+    public func syncProductBugsPage(accountId: String, productId: String, browseType: String, module: String?, page: Int, limit: Int,
+                                    sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
         guard await accounts.account(id: accountId) != nil else { return .failure(.auth("ZenTao account not found")) }
         guard let adapter = await adapters.adapter(accountId: accountId) else { return .failure(.auth("No stored credentials for this account")) }
         let read = await PerformanceLog.measure("zentao: read bugs \(browseType) page \(page)", slowerThan: Self.slowRead) {
-            await adapter.listProductBugsPage(productId: productId, browseType: browseType, page: page, limit: limit, sort: sort, cancel: cancel)
+            if let module, let zentao = adapter as? ZenTaoProviderAdapter {
+                return await zentao.listProductBugsPage(productId: productId, browseType: browseType, module: module, page: page, limit: limit,
+                                                        sort: sort, cancel: cancel)
+            }
+            return await adapter.listProductBugsPage(productId: productId, browseType: browseType, page: page, limit: limit, sort: sort, cancel: cancel)
         }
         return await store(read)
     }
 
+    public func countExecutionTasksByModule(accountId: String, executionId: String, browseType: String, modules: [ZenTaoModuleLink],
+                                            cancel: CancelSignal?) async -> Outcome<[String: Int]> {
+        guard let adapter = await adapters.adapter(accountId: accountId) as? ZenTaoProviderAdapter else { return .failure(.auth("No stored credentials for this account")) }
+        let counts = await PerformanceLog.measure("zentao: count \(browseType) tasks by module", slowerThan: Self.slowRead) {
+            await adapter.countExecutionTasksByModule(executionId: executionId, browseType: browseType, modules: modules, cancel: cancel)
+        }
+        if case .failure(let f) = counts, !(cancel?.isCancelled ?? false) {
+            PerformanceLog.note("zentao: could not count \(browseType) tasks by module: \(f.message)")
+        }
+        return counts
+    }
+
     public func syncExecutionTasksPage(accountId: String, executionId: String, browseType: String, page: Int, limit: Int,
+                                       sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
+        await syncExecutionTasksPage(accountId: accountId, executionId: executionId, browseType: browseType, module: nil, page: page, limit: limit,
+                                     sort: sort, cancel: cancel)
+    }
+
+    public func syncExecutionTasksPage(accountId: String, executionId: String, browseType: String, module: String?, page: Int, limit: Int,
                                        sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
         guard await accounts.account(id: accountId) != nil else { return .failure(.auth("ZenTao account not found")) }
         guard let adapter = await adapters.adapter(accountId: accountId) else { return .failure(.auth("No stored credentials for this account")) }
         let read = await PerformanceLog.measure("zentao: read tasks \(browseType) page \(page)", slowerThan: Self.slowRead) {
-            await adapter.listExecutionTasksPage(executionId: executionId, browseType: browseType, page: page, limit: limit, sort: sort, cancel: cancel)
+            if let module, let zentao = adapter as? ZenTaoProviderAdapter {
+                return await zentao.listExecutionTasksPage(executionId: executionId, browseType: browseType, module: module, page: page, limit: limit,
+                                                           sort: sort, cancel: cancel)
+            }
+            return await adapter.listExecutionTasksPage(executionId: executionId, browseType: browseType, page: page, limit: limit, sort: sort, cancel: cancel)
         }
         return await store(read)
     }

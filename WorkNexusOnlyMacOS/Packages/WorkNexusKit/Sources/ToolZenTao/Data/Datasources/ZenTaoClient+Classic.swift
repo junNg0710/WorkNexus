@@ -9,13 +9,22 @@ extension ZenTaoClient {
     /// Bugs for a product via the classic `bug-browse-...json` action, which - unlike REST v1 - honours ZenTao's
     /// `browseType` tab views (`all` / `unclosed` / `openedbyme` / `assigntome` / `resolvedbyme` /
     /// `assignedbyme`). URL: `{base}/bug-browse-{productID}-0-{browseType}-0-{orderBy}-0-{recPerPage}-{pageID}.json`.
-    func classicProductBugs(_ productId: String, browseType: String, recPerPage: Int = 500, pageID: Int = 1,
+    /// `module`: narrows the view to that module and the modules inside it (`ZenTaoClient+ModuleViews`).
+    func classicProductBugs(_ productId: String, browseType: String, module: String? = nil, recPerPage: Int = 500, pageID: Int = 1,
                             orderBy: String = "id_desc", cancel: CancelSignal? = nil) async throws -> ZenTaoProductBugsResponse {
-        let token = try await ensureToken()
-        let path = "bug-browse-\(productId)-0-\(browseType)-0-\(orderBy)-0-\(recPerPage)-\(pageID)"
-        let target = try url("\(baseUrl)/\(path).json", query: [("zentaosid", token)])
-        let res = try await run(cancel: cancel) { [self] in try await perform(ZenTaoRequest(url: target)) }
-        return bugListView(res.data)
+        func read(_ view: String, _ param: String, _ size: Int, _ page: Int) async throws -> ZenTaoProductBugsResponse {
+            let token = try await ensureToken()
+            let path = "bug-browse-\(productId)-0-\(view)-\(param)-\(orderBy)-0-\(size)-\(page)"
+            let target = try url("\(baseUrl)/\(path).json", query: [("zentaosid", token)])
+            let res = try await run(cancel: cancel) { [self] in try await perform(ZenTaoRequest(url: target)) }
+            return bugListView(res.data)
+        }
+        guard let module = Self.moduleParam(module) else {
+            return try await readPlainView(bugListGate) { try await read(browseType, "0", recPerPage, pageID) }
+        }
+        let wanted = Self.bugViewStatuses[browseType]
+        return try await readModuleView(bugListGate, status: browseType, module: module, page: (recPerPage, pageID), read: read,
+                                        fits: { Self.viewFits($0.bugs.map(\.json), wanted) })
     }
 
     /// One page of execution `executionId`'s bugs, every product and status, via the classic
@@ -48,19 +57,29 @@ extension ZenTaoClient {
     /// `execution-task-...json` action - unlike REST v1 it honours a status view `browseType`
     /// (`wait` / `doing` / `pause` / `done` / `closed` / `cancel` / `all` / ...). URL:
     /// `{base}/execution-task-{executionID}-{browseType}-0-{orderBy}-0-{recPerPage}-{pageID}.json`.
-    func classicExecutionTasks(_ executionId: String, browseType: String, recPerPage: Int, pageID: Int,
+    /// `module`: narrows the view to that module and the modules inside it (`ZenTaoClient+ModuleViews`).
+    func classicExecutionTasks(_ executionId: String, browseType: String, module: String? = nil, recPerPage: Int, pageID: Int,
                                orderBy: String = "id_desc", cancel: CancelSignal? = nil) async throws -> ZenTaoExecutionTasksResponse {
-        let token = try await ensureToken()
-        let path = "execution-task-\(executionId)-\(browseType)-0-\(orderBy)-0-\(recPerPage)-\(pageID)"
-        let target = try url("\(baseUrl)/\(path).json", query: [("zentaosid", token)])
-        let res = try await run(cancel: cancel) { [self] in try await perform(ZenTaoRequest(url: target)) }
-        let payload = classicView(res)
-        // The view always sends `tasks`, even empty. A reply without it is a refusal - 18.x answers an expired
-        // session with `{locate: user-login}` - and read as an empty view it would hide the column's cached tasks.
-        guard let payload, payload["tasks"] != nil else {
-            throw ZenTaoError.http(status: res.status, message: "ZenTao task view reply had no task list", hasResponse: true)
+        func read(_ view: String, _ param: String, _ size: Int, _ page: Int) async throws -> JSON {
+            let token = try await ensureToken()
+            let path = "execution-task-\(executionId)-\(view)-\(param)-\(orderBy)-0-\(size)-\(page)"
+            let target = try url("\(baseUrl)/\(path).json", query: [("zentaosid", token)])
+            let res = try await run(cancel: cancel) { [self] in try await perform(ZenTaoRequest(url: target)) }
+            let payload = classicView(res)
+            // The view always sends `tasks`, even empty. A reply without it is a refusal - 18.x answers an expired
+            // session with `{locate: user-login}` - and read as an empty view it would hide the column's cached tasks.
+            guard let payload, payload["tasks"] != nil else {
+                throw ZenTaoError.http(status: res.status, message: "ZenTao task view reply had no task list", hasResponse: true)
+            }
+            return payload
         }
-        return ZenTaoExecutionTasksResponse(classicView: payload)
+        guard let module = Self.moduleParam(module) else {
+            return ZenTaoExecutionTasksResponse(classicView: try await readPlainView(taskListGate) { try await read(browseType, "0", recPerPage, pageID) })
+        }
+        let wanted = Self.taskViewStatuses[browseType]
+        let view = try await readModuleView(taskListGate, status: browseType, module: module, page: (recPerPage, pageID), read: read,
+                                            fits: { Self.viewFits(listOrMapValues($0["tasks"]).compactMap(asMap), wanted) })
+        return ZenTaoExecutionTasksResponse(classicView: view)
     }
 
     /// One page of what is assigned to user `userId`, in every execution, via the classic `user-task-...json` action.

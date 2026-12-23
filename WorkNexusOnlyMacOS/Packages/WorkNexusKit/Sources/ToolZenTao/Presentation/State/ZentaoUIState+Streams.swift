@@ -13,11 +13,15 @@ extension ZentaoUIState {
     func reopenBugStreams() {
         let none = product == nil
         bugStreams.open(views: ZenTaoBugStream.allCases, opening: none ? [] : Self.openingBugStreams(related: bugRelated), finished: none)
+        bugModuleKept = [:]
+        reopenModuleStreams(bugs: true)
     }
 
     func reopenTaskStreams() {
         let none = execution == nil
         taskStreams.open(views: ZenTaoTaskColumn.allCases, opening: none ? [] : ZenTaoTaskColumn.allCases, finished: none)
+        taskModuleKept = [:]
+        reopenModuleStreams(bugs: false)
     }
 
     /// Picks up tickets made or changed elsewhere on the board on screen. A board on an execution or product reads the
@@ -25,18 +29,26 @@ extension ZentaoUIState {
     /// reads each of its people again (`refreshTeam`).
     public func refreshShownBoards() async {
         if taskBoard.isActive {
-            if taskTeam != nil { await refreshTeam(bugs: false) } else if execution != nil { await taskStreams.refreshHeads() }
+            if taskTeam != nil { await refreshTeam(bugs: false) } else if execution != nil {
+                await taskStreams.refreshHeads()
+                if taskModule != nil { await taskModuleStreams.refreshHeads() }
+                reloadTaskModuleCounts(.refresh)
+            }
         }
         if bugBoard.isActive {
-            if bugTeam != nil { await refreshTeam(bugs: true) } else if product != nil { await bugStreams.refreshHeads() }
+            if bugTeam != nil { await refreshTeam(bugs: true) } else if product != nil {
+                await bugStreams.refreshHeads()
+                if bugModule != nil { await bugModuleStreams.refreshHeads() }
+            }
         }
     }
 
-    func fetchBugPage(_ view: ZenTaoBugStream, page: Int, limit: Int, cancel: CancelSignal) async -> Outcome<ViewPage> {
+    /// `module`: the module ZenTao narrows the view to (the module views), or nil for the whole product.
+    func fetchBugPage(_ view: ZenTaoBugStream, module: String? = nil, page: Int, limit: Int, cancel: CancelSignal) async -> Outcome<ViewPage> {
         guard let product else { return .failure(.cancelled("No product is selected")) }
         let sort = bugFetchSort, pages = deps.viewPages
         @Sendable func fetch(_ code: String, _ page: Int) async -> Outcome<ViewPage> {
-            await pages.syncProductBugsPage(accountId: product.accountId, productId: product.productId, browseType: code,
+            await pages.syncProductBugsPage(accountId: product.accountId, productId: product.productId, browseType: code, module: module,
                                             page: page, limit: limit, sort: sort, cancel: cancel)
         }
         if view.also.isEmpty { return await fetch(view.code, page) }
@@ -63,10 +75,10 @@ extension ZentaoUIState {
         }
     }
 
-    func fetchTaskPage(_ view: ZenTaoTaskColumn, page: Int, limit: Int, cancel: CancelSignal) async -> Outcome<ViewPage> {
+    func fetchTaskPage(_ view: ZenTaoTaskColumn, module: String? = nil, page: Int, limit: Int, cancel: CancelSignal) async -> Outcome<ViewPage> {
         guard let execution else { return .failure(.cancelled("No execution is selected")) }
         return await deps.viewPages.syncExecutionTasksPage(
-            accountId: execution.accountId, executionId: execution.executionId, browseType: view.browseType, page: page,
+            accountId: execution.accountId, executionId: execution.executionId, browseType: view.browseType, module: module, page: page,
             limit: limit, sort: taskFetchSort, cancel: cancel)
     }
 
@@ -76,11 +88,11 @@ extension ZentaoUIState {
     public func bugStream(_ column: ZenTaoBugColumn) -> PagedViewState {
         // A team's tickets are read whole per person: no column has a next page.
         if bugTeam != nil { return PagedViewState(hasMore: false) }
-        return bugStreams.views[ZenTaoBugStream.of(column, related: bugRelated)] ?? PagedViewState()
+        return bugStreamsInUse.views[ZenTaoBugStream.of(column, related: bugRelated)] ?? PagedViewState()
     }
     public func taskStream(_ column: ZenTaoTaskColumn) -> PagedViewState {
         if taskTeam != nil { return PagedViewState(hasMore: false) }
-        return taskStreams.views[column] ?? PagedViewState()
+        return taskStreamsInUse.views[column] ?? PagedViewState()
     }
 
     /// Loading until each opening view has its first page; an error when none of them could be loaded.
@@ -104,7 +116,7 @@ extension ZentaoUIState {
     public var bugHasMore: Bool {
         let closedShown = bugTab == .all
         let shown = Set(ZenTaoBugColumn.allCases.filter { closedShown || $0 != .closed }.map { ZenTaoBugStream.of($0, related: bugRelated) })
-        return shown.contains { bugStreams.views[$0]?.hasMore ?? false }
+        return shown.contains { bugStreamsInUse.views[$0]?.hasMore ?? false }
     }
-    public var taskHasMore: Bool { taskStreams.views.values.contains { $0.hasMore } }
+    public var taskHasMore: Bool { taskStreamsInUse.views.values.contains { $0.hasMore } }
 }

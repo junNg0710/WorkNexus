@@ -36,7 +36,8 @@ extension ZentaoUIState {
         return ScopePagedViewTickets<ZenTaoTaskColumn>()(PagedViewScopeQuery(
             tickets: ScopeProviderTickets()(tickets: tickets, accountId: e.accountId, providerType: .zentao, externalType: "task",
                                             slice: nil, membershipLabel: zentaoExecutionLabel(e.executionId)),
-            loads: taskStreams.loads, viewOf: zentaoTaskColumnFor))
+            loads: taskStreams.loads.adding(moduleLoaded(bugs: false, kept: taskModuleKept, views: taskModuleStreams.views)),
+            viewOf: zentaoTaskColumnFor))
     }
 
     /// The bugs the Bugs section shows before the user's filters: the cached bugs tagged with the open product,
@@ -55,7 +56,8 @@ extension ZentaoUIState {
         return ScopePagedViewTickets<ZenTaoBugStream>()(PagedViewScopeQuery(
             tickets: ScopeProviderTickets()(tickets: tickets, accountId: product.accountId, providerType: .zentao,
                                             externalType: "bug", slice: nil, membershipLabel: zentaoProductLabel(product.productId)),
-            loads: bugStreams.loads, viewOf: { ZenTaoBugStream.of(zentaoBugColumnFor($0), related: related) },
+            loads: bugStreams.loads.adding(moduleLoaded(bugs: true, kept: bugModuleKept, views: bugModuleStreams.views)),
+            viewOf: { ZenTaoBugStream.of(zentaoBugColumnFor($0), related: related) },
             columnOf: { AnyHashable(zentaoBugColumnFor($0)) }))
     }
 

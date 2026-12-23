@@ -63,6 +63,76 @@ final class ZenTaoLeaderTests: XCTestCase {
         XCTAssertEqual(run(.dueThisWeek), ["late", "today", "soon"])
     }
 
+    func testNotThisWeekKeepsWhatWasMadeBeforeMondayOpenOrFinished() {
+        func made(_ id: String, daysAgo: Int, status: String = "done") -> Ticket {
+            var t = task(id, status: status)
+            t.createdAt = cal.date(byAdding: .day, value: -daysAgo, to: now)
+            return t
+        }
+        // Wednesday: Monday was two days ago.
+        let all = [made("today", daysAgo: 0), made("monday", daysAgo: 2), made("sunday", daysAgo: 3), made("old", daysAgo: 20, status: "doing"),
+                   task("undated", status: "done")]
+        XCTAssertEqual(ids(ZenTaoLeaderFilter(quick: [.notThisWeek]), all), ["sunday", "old"])
+        XCTAssertEqual(CountQuickFilters()(all, now: now, calendar: cal)[.notThisWeek], 2)
+        // It narrows with the other chips, it is not an alternative to the time ones.
+        XCTAssertFalse(ZenTaoQuickFilter.notThisWeek.isAboutTime)
+    }
+
+    func testTheWeekBeginsOnMondayAtMidnightWhereTheUserIs() throws {
+        let zone = try XCTUnwrap(TimeZone(identifier: "Asia/Ho_Chi_Minh"))
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = zone
+        func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 0, _ min: Int = 0, _ s: Int = 0) -> Date {
+            c.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min, second: s))!
+        }
+        let before = IsBeforeThisWeek()
+        // Wednesday 2026-11-18: the week is Mon 16 ... Sun 22.
+        let wednesday = at(2026, 11, 18, 12)
+        XCTAssertFalse(before(at(2026, 11, 16), now: wednesday, timeZone: zone), "Monday's first second is this week")
+        XCTAssertTrue(before(at(2026, 11, 15, 23, 59, 59), now: wednesday, timeZone: zone), "Sunday's last second is last week")
+        XCTAssertFalse(before(at(2026, 11, 20), now: wednesday, timeZone: zone), "a day still to come is not before the week")
+        // Sunday closes the week Monday opened; it does not open a new one.
+        XCTAssertFalse(before(at(2026, 11, 16, 9), now: at(2026, 11, 22, 23), timeZone: zone))
+        XCTAssertTrue(before(at(2026, 11, 15, 9), now: at(2026, 11, 16, 0, 0, 1), timeZone: zone), "on Monday, yesterday is last week")
+        // A week that spans New Year: Fri 2027-01-01 is in the week of Mon 2026-12-28.
+        XCTAssertFalse(before(at(2026, 12, 28, 8), now: at(2027, 1, 1, 10), timeZone: zone))
+        XCTAssertTrue(before(at(2026, 12, 27, 8), now: at(2027, 1, 1, 10), timeZone: zone))
+        // The same instant is Monday in Vietnam and still Sunday in UTC.
+        let mondayEarly = at(2026, 11, 16, 3)
+        XCTAssertFalse(before(mondayEarly, now: wednesday, timeZone: zone))
+        XCTAssertTrue(before(mondayEarly, now: wednesday, timeZone: try XCTUnwrap(TimeZone(identifier: "UTC"))))
+    }
+
+    func testNotThisWeekReadsTheDayZenTaoOpenedTheTicketWhenTheTicketHasNoDateOfItsOwn() {
+        let lastWeek = cal.date(byAdding: .day, value: -6, to: now)!
+        var oldTask = task("oldTask", status: "done")
+        oldTask.providerEntity = .zentaoTask(ZenTaoTaskEntity(estimate: 1, left: 0, openedDate: lastWeek))
+        var newTask = task("newTask", status: "done")
+        newTask.providerEntity = .zentaoTask(ZenTaoTaskEntity(estimate: 1, left: 0, openedDate: now))
+        var oldBug = bug("oldBug")
+        oldBug.providerEntity = .zentaoBug(ZenTaoBugEntity(openedDate: lastWeek))
+        // The ticket's own date wins over the entity's.
+        var moved = task("moved", status: "done")
+        moved.createdAt = now
+        moved.providerEntity = .zentaoTask(ZenTaoTaskEntity(estimate: 1, left: 0, openedDate: lastWeek))
+        let all = [oldTask, newTask, oldBug, moved, bug("undatedBug")]
+        XCTAssertEqual(ids(ZenTaoLeaderFilter(quick: [.notThisWeek]), all), ["oldTask", "oldBug"])
+        XCTAssertFalse(ZenTaoLeaderFacts(bug("undatedBug"), now: now, calendar: cal).notThisWeek, "no date: it is not claimed to be old")
+    }
+
+    func testNotThisWeekNarrowsWithTheOtherChips() {
+        func made(_ id: String, daysAgo: Int, assignee: String?, deadline: Int? = nil) -> Ticket {
+            var t = task(id, assignee: assignee, deadline: deadline)
+            t.createdAt = cal.date(byAdding: .day, value: -daysAgo, to: now)
+            return t
+        }
+        let all = [made("oldFree", daysAgo: 9, assignee: nil), made("oldMine", daysAgo: 9, assignee: "an"),
+                   made("newFree", daysAgo: 0, assignee: nil), made("oldLate", daysAgo: 9, assignee: "an", deadline: -1)]
+        XCTAssertEqual(ids(ZenTaoLeaderFilter(quick: [.notThisWeek, .unassigned]), all), ["oldFree"])
+        XCTAssertEqual(ids(ZenTaoLeaderFilter(quick: [.notThisWeek, .overdue]), all), ["oldLate"])
+        XCTAssertEqual(ids(ZenTaoLeaderFilter(people: ["an"], quick: [.notThisWeek]), all), ["oldMine", "oldLate"])
+    }
+
     func testTimeChipsAreAlternativesAndOthersNarrow() {
         let all = [task("late", deadline: -1), task("soon", deadline: 1), task("lateFree", assignee: nil, deadline: -1), task("far", deadline: 20)]
         XCTAssertEqual(ids(ZenTaoLeaderFilter(quick: [.overdue, .dueSoon]), all), ["late", "soon", "lateFree"])

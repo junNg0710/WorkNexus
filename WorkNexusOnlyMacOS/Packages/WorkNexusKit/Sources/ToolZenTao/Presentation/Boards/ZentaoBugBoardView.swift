@@ -85,6 +85,9 @@ struct ZentaoBugColumn: View {
                     BoardColumnDot(color)
                 } badge: {
                     PagedColumnCount(column.count, more: more)
+                    ZentaoColumnCloseAll(state: state, controller: state.bugBoard, tickets: column.tickets) {
+                        await state.closeAll(bugColumn: column.column)
+                    }
                     ZentaoColumnSelectAll(controller: state.bugBoard, tickets: column.tickets)
                 } content: {
                     let order = column.tickets.map(\.id)

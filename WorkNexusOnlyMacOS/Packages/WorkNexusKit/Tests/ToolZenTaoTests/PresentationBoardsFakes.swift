@@ -6,7 +6,7 @@ import Foundation
 /// A scripted source of pages for the paged boards: records every call and answers from `script`
 /// (`browseType` -> tickets of the whole view, paged by `limit`).
 final class FakeViewPages: ZenTaoTicketService, ZenTaoViewPages, ZenTaoTaskBugs, @unchecked Sendable {
-    struct Call: Equatable { var kind: String, scope: String, browseType: String, page: Int, limit: Int, sort: TicketSort }
+    struct Call: Equatable { var kind: String, scope: String, browseType: String, page: Int, limit: Int, sort: TicketSort, module: String? = nil }
     private let lock = NSLock()
     private var _calls: [Call] = []
     var calls: [Call] { lock.withLock { _calls } }
@@ -29,6 +29,35 @@ final class FakeViewPages: ZenTaoTicketService, ZenTaoViewPages, ZenTaoTaskBugs,
     }
     func syncExecutionTasksPage(accountId: String, executionId: String, browseType: String, page: Int, limit: Int, sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
         self.page(Call(kind: "tasks", scope: executionId, browseType: browseType, page: page, limit: limit, sort: sort), script[browseType] ?? [])
+    }
+    /// What ZenTao counts by module for each task view (`browseType` -> module id -> tasks); a view not named cannot
+    /// be counted. Every count asked for is recorded as `execution|browseType`.
+    var moduleCounts: [String: [String: Int]] = [:]
+    private var _countCalls: [String] = []
+    var countCalls: [String] { lock.withLock { _countCalls } }
+    /// The module tree the last count was given.
+    private var _countModules: [ZenTaoModuleLink] = []
+    var countModules: [ZenTaoModuleLink] { lock.withLock { _countModules } }
+    func countExecutionTasksByModule(accountId: String, executionId: String, browseType: String, modules: [ZenTaoModuleLink],
+                                     cancel: CancelSignal?) async -> Outcome<[String: Int]> {
+        lock.withLock { _countCalls.append("\(executionId)|\(browseType)"); _countModules = modules }
+        return moduleCounts[browseType].map { .success($0) } ?? .failure(.network("no report"))
+    }
+    /// The modules inside each module: a view narrowed to a module answers its tickets and theirs, as ZenTao does.
+    var moduleChildren: [String: [String]] = [:]
+    /// False: a server that ignores the module asked for and answers the whole view.
+    var narrowsModules = true
+    private func narrowed(_ browseType: String, to module: String?) -> [Ticket] {
+        let all = script[browseType] ?? []
+        guard let module, narrowsModules else { return all }
+        let family = Set([module] + (moduleChildren[module] ?? []))
+        return all.filter { family.contains(zentaoModuleOf($0) ?? "") }
+    }
+    func syncProductBugsPage(accountId: String, productId: String, browseType: String, module: String?, page: Int, limit: Int, sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
+        self.page(Call(kind: "bugs", scope: productId, browseType: browseType, page: page, limit: limit, sort: sort, module: module), narrowed(browseType, to: module))
+    }
+    func syncExecutionTasksPage(accountId: String, executionId: String, browseType: String, module: String?, page: Int, limit: Int, sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
+        self.page(Call(kind: "tasks", scope: executionId, browseType: browseType, page: page, limit: limit, sort: sort, module: module), narrowed(browseType, to: module))
     }
     /// What `syncAssignedWork` answers per login, and the logins it refuses; every call is recorded as `login|bugs`.
     var personWork: [String: ZenTaoPersonWork] = [:]

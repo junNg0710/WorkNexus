@@ -66,6 +66,23 @@ extension ZentaoUIState {
         }
     }
 
+    /// Who holds a ticket of the module picked in the tree, among the board's tickets (any status on screen); nil when
+    /// no module is picked. The people strip lists these instead of everyone on the board: the others hold nothing
+    /// there, and a row of fifty people at 0 says nothing about the module.
+    public func moduleHolders(bugs: Bool) -> Set<String>? {
+        guard !(bugs ? bugBoard : taskBoard).filter.modules.isEmpty else { return nil }
+        return Set(leaderPool(bugs: bugs).compactMap(\.assignee))
+    }
+
+    /// Picks module `id` in the tree (nil: all modules). The people picked in the strip are dropped with it: they were
+    /// picked among everyone on the board, and kept they would hide the module's tickets that anyone else holds.
+    public func pickModule(_ id: String?, bugs: Bool) {
+        let board = bugs ? bugBoard : taskBoard
+        guard board.filter.modules != (id.map { [$0] } ?? []) else { return }
+        board.selectModule(id)
+        if id != nil, !leader(bugs: bugs).people.isEmpty { updateLeader(bugs: bugs) { $0.people = [] } }
+    }
+
     /// What each quick chip would keep, under the people and keyword picked.
     public func quickCounts(bugs: Bool) -> [ZenTaoQuickFilter: Int] {
         (bugs ? bugCache : taskCache).counts(cacheKey(bugs: bugs)) {
@@ -82,8 +99,8 @@ extension ZentaoUIState {
 
     /// How much of the open views is loaded: the tickets, the tickets the server holds, and whether more is waiting.
     public func leaderCoverage(bugs: Bool) -> (loaded: Int, total: Int, more: Bool) {
-        let states: [PagedViewState] = bugs ? leaderBugViews.compactMap { bugStreams.views[$0] }
-                                            : leaderTaskViews.compactMap { taskStreams.views[$0] }
+        let states: [PagedViewState] = bugs ? leaderBugViews.compactMap { bugStreamsInUse.views[$0] }
+                                            : leaderTaskViews.compactMap { taskStreamsInUse.views[$0] }
         let ids = states.reduce(into: Set<String>()) { $0.formUnion($1.ids) }
         return (ids.count, states.reduce(0) { $0 + $1.total }, states.contains { $0.hasMore && $0.failure == nil })
     }
@@ -95,7 +112,7 @@ extension ZentaoUIState {
         // A team's people are read whole already.
         guard team(bugs: bugs) == nil, !loadingEverything.contains(key) else { return }
         loadingEverything.insert(key)
-        let streamsOfBugs = bugStreams, streamsOfTasks = taskStreams, bugViews = leaderBugViews, taskViews = leaderTaskViews
+        let streamsOfBugs = bugStreamsInUse, streamsOfTasks = taskStreamsInUse, bugViews = leaderBugViews, taskViews = leaderTaskViews
         Task {
             await withTaskGroup(of: Void.self) { group in
                 if bugs { for v in bugViews { group.addTask { await Self.drain(streamsOfBugs, v) } } }

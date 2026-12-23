@@ -33,8 +33,14 @@ extension ZenTaoProviderAdapter {
     /// One page (1-based) of a product's server-side bug view `browseType`.
     public func listProductBugsPage(productId: String, browseType: String, page: Int, limit: Int,
                                     sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
+        await listProductBugsPage(productId: productId, browseType: browseType, module: nil, page: page, limit: limit, sort: sort, cancel: cancel)
+    }
+
+    /// The same view narrowed by ZenTao to module `module` and the modules inside it (nil: every module).
+    public func listProductBugsPage(productId: String, browseType: String, module: String?, page: Int, limit: Int,
+                                    sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
         await zenGuard {
-            let res = try await client.classicProductBugs(productId, browseType: browseType, recPerPage: limit, pageID: page,
+            let res = try await client.classicProductBugs(productId, browseType: browseType, module: module, recPerPage: limit, pageID: page,
                                                           orderBy: zentaoOrderBy(sort, bug: true), cancel: cancel)
             // ZenTao's pager answers a page past the end with the first page again, so "more" comes from the
             // view's total, never from a page being full.
@@ -46,11 +52,36 @@ extension ZenTaoProviderAdapter {
         }
     }
 
+    /// How many tasks each module of the execution holds in task view `browseType` (module id -> tasks), counted by ZenTao.
+    /// ZenTao's report gives them in two requests; where it cannot be used (once found out, it is not asked again)
+    /// the modules of `modules` are asked one by one.
+    public func countExecutionTasksByModule(executionId: String, browseType: String, modules: [ZenTaoModuleLink],
+                                            cancel: CancelSignal?) async -> Outcome<[String: Int]> {
+        await zenGuard {
+            if await !client.taskListGate.reportRefused {
+                do {
+                    return try await client.classicTaskModuleCounts(executionId, browseType: browseType, cancel: cancel)
+                } catch let refused as ZenTaoReportRefused {
+                    await client.taskListGate.refuseReport()
+                    Diagnostics.info("zentao", "Task report not used to count by module: \(refused.why). Counting module by module.")
+                }
+            }
+            let read = try await client.classicTaskModuleTotals(executionId, browseType: browseType, modules: modules, cancel: cancel)
+            return OwnZenTaoModuleCounts()(totals: read.totals, modules: modules, whole: read.whole)
+        }
+    }
+
     /// One page of an execution's server-side task view `browseType` (ZenTao's `wait`/`doing`/`done`/... views).
     public func listExecutionTasksPage(executionId: String, browseType: String, page: Int, limit: Int,
                                        sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
+        await listExecutionTasksPage(executionId: executionId, browseType: browseType, module: nil, page: page, limit: limit, sort: sort, cancel: cancel)
+    }
+
+    /// The same view narrowed by ZenTao to module `module` and the modules inside it (nil: every module).
+    public func listExecutionTasksPage(executionId: String, browseType: String, module: String?, page: Int, limit: Int,
+                                       sort: TicketSort, cancel: CancelSignal?) async -> Outcome<ViewPage> {
         await zenGuard {
-            let res = try await client.classicExecutionTasks(executionId, browseType: browseType, recPerPage: limit, pageID: page,
+            let res = try await client.classicExecutionTasks(executionId, browseType: browseType, module: module, recPerPage: limit, pageID: page,
                                                              orderBy: zentaoOrderBy(sort, bug: false), cancel: cancel)
             var seen = Set<String>()
             let tickets = res.tasks.filter { !$0.idString.isEmpty && seen.insert($0.idString).inserted }.map { task -> Ticket in

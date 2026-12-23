@@ -14,8 +14,8 @@ struct ZentaoQuickChips: View {
 
     /// Which chips make sense on the board: bugs have no estimate and rarely a deadline to plan the week by.
     private var chips: [ZenTaoQuickFilter] {
-        bugs ? [.overdue, .dueSoon, .unassigned, .highPriority, .stale]
-             : [.overdue, .dueSoon, .dueThisWeek, .unassigned, .highPriority, .stale, .noDeadline, .noEstimate]
+        bugs ? [.overdue, .dueSoon, .unassigned, .highPriority, .stale, .notThisWeek]
+             : [.overdue, .dueSoon, .dueThisWeek, .unassigned, .highPriority, .stale, .noDeadline, .noEstimate, .notThisWeek]
     }
 
     static func label(_ chip: ZenTaoQuickFilter) -> String {
@@ -28,6 +28,7 @@ struct ZentaoQuickChips: View {
         case .highPriority: appString("leaderHighPriority", "High priority")
         case .stale: appFormat("leaderStale", "Idle %1$@ days+", "\(ZenTaoLeaderFilter.staleDays)")
         case .noEstimate: appString("leaderNoEstimate", "No estimate")
+        case .notThisWeek: appString("leaderNotThisWeek", "Not this week")
         }
     }
 
@@ -42,6 +43,7 @@ struct ZentaoQuickChips: View {
         case .highPriority: appString("tipChipHigh", "Open tickets of priority 1 or 2")
         case .stale: appFormat("tipChipStale", "Open tickets not updated for %1$@ days or more", "\(ZenTaoLeaderFilter.staleDays)")
         case .noEstimate: appString("tipChipNoEstimate", "Tasks with no estimate in hours")
+        case .notThisWeek: appString("tipChipNotThisWeek", "Tickets made before this week began (Monday), open or finished")
         }
     }
 

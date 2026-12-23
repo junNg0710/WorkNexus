@@ -35467,6 +35467,52 @@
         }
       }
     },
+    "zentaoCloseAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close all"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng tất cả"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部关闭"
+          }
+        }
+      }
+    },
+    "tipZentaoCloseAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close every ticket of this column that ZenTao lets be closed. You confirm the number first."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng mọi ticket của cột này mà ZenTao cho phép đóng. Bạn xác nhận số lượng trước khi đóng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭此列中禅道允许关闭的所有工单。关闭前需先确认数量。"
+          }
+        }
+      }
+    },
     "zentaoAllModules": {
       "extractionState": "manual",
       "localizations": {
@@ -43375,6 +43421,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ 个未完成"
+          }
+        }
+      }
+    },
+    "leaderNotThisWeek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not this week"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thuộc tuần này"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非本周"
+          }
+        }
+      }
+    },
+    "tipChipNotThisWeek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tickets made before this week began (Monday), open or finished"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticket được tạo trước khi tuần này bắt đầu (thứ Hai), còn mở hay đã xong"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周开始（周一）之前创建的工单，无论是否已完成"
           }
         }
       }

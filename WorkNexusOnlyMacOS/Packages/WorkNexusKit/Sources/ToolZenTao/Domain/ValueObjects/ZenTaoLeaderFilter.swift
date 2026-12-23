@@ -17,6 +17,8 @@ public enum ZenTaoQuickFilter: String, CaseIterable, Sendable, Hashable, Codable
     case stale
     /// A task with no estimate.
     case noEstimate
+    /// Made before this week (Monday to Sunday), open or not: last week's daily reports, to close in one go.
+    case notThisWeek
 
     /// The chips about time are alternatives to each other (overdue *or* due soon); every other chip narrows further.
     public var isAboutTime: Bool { self == .overdue || self == .dueSoon || self == .dueThisWeek || self == .noDeadline }

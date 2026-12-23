@@ -53,3 +53,28 @@ struct ZentaoColumnSelectAll: View {
         if controller.isSelecting && !tickets.isEmpty { BoardSelectAllCheck(controller: controller, ids: tickets.map(\.id)) }
     }
 }
+
+/// A column header's "Close all": closes every ticket of the column ZenTao lets be closed, after the close dialog has
+/// said how many. Only on a column that has such tickets, and not in picking mode (its checkbox stands there then).
+struct ZentaoColumnCloseAll: View {
+    @Environment(\.appTheme) private var theme
+    let state: ZentaoUIState; let controller: BoardController; let tickets: [Ticket]
+    /// Reads the rest of the column, picks its tickets and opens the close dialog.
+    let action: () async -> Void
+    @State private var busy = false
+
+    var body: some View {
+        if !controller.isSelecting, !state.closable(tickets).isEmpty {
+            if busy {
+                ProgressView().controlSize(.small)
+            } else {
+                AppSmallButton(action: { busy = true; Task { await action(); busy = false } }) {
+                    Text(appString("zentaoCloseAll", "Close all")).font(theme.typography.metaStrong).foregroundStyle(theme.colors.accent)
+                        .lineLimit(1).fixedSize()
+                }
+                .pointerStyle(.link)
+                .help(appString("tipZentaoCloseAll", "Close every ticket of this column that ZenTao lets be closed. You confirm the number first."))
+            }
+        }
+    }
+}

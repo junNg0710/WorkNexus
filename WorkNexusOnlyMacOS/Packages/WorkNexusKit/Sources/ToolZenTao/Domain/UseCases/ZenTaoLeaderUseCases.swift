@@ -70,6 +70,8 @@ public struct ZenTaoLeaderFacts: Sendable {
     public let highPriority: Bool
     public let stale: Bool
     public let noEstimate: Bool
+    /// Made before this week began; false when ZenTao gave no day it was made.
+    public let notThisWeek: Bool
     public let hoursLeft: Double
 
     public init(_ t: Ticket, now: Date = Date(), calendar: Calendar = .current) {
@@ -88,10 +90,21 @@ public struct ZenTaoLeaderFacts: Sendable {
             let idle = calendar.dateComponents([.day], from: calendar.startOfDay(for: updated), to: calendar.startOfDay(for: now)).day ?? 0
             stale = idle >= ZenTaoLeaderFilter.staleDays
         } else { stale = false }
+        notThisWeek = Self.madeDate(t).map { IsBeforeThisWeek()($0, now: now, timeZone: calendar.timeZone) } ?? false
         if case .zentaoTask(let task)? = t.providerEntity {
             noEstimate = open && (task.estimate ?? 0) <= 0
             hoursLeft = open ? (task.left ?? 0) : 0
         } else { noEstimate = false; hoursLeft = 0 }
+    }
+
+    /// The day ZenTao says the ticket was made.
+    static func madeDate(_ t: Ticket) -> Date? {
+        if let made = t.createdAt { return made }
+        switch t.providerEntity {
+        case .zentaoTask(let e)?: return e.openedDate
+        case .zentaoBug(let e)?: return e.openedDate
+        default: return nil
+        }
     }
 
     public func matches(_ chip: ZenTaoQuickFilter) -> Bool {
@@ -109,6 +122,7 @@ public struct ZenTaoLeaderFacts: Sendable {
         case .highPriority: highPriority
         case .stale: stale
         case .noEstimate: noEstimate
+        case .notThisWeek: notThisWeek
         }
     }
 

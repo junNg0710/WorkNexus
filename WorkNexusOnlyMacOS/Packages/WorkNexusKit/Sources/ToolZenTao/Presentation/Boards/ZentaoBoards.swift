@@ -25,7 +25,7 @@ enum ZentaoBoards {
         let hasExec = s.execution != nil && s.taskTeam == nil
         return BuildPagedTable<ZenTaoTaskColumn>()(PagedTableQuery(
             segments: taskBoard(s).columns.map {
-                PagedTableSegment(view: $0.column, tickets: $0.tickets, complete: !hasExec || !(s.taskStreams.views[$0.column]?.hasMore ?? false))
+                PagedTableSegment(view: $0.column, tickets: $0.tickets, complete: !hasExec || !(s.taskStreamsInUse.views[$0.column]?.hasMore ?? false))
             }, sort: s.taskSort))
     }
 
@@ -39,7 +39,7 @@ enum ZentaoBoards {
             byView[view, default: []].append(contentsOf: col.tickets)
         }
         return BuildPagedTable<ZenTaoBugStream>()(PagedTableQuery(
-            segments: order.map { PagedTableSegment(view: $0, tickets: byView[$0] ?? [], complete: s.bugTeam != nil || !(s.bugStreams.views[$0]?.hasMore ?? false)) },
+            segments: order.map { PagedTableSegment(view: $0, tickets: byView[$0] ?? [], complete: s.bugTeam != nil || !(s.bugStreamsInUse.views[$0]?.hasMore ?? false)) },
             sort: s.bugSort))
     }
 

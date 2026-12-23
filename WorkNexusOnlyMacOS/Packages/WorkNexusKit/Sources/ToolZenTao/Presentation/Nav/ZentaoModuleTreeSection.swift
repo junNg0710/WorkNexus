@@ -33,9 +33,10 @@ struct ZentaoModuleTreeSection: View {
             switch names {
             case .loaded(let paths):
                 let tree = ZentaoNavLogic.moduleTree(bugs: bugs, query: board.boardQuery, bugTab: state.bugTab,
-                                                     leader: state.leader(bugs: bugs), names: state.memberNames, paths: paths, hideEmpty: state.hideEmptyModules)
+                                                     leader: state.leader(bugs: bugs), names: state.memberNames, paths: paths, hideEmpty: state.hideEmptyModules,
+                                                     counted: state.moduleCountsFromServer(bugs: bugs))
                 ScopeEntryRow(name: appString("zentaoAllModules", "All modules"), systemImage: "square.stack.3d.up", count: tree.total,
-                              selected: picked.isEmpty, onTap: { board.selectModule(nil) })
+                              selected: picked.isEmpty, onTap: { state.pickModule(nil, bugs: bugs) })
                     .zentaoModuleDropTarget(nil, dragged: $dragged, hint: $dropHint, allowed: { canDrop($0, onto: nil, $1) },
                                             onDrop: { move($0, onto: nil, $1) })
                 if addingIn == ZentaoModuleAddRow.top {
@@ -45,7 +46,7 @@ struct ZentaoModuleTreeSection: View {
                     let node = line.node
                     // A pick of several (from the Filters popover) marks each.
                     ZentaoModuleRow(line: line, folded: state.collapsedModules.contains(node.id), selected: picked.contains(node.id),
-                                    onToggle: { toggle(node.id) }) { board.selectModule(node.id) }
+                                    onToggle: { toggle(node.id) }) { state.pickModule(node.id, bugs: bugs) }
                         .zentaoModuleDraggable(node.id, dragged: $dragged)
                         .zentaoModuleDropTarget(node.id, dragged: $dragged, hint: $dropHint, allowed: { canDrop($0, onto: node.id, $1) },
                                                 onDrop: { move($0, onto: node.id, $1) })

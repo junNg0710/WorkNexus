@@ -16,6 +16,10 @@ public final class ZenTaoClient: @unchecked Sendable {
     let password: String
     let transport: ZenTaoTransport
 
+    /// Keep a module view's two requests whole (`ZenTaoClient+ModuleViews`): one for task lists, one for bug lists.
+    let taskListGate = ZenTaoListGate()
+    let bugListGate = ZenTaoListGate()
+
     private let lock = NSLock()
     private var _baseUrl: String
     private var token: String?

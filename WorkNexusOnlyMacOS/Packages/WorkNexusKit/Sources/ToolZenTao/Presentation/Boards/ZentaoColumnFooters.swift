@@ -13,10 +13,10 @@ struct ZentaoBugColumnFooter: View {
         // A status the filter leaves out shows nothing however many pages are read: its column does not scan.
         let statuses = state.bugBoard.filter.zentaoStatuses
         if statuses.isEmpty || statuses.contains(column.name) {
-            PagedColumnFooter(stream: state.bugStream(column), visible: visible, filtered: state.bugBoard.filter.narrowsTickets,
+            PagedColumnFooter(stream: state.bugStream(column), visible: visible, filtered: state.filterHidesTickets(bugs: true),
                               errorText: appString("bugTabLoadFailed", "Couldn't load bugs"),
-                              onLoadMore: { Task { await state.bugStreams.loadMore(view, visible: visible) } },
-                              onRetry: { Task { await state.bugStreams.retry(view) } })
+                              onLoadMore: { Task { await state.bugStreamsInUse.loadMore(view, visible: visible) } },
+                              onRetry: { Task { await state.bugStreamsInUse.retry(view) } })
         }
     }
 }
@@ -29,10 +29,10 @@ struct ZentaoTaskColumnFooter: View {
         // A status the filter leaves out can show nothing however many pages are read: its view is not scanned.
         let statuses = state.taskBoard.filter.zentaoStatuses
         if statuses.isEmpty || statuses.contains(column.name) {
-            PagedColumnFooter(stream: state.taskStream(column), visible: visible, filtered: state.taskBoard.filter.narrowsTickets,
+            PagedColumnFooter(stream: state.taskStream(column), visible: visible, filtered: state.filterHidesTickets(bugs: false),
                               errorText: appString("taskColumnLoadFailed", "Couldn't load tasks"),
-                              onLoadMore: { Task { await state.taskStreams.loadMore(column, visible: visible) } },
-                              onRetry: { Task { await state.taskStreams.retry(column) } })
+                              onLoadMore: { Task { await state.taskStreamsInUse.loadMore(column, visible: visible) } },
+                              onRetry: { Task { await state.taskStreamsInUse.retry(column) } })
         }
     }
 }
