@@ -41,6 +41,7 @@ enum L {
     static var forward: String { appString("chatForward", "Forward") }
     static var copy: String { appString("chatCopy", "Copy text") }
     static var copySelection: String { appString("chatCopySelection", "Copy selection") }
+    static var copyLink: String { appString("copyLink", "Copy link") }
     static var copied: String { appString("chatCopied", "Copied") }
     static var hideTranslation: String { appString("chatShowOriginal", "Hide translation") }
     static var translate: String { appString("chatTranslate", "Translate") }
@@ -57,6 +58,15 @@ enum L {
     static var unpin: String { appString("chatUnpin", "Unpin") }
     static var retract: String { appString("chatRetract", "Retract") }
     static var editAgain: String { appString("chatEditAgain", "Edit again") }
+    static var edit: String { appString("chatEdit", "Edit") }
+    static var hideMessage: String { appString("chatHideMessage", "Hide message") }
+    static var showMessage: String { appString("chatShowMessage", "Show message") }
+    static var hiddenMessage: String { appString("chatHiddenMessage", "Hidden message") }
+    static var editing: String { appString("chatEditing", "Editing message") }
+    static var cancelEdit: String { appString("chatCancelEdit", "Cancel editing") }
+    static var editTooLate: String {
+        appString("chatEditTooLate", "This message can no longer be changed: only messages from the last 2 minutes can. Your text is still in the box.")
+    }
     static var react: String { appString("chatReact", "React") }
     static var reactMore: String { appString("chatReactMore", "More emoji") }
     static var moreActions: String { appString("chatMoreActions", "More") }

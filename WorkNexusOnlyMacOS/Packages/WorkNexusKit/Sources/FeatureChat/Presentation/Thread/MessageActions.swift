@@ -39,6 +39,11 @@ extension ThreadContext {
         if let copy {
             out.append(MessageAction(id: "copy", icon: "doc.on.doc", title: L.copy) { Self.copy(copy); model.notify(L.copied) })
         }
+        if text != nil, RetractMessage(chat).canRetract(message) {
+            out.append(MessageAction(id: "edit", icon: "pencil", title: L.edit) { [model] in
+                state.beginEdit(message, quoted: message.replyToId.flatMap { model.shownMessage(serverId: $0) })
+            })
+        }
         out += translateActions(message, settings: settings, hasText: text != nil)
         if message.content.asImage != nil, serverId != nil, !message.deleted, let save = actions.saveAsSticker {
             out.append(MessageAction(id: "sticker", icon: "face.smiling", title: L.saveSticker) { save(message) })
@@ -58,6 +63,13 @@ extension ThreadContext {
         if ChatThreadState.canSelect(message) {
             out.append(MessageAction(id: "select", icon: "checkmark.circle", title: L.selectMultiple, sectionStart: true) {
                 state.beginSelection(with: message)
+            })
+        }
+        // Hidden on this Mac only, until its eye shows it again.
+        if serverId != nil, !message.deleted {
+            let hidden = state.isHidden(message)
+            out.append(MessageAction(id: "hide", icon: hidden ? "eye" : "eye.slash", title: hidden ? L.showMessage : L.hideMessage) {
+                state.setHidden(message, !hidden)
             })
         }
         if RetractMessage(chat).canRetract(message) {

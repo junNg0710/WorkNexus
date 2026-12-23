@@ -1,5 +1,6 @@
 /// Ported from: test/features/chat/presentation/message_actions_test.dart + message_translation_controller_test.dart
 import CoreDomain
+import CoreUI
 import XCTest
 @testable import FeatureChat
 
@@ -41,9 +42,22 @@ final class MessageActionsTests: XCTestCase {
         XCTAssertEqual(ctx.textMenu(for: m, settings: ChatSettings(), selection: "").count, 3)
     }
 
+    /// On a link of the text, copying that address comes first.
+    func testARightClickOnALinkOffersToCopyIt() {
+        let m = Make.message(content: .text("see https://example.com/a"), serverId: 5)
+        let ctx = context(forward: true), owner = UUID()
+        LinkCursorHold.shared.hold(for: owner, link: URL(string: "https://example.com/a"))
+        defer { LinkCursorHold.shared.release(owner) }
+        XCTAssertEqual(ctx.textMenu(for: m, settings: ChatSettings(), selection: nil).map(\.title), [L.copyLink, L.copy, L.reply, L.forward])
+        XCTAssertEqual(ThreadContext.copyableLink(URL(string: "https://example.com/a")), "https://example.com/a")
+        XCTAssertNil(ThreadContext.copyableLink(URL(string: "\(MentionTextView.mentionScheme)://12")), "a mention is no address")
+        XCTAssertNil(ThreadContext.copyableLink(URL(string: "@#12")))
+        XCTAssertNil(ThreadContext.copyableLink(nil))
+    }
+
     func testStoredTextOffersReplyAndCopy() {
         let m = Make.message(content: .text("hi"), serverId: 5)
-        XCTAssertEqual(ids(context(), m), ["reply", "copy", "select"])
+        XCTAssertEqual(ids(context(), m), ["reply", "copy", "select", "hide"])
     }
 
     func testPendingMessageCannotBeRepliedTo() {
@@ -52,8 +66,8 @@ final class MessageActionsTests: XCTestCase {
 
     func testThreadActionOnlyInAThread() {
         let m = Make.message(serverId: 5, replyTo: 2)
-        XCTAssertEqual(ids(context(), m, inThread: true), ["reply", "thread", "copy", "select"])
-        XCTAssertEqual(ids(context(), m, inThread: false), ["reply", "copy", "select"])
+        XCTAssertEqual(ids(context(), m, inThread: true), ["reply", "thread", "copy", "select", "hide"])
+        XCTAssertEqual(ids(context(), m, inThread: false), ["reply", "copy", "select", "hide"])
     }
 
     func testCreateTicketNeedsTheHostHookAndTextAndComesBeforeSelectAndRetract() {
@@ -63,7 +77,7 @@ final class MessageActionsTests: XCTestCase {
         let ctx = ThreadContext(model: model, actions: ChatThreadActions(createTicket: { kind, ms in asked.append((kind, ms.map(\.gid))) }))
         let m = Make.message(at: Date(), content: .text("Login fails"), mine: true, serverId: 5)
         let actions = ctx.actions(for: m, settings: ChatSettings(), inThread: false)
-        XCTAssertEqual(actions.map(\.id), ["reply", "copy", "createBug", "createTask", "createTodo", "select", "retract"])
+        XCTAssertEqual(actions.map(\.id), ["reply", "copy", "edit", "createBug", "createTask", "createTodo", "select", "hide", "retract"])
         XCTAssertEqual(actions.filter(\.sectionStart).map(\.id), ["createBug", "select"])
         actions.first { $0.id == "createTask" }?.run()
         XCTAssertEqual(asked.map(\.0), [.task]); XCTAssertEqual(asked.first?.1, ["m1"])

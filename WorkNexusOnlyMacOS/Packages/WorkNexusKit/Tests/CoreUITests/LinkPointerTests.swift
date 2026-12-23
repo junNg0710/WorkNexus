@@ -37,6 +37,16 @@ final class LinkPointerTests: XCTestCase {
         NSAttributedString(string: words, attributes: [.font: NSFont.systemFont(ofSize: 14)]).size().width
     }
 
+    func testEachLinkBoxKnowsWhereItGoes() throws {
+        var other = AttributedString("https://other.org")
+        other.link = URL(string: "https://other.org")
+        let text = link("https://example.com/a") + AttributedString(" or ") + other
+        let laid = try layout(text, width: 600)
+        let boxes = TextLinkRects.boxes(in: laid.layout, at: laid.origin, text: text)
+        XCTAssertEqual(boxes.map(\.url.absoluteString), ["https://example.com/a", "https://other.org"])
+        XCTAssertLessThan(try XCTUnwrap(boxes.first).rect.maxX, try XCTUnwrap(boxes.last).rect.minX)
+    }
+
     func testALinkInOneLineIsWhereItsGlyphsAre() throws {
         let text = AttributedString("see ") + link("https://example.com/a") + AttributedString(" and plain words")
         let laid = try layout(text, width: 600)

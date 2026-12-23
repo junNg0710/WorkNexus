@@ -11,7 +11,9 @@ struct MessageBodyView: View {
     let message: ChatMessage
 
     var body: some View {
-        if !message.deleted, isChatPicture(message.content) {
+        if !message.deleted, ctx.state.isHidden(message) {
+            HiddenMessageBody(ctx: ctx, message: message)
+        } else if !message.deleted, isChatPicture(message.content) {
             MessageBodyContent(ctx: ctx, message: message).chatPrivacyCover()
         } else {
             MessageBodyContent(ctx: ctx, message: message)
@@ -50,6 +52,22 @@ private struct MessageBodyContent: View {
             case .unsupported(let type):
                 Text(L.unsupported(type)).font(theme.typography.paragraph).italic().foregroundStyle(ink.meta.color)
             }
+        }
+    }
+}
+
+/// A message the user hid: a quiet bar saying so, and the eye that shows it again.
+private struct HiddenMessageBody: View {
+    @Environment(\.appTheme) private var theme
+    @Environment(\.chatBubbleInk) private var ink
+    let ctx: ThreadContext
+    let message: ChatMessage
+
+    var body: some View {
+        HStack(spacing: theme.spacing.s8) {
+            Image(systemName: "eye.slash").font(theme.typography.body).foregroundStyle(ink.meta.color)
+            Text(L.hiddenMessage).font(theme.typography.body).italic().foregroundStyle(ink.meta.color)
+            AppIconButton("eye", help: L.showMessage) { ctx.state.setHidden(message, false) }
         }
     }
 }

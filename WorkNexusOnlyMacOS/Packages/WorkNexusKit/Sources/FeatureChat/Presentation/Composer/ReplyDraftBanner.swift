@@ -44,3 +44,30 @@ struct ReplyDraftBanner: View {
         }
     }
 }
+
+/// Above the input while one of the user's messages is changed in it: what it said, with a cancel button.
+struct EditDraftBanner: View {
+    @Environment(\.appTheme) private var theme
+    let message: ChatMessage
+    let onCancel: () -> Void
+
+    var body: some View {
+        HStack(spacing: theme.spacing.s8) {
+            Image(systemName: "pencil").font(theme.typography.label).foregroundStyle(theme.colors.accent)
+            VStack(alignment: .leading, spacing: theme.spacing.s2) {
+                Text(L.editing).font(theme.typography.label).foregroundStyle(theme.colors.accent).lineLimit(1)
+                Text(verbatim: preview).font(theme.typography.meta).foregroundStyle(theme.colors.tx2).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            AppIconButton("xmark", help: L.cancelEdit, action: onCancel)
+        }
+        .frame(height: theme.sizes.control36 + theme.spacing.s4)
+        .padding(.horizontal, theme.spacing.s12)
+        .padding(.top, theme.spacing.s8)
+    }
+
+    private var preview: String {
+        DecodeEmoji()(Mentions.repair(message.content.asText?.text ?? ""))
+            .replacingOccurrences(of: #"\[@([^\]]+)\]\(@#\d+\)"#, with: "@$1", options: .regularExpression)
+    }
+}

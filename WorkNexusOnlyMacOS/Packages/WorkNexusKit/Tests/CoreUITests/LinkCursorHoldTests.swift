@@ -26,6 +26,19 @@ final class LinkCursorHoldTests: XCTestCase {
         XCTAssertFalse(held.isHolding)
     }
 
+    func testItKnowsTheLinkThePointerIsOnWhileItHolds() {
+        let world = World(), held = hold(world), text = UUID(), url = URL(string: "https://example.com/a")!
+        XCTAssertNil(held.link)
+        held.hold(for: text, link: url)
+        XCTAssertEqual(held.link, url)
+        held.release(text)
+        XCTAssertNil(held.link, "off the link")
+        held.hold(for: text, link: url)
+        world.mouse = NSPoint(x: 400, y: 400)
+        held.pass()
+        XCTAssertNil(held.link, "the pointer went far without the text saying so")
+    }
+
     func testTheRunLoopItselfSetsItAgain() {
         let world = World(), held = hold(world), text = UUID()
         held.hold(for: text)

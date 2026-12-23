@@ -8,13 +8,24 @@ import SwiftUI
 /// stood in for it and was right for one plain paragraph only: a message with a heading, a short blank line between
 /// blocks or an emoji has lines of other heights, so further down the hand showed beside the links and not on them.
 enum TextLinkRects {
+    /// A stretch of a link on a line: where it lies and where it goes.
+    struct Box: Equatable {
+        let rect: CGRect
+        let url: URL
+    }
+
     /// The boxes of the link glyphs of `text` in `layout`, which lies at `origin`: one for each stretch of a link on a
     /// line.
     static func rects(in layout: Text.Layout, at origin: CGPoint, text: AttributedString) -> [CGRect] {
-        let links = linkRanges(text)
+        boxes(in: layout, at: origin, text: text).map(\.rect)
+    }
+
+    /// `rects`, each with the address of its link.
+    static func boxes(in layout: Text.Layout, at origin: CGPoint, text: AttributedString) -> [Box] {
+        let links = linkRuns(text)
         guard !links.isEmpty else { return [] }
         let starts = paragraphStarts(text)
-        var out: [CGRect] = []
+        var out: [Box] = []
         // A glyph's position counts from the start of its paragraph (in UTF-16 units) and goes on over a wrapped line:
         // a line that starts at or before where the last one ended begins the next paragraph. A blank paragraph is a
         // line with no glyphs.
@@ -37,26 +48,34 @@ enum TextLinkRects {
             guard paragraph < starts.count else { break }
             let start = starts[paragraph]
             for run in line {
-                var box: CGRect?
+                var box: CGRect?, link: Int?
+                func flush() {
+                    if let box, let link { out.append(Box(rect: box.offsetBy(dx: origin.x, dy: origin.y), url: links[link].url)) }
+                    box = nil
+                }
                 for glyph in run {
                     guard let index = glyph.characterIndices.first else { continue }
                     let at = start + zero.distance(to: index)
-                    guard links.contains(where: { $0.contains(at) }) else { continue }
+                    guard let found = links.firstIndex(where: { $0.range.contains(at) }) else { continue }
+                    if found != link { flush(); link = found }
                     let rect = glyph.typographicBounds.rect
                     box = box.map { $0.union(rect) } ?? rect
                 }
-                if let box { out.append(box.offsetBy(dx: origin.x, dy: origin.y)) }
+                flush()
             }
         }
         return out
     }
 
     /// The links of `text`, as ranges of UTF-16 units of its string.
-    static func linkRanges(_ text: AttributedString) -> [Range<Int>] {
-        var out: [Range<Int>] = [], at = 0
+    static func linkRanges(_ text: AttributedString) -> [Range<Int>] { linkRuns(text).map(\.range) }
+
+    /// The links of `text`, as ranges of UTF-16 units of its string with their addresses.
+    static func linkRuns(_ text: AttributedString) -> [(range: Range<Int>, url: URL)] {
+        var out: [(range: Range<Int>, url: URL)] = [], at = 0
         for run in text.runs {
             let length = String(text[run.range].characters).utf16.count
-            if run.link != nil { out.append(at..<(at + length)) }
+            if let url = run.link { out.append((at..<(at + length), url)) }
             at += length
         }
         return out
@@ -83,7 +102,7 @@ private struct LinkPointer: ViewModifier {
     @State private var onLink = false
     /// The pointer has been over the text: only then is its layout read.
     @State private var tracked = false
-    @State private var rects: [CGRect] = []
+    @State private var rects: [TextLinkRects.Box] = []
     @State private var pointer = Pointer()
     /// This text, to `LinkCursorHold`.
     @State private var id = UUID()
@@ -95,7 +114,7 @@ private struct LinkPointer: ViewModifier {
             if tracked {
                 content.backgroundPreferenceValue(Text.LayoutKey.self) { layouts in
                     GeometryReader { proxy in
-                        let found = layouts.flatMap { TextLinkRects.rects(in: $0.layout, at: proxy[$0.origin], text: text) }
+                        let found = layouts.flatMap { TextLinkRects.boxes(in: $0.layout, at: proxy[$0.origin], text: text) }
                         // The pointer may be lying still on a link when the layout first comes, or when it changes.
                         Color.clear.onChange(of: found, initial: true) { _, found in
                             rects = found
@@ -127,10 +146,11 @@ private struct LinkPointer: ViewModifier {
 
     /// The hand while the pointer is on a link. The text's own cursor (the I-beam) is put back at every move and every
     /// update, so the hand is held over it (`LinkCursorHold`) and not set once.
-    private func point(at place: CGPoint?, in rects: [CGRect]) {
-        let over = awake && place.map { place in rects.contains { $0.contains(place) } } ?? false
+    private func point(at place: CGPoint?, in rects: [TextLinkRects.Box]) {
+        let link = awake ? place.flatMap { place in rects.first { $0.rect.contains(place) }?.url } : nil
+        let over = link != nil
         if over != onLink { onLink = over }
-        if over { LinkCursorHold.shared.hold(for: id) } else { LinkCursorHold.shared.release(id) }
+        if let link { LinkCursorHold.shared.hold(for: id, link: link) } else { LinkCursorHold.shared.release(id) }
     }
 }
 

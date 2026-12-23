@@ -45,6 +45,7 @@ final class ChatThreadSession {
          period: @escaping () -> ChatSearchPeriod, onFailure: @escaping (Failure) -> Void,
          isAppActive: @escaping @MainActor () -> Bool = { NSApp?.isActive ?? true }) {
         state = ChatThreadState(accountId: accountId, chat: chat, selfAccount: selfAccount)
+        state.keepHiddenMessages(in: ChatHiddenMessages(accountId: accountId))
         search = ChatThreadSearch(accountId: accountId, chatGid: chat.gid, repository: repository, period: period)
         history = ChatHistoryDownloadModel(accountId: accountId, chatGid: chat.gid, repository: repository, period: period)
         assistant = ChatAssistantModel(accountId: accountId, chatGid: chat.gid)

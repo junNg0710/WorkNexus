@@ -56,6 +56,9 @@ public struct ChatComposerView: View {
             ChatStickerSuggestionsBar(controller: controller)
             ComposerToolbar(controller: controller, state: state)
             Rectangle().fill(theme.colors.line).frame(height: theme.borders.hairline)
+            if let editing = state.editing {
+                EditDraftBanner(message: editing) { controller.cancelEdit() }
+            }
             if let draft = state.replyDraft {
                 ReplyDraftBanner(message: draft, state: state) { state.replyDraft = nil; controller.model.requestFocus() }
             }
@@ -75,6 +78,7 @@ public struct ChatComposerView: View {
         .onChange(of: controller.model.text) { _, _ in controller.keepDraft() }
         .onChange(of: state.pendingInsertion) { _, text in takeInsertion(text) }
         .onChange(of: state.pendingRewrite) { _, text in takeRewrite(text) }
+        .onChange(of: state.editing?.gid) { _, _ in controller.editingChanged(state.editing) }
         .onChange(of: state.replyDraft?.gid) { _, gid in if gid != nil { controller.model.requestFocus() } }
         // Files just added (dropped, pasted, picked): the caret goes to the input, to type what goes with them.
         .onChange(of: state.stagedFiles.count) { old, new in controller.keepDraft(); if new > old { controller.model.requestFocus() } }

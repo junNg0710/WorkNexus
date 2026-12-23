@@ -25,6 +25,11 @@ final class ChatComposerController {
     @ObservationIgnored var services: ChatServices?
     @ObservationIgnored var settings = ChatSettings()
     @ObservationIgnored private var typing: ChatTypingSender!
+    /// While a message is changed in the input (`state.editing`): which one, what was typed before it, and whether its
+    /// change is on its way.
+    @ObservationIgnored var editingGid: String?
+    @ObservationIgnored var draftBeforeEdit: String?
+    @ObservationIgnored var editSending = false
 
     init(state: ChatThreadState, threadRootId: Int? = nil) {
         self.state = state; self.threadRootId = threadRootId
@@ -122,6 +127,7 @@ final class ChatComposerController {
             // The suggestion trays over the tools go first, as their close button does: AI replies, then stickers.
             if ai.replies != .idle { ai.clearReplies(); return true }
             if stickerSuggestions.offer(enabled: settings.stickerSuggestions) != nil { stickerSuggestions.close(); return true }
+            if state.editing != nil { cancelEdit(); return true }
             if state.replyDraft != nil { state.replyDraft = nil; return true }
             if !state.stagedFiles.isEmpty { clearStaged(); return true }
             return false
@@ -143,6 +149,7 @@ final class ChatComposerController {
     /// Sends the input: the files waiting above it first, then the text typed with them (a lone emoji goes large). Each
     /// goes as its own message, as xxd has no caption; a reply being written answers with the first.
     func send() {
+        if let edited = state.editing { sendEdit(edited); return }
         let files = state.stagedFiles
         guard !(model.isBlank && files.isEmpty), let sender else { return }
         let text: (message: String, plain: String?)? = model.isBlank ? nil : (model.messageText, model.hasMentions ? nil : model.plainText)

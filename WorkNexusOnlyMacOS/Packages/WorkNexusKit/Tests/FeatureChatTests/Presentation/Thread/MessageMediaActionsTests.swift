@@ -44,7 +44,7 @@ final class MessageMediaActionsTests: XCTestCase {
 
     func testTheyAreInTheMessagesMenuBeforeSelecting() {
         let all = context().actions(for: Make.message(content: .file(video), serverId: 9), settings: ChatSettings(), inThread: false).map(\.id)
-        XCTAssertEqual(all, ["reply", "download", "saveAs", "showInFolder", "openFile", "select"])
+        XCTAssertEqual(all, ["reply", "download", "saveAs", "showInFolder", "openFile", "select", "hide"])
     }
 
     func testADownloadedCopyNeverTakesANameThatIsThere() {

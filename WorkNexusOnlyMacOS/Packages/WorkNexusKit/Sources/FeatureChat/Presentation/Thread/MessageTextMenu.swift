@@ -8,16 +8,30 @@ extension ThreadContext {
     /// Services…): copy the words picked, copy the message, reply, forward, translate. The rest stays under "…".
     func textMenu(for message: ChatMessage, settings: ChatSettings, selection: String?) -> [AppNativeMenu.Item] {
         var items: [AppNativeMenu.Item] = []
-        if let selection, !selection.isEmpty {
-            items.append(AppNativeMenu.Item(L.copySelection, icon: "text.cursor") { Self.copy(selection) })
+        if let link = Self.linkUnderPointer() {
+            items.append(AppNativeMenu.Item(L.copyLink, icon: "link") { [model] in Self.copy(link); model.notify(L.copied) })
         }
-        let wanted = ["copy", "reply", "forward", "translate", "retranslate", "translateTo"]
+        if let selection, !selection.isEmpty {
+            items.append(AppNativeMenu.Item(L.copySelection, icon: "text.cursor", dividerBefore: !items.isEmpty) { Self.copy(selection) })
+        }
+        let wanted = ["copy", "reply", "forward", "edit", "translate", "retranslate", "translateTo"]
         let actions = actions(for: message, settings: settings, inThread: false).filter { wanted.contains($0.id) }
             .sorted { wanted.firstIndex(of: $0.id)! < wanted.firstIndex(of: $1.id)! }
         for (i, a) in actions.enumerated() {
             items.append(a.nativeMenuItem(dividerBefore: i == 0 || a.id == "reply"))
         }
         return items
+    }
+}
+
+extension ThreadContext {
+    /// The web address of the link the pointer is on, as the message shows it; nil off a link and on a mention.
+    static func linkUnderPointer() -> String? { copyableLink(LinkCursorHold.shared.link) }
+
+    static func copyableLink(_ url: URL?) -> String? {
+        guard let url, url.scheme != MentionTextView.mentionScheme else { return nil }
+        let text = url.absoluteString
+        return text.isEmpty || text.hasPrefix("@") || text.hasPrefix("#") ? nil : text
     }
 }
 
@@ -135,6 +149,7 @@ final class ChatRightClick {
 
     static func copyItems(_ text: NSView) -> [AppNativeMenu.Item] {
         var items: [AppNativeMenu.Item] = []
+        if let link = ThreadContext.linkUnderPointer() { items.append(AppNativeMenu.Item(L.copyLink, icon: "link") { ThreadContext.copy(link) }) }
         if let picked = selection(of: text) { items.append(AppNativeMenu.Item(L.copySelection, icon: "text.cursor") { ThreadContext.copy(picked) }) }
         if let all = (text as? NSTextView)?.string ?? text.accessibilityValue() as? String, !all.isEmpty {
             items.append(AppNativeMenu.Item(L.copy, icon: "doc.on.doc") { ThreadContext.copy(all) })

@@ -121,6 +121,39 @@ public final class ChatThreadState {
         pendingRewrite = kept.text
     }
 
+    // MARK: editing
+
+    /// The user's own message being changed in the input. The server cannot change a message: sending the change takes
+    /// it back and sends the new text (`ChatComposerController.sendEdit`), so only one it can still take back.
+    public var editing: ChatMessage?
+
+    /// Starts changing `message` in the input, answering `quoted` again when it answered a message.
+    public func beginEdit(_ message: ChatMessage, quoted: ChatMessage? = nil) {
+        guard message.isMine, let text = message.content.asText?.text, !text.isEmpty else { return }
+        editing = message
+        replyDraft = quoted.flatMap { $0.deleted ? nil : $0 }
+    }
+
+    // MARK: hidden
+
+    /// The messages hidden on this Mac (`ChatHiddenMessages`): each shows as a bar with an eye button until shown again.
+    public private(set) var hiddenMessages: Set<String> = []
+    @ObservationIgnored private var hiddenStore: ChatHiddenMessages?
+
+    public func isHidden(_ message: ChatMessage) -> Bool { hiddenMessages.contains(message.gid) }
+
+    /// Hides `message` (`hidden`) or shows it again.
+    public func setHidden(_ message: ChatMessage, _ hidden: Bool) {
+        if hidden { hiddenMessages.insert(message.gid); hiddenStore?.hide(message.gid) }
+        else { hiddenMessages.remove(message.gid); hiddenStore?.show(message.gid) }
+    }
+
+    /// Where the hidden messages are kept (the app's defaults; tests give their own or none).
+    public func keepHiddenMessages(in store: ChatHiddenMessages?) {
+        hiddenStore = store
+        hiddenMessages = store?.all ?? []
+    }
+
     // MARK: multiple select
 
     /// "Multiple select": nil while off; while on, the messages picked so far (in the order they were picked).

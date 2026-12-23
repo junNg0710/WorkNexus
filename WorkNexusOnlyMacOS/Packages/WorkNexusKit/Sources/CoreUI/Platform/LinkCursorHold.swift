@@ -25,6 +25,7 @@ public final class LinkCursorHold {
     private let isActive: () -> Bool
     private let show: () -> Void
     private var holder: UUID?
+    private var heldLink: URL?
     private var place = NSPoint.zero
     private var observer: CFRunLoopObserver?
 
@@ -38,9 +39,13 @@ public final class LinkCursorHold {
     /// Whether a text holds the hand up now.
     var isHolding: Bool { holder != nil }
 
-    /// The pointer is on a link of the text `owner` now.
-    public func hold(for owner: UUID) {
+    /// The link the pointer is on now, if any: what a right-click there may offer to copy.
+    public var link: URL? { holder == nil ? nil : heldLink }
+
+    /// The pointer is on a link (`link`) of the text `owner` now.
+    public func hold(for owner: UUID, link: URL? = nil) {
         holder = owner
+        heldLink = link
         place = mouse()
         show()
         watch()
@@ -62,6 +67,7 @@ public final class LinkCursorHold {
 
     private func end() {
         holder = nil
+        heldLink = nil
         if let observer { CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .defaultMode) }
         observer = nil
     }
