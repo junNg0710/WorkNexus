@@ -36,6 +36,7 @@ final class PlatformServices {
             AppLanguage.apply(code)
             lifecycle.updateStrings(Self.trayStrings)
             lifecycle.setTrayToggle(Self.petToggle(shell))
+            lifecycle.setTrayExtras(Self.privacyItems(shell))
         }
         // The mouse wheel in a chat glides, and as far a turn, as Settings › Chat says.
         let wheel: @MainActor () -> Void = {
@@ -47,6 +48,37 @@ final class PlatformServices {
         // "Show the pet" / "Hide the pet" in the tray menu, following the setting (also when it changes in Settings).
         lifecycle.setTrayToggle(Self.petToggle(shell))
         observeChanges({ shell.settings.showPet }) { [lifecycle] _ in lifecycle.setTrayToggle(Self.petToggle(shell)) }
+        // The privacy switches in the tray menu, at hand without opening the window; they follow Settings too.
+        lifecycle.setTrayExtras(Self.privacyItems(shell))
+        observeChanges({ [shell.settings.chatPrivacy.enabled, shell.settings.chatPrivacy.hidePreviews, shell.settings.chatPrivacy.hideIdentities,
+                          shell.settings.chatPrivacy.hideMessages, shell.settings.chatSendTypingStatus] }) { [lifecycle] _ in
+            lifecycle.setTrayExtras(Self.privacyItems(shell))
+        }
+    }
+
+    /// The tray's privacy items: the privacy mode in one click, then a submenu with the parts it hides (as in Settings,
+    /// only while it is on) and whether peers see the user typing.
+    static func privacyItems(_ shell: ShellModel) -> [StatusItemToggle] {
+        let p = shell.settings.chatPrivacy
+        let mode = StatusItemToggle(title: appString("chatPrivacyMode", "Privacy mode"), systemImage: "eye.slash", isOn: p.enabled) {
+            shell.updateSettings { $0.chatPrivacy.enabled.toggle() }
+        }
+        let options = StatusItemToggle(title: appString("chatPrivacyOptions", "Privacy options"), systemImage: "hand.raised", children: [
+            StatusItemToggle(title: appString("chatHidePreviews", "Hide message previews"), isOn: p.hidePreviews, isEnabled: p.enabled) {
+                shell.updateSettings { $0.chatPrivacy.hidePreviews.toggle() }
+            },
+            StatusItemToggle(title: appString("chatHideIdentities", "Hide chat names and avatars"), isOn: p.hideIdentities, isEnabled: p.enabled) {
+                shell.updateSettings { $0.chatPrivacy.hideIdentities.toggle() }
+            },
+            StatusItemToggle(title: appString("chatHideMessages", "Fade out messages"), isOn: p.hideMessages, isEnabled: p.enabled) {
+                shell.updateSettings { $0.chatPrivacy.hideMessages.toggle() }
+            },
+            StatusItemToggle(title: appString("chatSendTypingStatus", "Show when I'm typing"), isOn: shell.settings.chatSendTypingStatus,
+                             dividerBefore: true) {
+                shell.updateSettings { $0.chatSendTypingStatus.toggle() }
+            },
+        ])
+        return [mode, options]
     }
 
     /// The tray item that shows or hides the pet, wherever it stands (in the window or on the desktop).

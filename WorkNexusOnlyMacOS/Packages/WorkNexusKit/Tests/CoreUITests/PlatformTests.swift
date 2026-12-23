@@ -283,6 +283,30 @@ final class DesktopNotifierTests: XCTestCase {
         XCTAssertEqual(toggled, 0)
     }
 
+    @MainActor func testTheTrayMenuCanHoldCheckedItemsAndASubmenu() throws {
+        let tray = StatusItemService(strings: StatusItemStrings(openApp: "Open", quitApp: "Quit"))
+        var flipped: [String] = []
+        tray.setToggle(StatusItemToggle(title: "Hide the pet") {})
+        tray.setExtras([
+            StatusItemToggle(title: "Privacy mode", isOn: true) { flipped.append("mode") },
+            StatusItemToggle(title: "Privacy options", children: [
+                StatusItemToggle(title: "Hide previews", isOn: false, isEnabled: false) { flipped.append("previews") },
+                StatusItemToggle(title: "Typing", isOn: true, dividerBefore: true) { flipped.append("typing") },
+            ]),
+        ])
+        XCTAssertEqual(tray.menuTitles, ["Open", "Hide the pet", "Privacy mode", "Privacy options", "-", "Quit"])
+        let menu = tray.menuForTests
+        let mode = try XCTUnwrap(menu.item(withTitle: "Privacy mode"))
+        XCTAssertEqual(mode.state, .on)
+        _ = (mode.target as? NSObject)?.perform(mode.action, with: mode)
+        let sub = try XCTUnwrap(menu.item(withTitle: "Privacy options")?.submenu)
+        XCTAssertEqual(sub.items.map { $0.isSeparatorItem ? "-" : $0.title }, ["Hide previews", "-", "Typing"])
+        XCTAssertFalse(sub.items[0].isEnabled, "as in Settings, only while the mode is on")
+        let typing = sub.items[2]
+        _ = (typing.target as? NSObject)?.perform(typing.action, with: typing)
+        XCTAssertEqual(flipped, ["mode", "typing"])
+    }
+
     func testStatusItemStringsDefaultToTheLocalizedTrayLabels() {
         let s = StatusItemStrings()
         XCTAssertFalse(s.openApp.isEmpty); XCTAssertFalse(s.quitApp.isEmpty)

@@ -32,6 +32,8 @@ public final class CloseToTrayLifecycle: NSObject, NSWindowDelegate {
     public func updateStrings(_ strings: StatusItemStrings) { tray.updateStrings(strings) }
     /// The on/off item of the tray menu (show / hide the pet); nil takes it out.
     public func setTrayToggle(_ toggle: StatusItemToggle?) { tray.setToggle(toggle) }
+    /// The items after it (the privacy switches); empty takes them out.
+    public func setTrayExtras(_ items: [StatusItemToggle]) { tray.setExtras(items) }
 
     public func open() {
         NSApp.activate(ignoringOtherApps: true)
