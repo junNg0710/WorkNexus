@@ -63,12 +63,19 @@ public final class XxdChatRepository: ChatRepository, @unchecked Sendable {
 
     public func watchStatus(accountId: String) -> AsyncStream<ChatConnectionStatus> { status(accountId).watch() }
 
+    /// Callers that arrive while an attempt runs (the app's start, a wake from sleep and the network coming back can
+    /// all ask at once) share it. Looking for the running attempt and recording a new one is one step under the lock:
+    /// as two steps, two callers each found none and each signed in, and the second sign-in kicks the first.
     public func connect(accountId: String) async -> Outcome<Void> {
-        if let running = connecting.current[accountId] { return await running.value }
-        let task = Task { await connectOnce(accountId) }
-        connecting.with { $0[accountId] = task }
-        let result = await task.value
-        connecting.with { $0[accountId] = nil }
+        let (attempt, started) = connecting.with { running -> (Task<Outcome<Void>, Never>, Bool) in
+            if let attempt = running[accountId] { return (attempt, false) }
+            let attempt = Task { await self.connectOnce(accountId) }
+            running[accountId] = attempt
+            return (attempt, true)
+        }
+        let result = await attempt.value
+        // Only the caller that started it clears it, and only if it is still the one recorded.
+        if started { connecting.with { if $0[accountId] == attempt { $0[accountId] = nil } } }
         return result
     }
 

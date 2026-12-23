@@ -257,6 +257,25 @@ final class XxdChatRepositoryTests: RepositoryTestCase {
         XCTAssertEqual(http.calls, 1); XCTAssertEqual(server.requests("userlogin").count, 1)
     }
 
+    /// Many callers at the same instant (the app's start, a wake from sleep, the network coming back): still one sign-in.
+    func testManyConnectsAtOnceShareOneSignIn() async throws {
+        let repo = repo!, acc = acc
+        let results = await withTaskGroup(of: Bool.self) { group -> [Bool] in
+            for _ in 0..<24 { group.addTask { await repo.connect(accountId: acc).value != nil } }
+            var out: [Bool] = []
+            for await ok in group { out.append(ok) }
+            return out
+        }
+        XCTAssertEqual(results, Array(repeating: true, count: 24), "every caller gets the one sign-in's answer")
+        XCTAssertEqual(http.calls, 1); XCTAssertEqual(server.requests("userlogin").count, 1)
+        XCTAssertEqual(server.sockets.count, 1, "and one connection")
+        XCTAssertTrue(repo.connecting.current.isEmpty, "nothing is left marked as connecting")
+        // Once it is over, a later call is not answered from a finished attempt it never joined.
+        let again = await repo.connect(accountId: acc)
+        XCTAssertNotNil(again.value)
+        XCTAssertEqual(http.calls, 1, "the session is up: nothing signs in again")
+    }
+
     func testUntrustedCertificateWaitsForTheUserThenPinsIt() async throws {
         http.fallback = .failure(.untrustedCertificate(message: "no", host: "zt.test", fingerprint: "AB:CD", subject: "s", issuer: "i"))
         let r = await repo.connect(accountId: acc)
