@@ -37,32 +37,26 @@ class ZenTaoCardParent extends ConsumerWidget {
             zenTaoTicketId(accountId, 'task', parentId),
           ).select((t) => t?.title),
         );
-    final style = context.typography.caption.copyWith(color: c.textTertiary);
+    // Reads as one more fact of the card's last lines: same size and ink.
+    final style = context.typography.bodySm.copyWith(color: c.textSecondary);
     return Tooltip(
       message: [AppL10n.of(context).parentTask, '#$parentId', ?name].join(' '),
       child: Row(
+        spacing: s.xl,
         children: [
           Icon(
-            LucideIcons.cornerLeftUp300,
-            size: context.sizes.iconXs,
-            color: c.textTertiary,
+            LucideIcons.cornerUpLeft300,
+            size: context.sizes.iconSm,
+            color: c.textSecondary,
           ),
-          SizedBox(width: s.xs),
-          Text(
-            '#$parentId',
-            style: context.typography.mono.copyWith(color: c.textTertiary),
-          ),
-          if (name != null) ...[
-            SizedBox(width: s.xs),
-            Expanded(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style,
-              ),
+          Flexible(
+            child: Text(
+              name == null ? '#$parentId' : '#$parentId $name',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
             ),
-          ],
+          ),
         ],
       ),
     );

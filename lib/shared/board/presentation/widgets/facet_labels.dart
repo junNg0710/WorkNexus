@@ -29,9 +29,14 @@ String facetLabel(AppL10n l, BoardFacetKind kind, String value) =>
       BoardFacetKind.confirmed => value == '1' ? l.confirmed : l.bugUnconfirmed,
       BoardFacetKind.assignee => value.isEmpty ? l.unassigned : value,
       BoardFacetKind.reviewer => value.isEmpty ? l.unassigned : value,
-      BoardFacetKind.severity =>
-        zentaoSeverityLabel(int.tryParse(value)) ?? value,
-      BoardFacetKind.priority => priorityName(l, Priority.values.byName(value)),
+      // As the List shows them: S1…S4, P1…P4.
+      BoardFacetKind.severity => switch (int.tryParse(value)) {
+        final level? when zentaoSeverityLabel(level) != null => severityCode(
+          level,
+        ),
+        _ => value,
+      },
+      BoardFacetKind.priority => priorityCode(Priority.values.byName(value)),
       BoardFacetKind.bugType => zentaoBugTypeLabel(value) ?? value,
       BoardFacetKind.resolution => zentaoResolutionLabel(value) ?? value,
       // Named by the catalog; a module it lacks (since deleted) by its id.

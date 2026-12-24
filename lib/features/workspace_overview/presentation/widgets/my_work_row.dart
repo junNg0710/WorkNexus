@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/navigation/navigation_providers.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -45,7 +46,9 @@ class MyWorkRow extends ConsumerWidget {
       borderRadius: BorderRadius.circular(context.radii.md),
       child: InkWell(
         mouseCursor: WidgetStateMouseCursor.clickable,
-        onTap: () => ref.read(appNavProvider.notifier).openTicket(ticket.id),
+        onTap: () => ref
+            .read(appNavProvider.notifier)
+            .openTicket(ticket.id, among: TicketSequence.of(context)),
         borderRadius: BorderRadius.circular(context.radii.md),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: s.md, vertical: s.lg),
@@ -144,7 +147,7 @@ class MyWorkRow extends ConsumerWidget {
               color: context.colors.warning,
             ),
         ],
-      ZenTaoTaskEntity(:final parentName, :final subtasks) => [
+      ZenTaoTaskEntity(:final parentName, :final subtasks, :final deadline) => [
         if (parentName case final parent? when parent.isNotEmpty)
           MyWorkFact(
             icon: LucideIcons.cornerLeftUp300,
@@ -156,6 +159,7 @@ class MyWorkRow extends ConsumerWidget {
             icon: LucideIcons.network300,
             text: l.myWorkSubtasks(subtasks.length),
           ),
+        if (parseZenTaoDate(deadline) case final due?) MyWorkDueFact(due),
       ],
       _ => const [],
     };

@@ -68,7 +68,7 @@ void main() {
     expect(paneWidth(tester), 240);
   });
 
-  testWidgets('the ZenTao pane keeps its full width even when narrow', (
+  testWidgets('the ZenTao Tasks pane keeps its 2.0 width even when narrow', (
     tester,
   ) async {
     const module = ZentaoModule();
@@ -82,7 +82,7 @@ void main() {
       ),
     );
 
-    expect(paneWidth(tester), 300);
+    expect(paneWidth(tester), 232);
     // Tasks and Bugs are rail places, not tabs of the pane.
     expect(find.text('Bugs'), findsNothing);
     expect(find.text('Chat'), findsNothing);

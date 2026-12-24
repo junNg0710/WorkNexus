@@ -30,6 +30,7 @@ class PagedColumnFooter extends StatelessWidget {
     required this.errorText,
     required this.onLoadMore,
     required this.onRetry,
+    this.quietFirstPage = false,
   });
 
   /// What the column's view has loaded so far.
@@ -47,6 +48,12 @@ class PagedColumnFooter extends StatelessWidget {
 
   final VoidCallback onLoadMore;
   final VoidCallback onRetry;
+
+  /// Whether the board already shows what the database holds, so the view's
+  /// first page loads with no skeletons: its cards change in place when it
+  /// comes. The skeletons are for a board with nothing to show yet, and for
+  /// pages past the first.
+  final bool quietFirstPage;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +79,7 @@ class PagedColumnFooter extends StatelessWidget {
       );
     }
     if (auto) WidgetsBinding.instance.addPostFrameCallback((_) => onLoadMore());
+    if (quietFirstPage && !stream.started) return const SizedBox.shrink();
     return Column(
       children: [
         for (var i = 0; i < (visible == 0 ? 3 : 2); i++) ...[
@@ -123,13 +131,30 @@ class _FooterAction extends StatelessWidget {
 
 /// A paged column's ticket count; a trailing "+" while it can load more.
 class PagedColumnCount extends StatelessWidget {
-  const PagedColumnCount(this.count, {super.key, this.more = false});
+  const PagedColumnCount(
+    this.count, {
+    super.key,
+    this.more = false,
+    this.plain = false,
+  });
 
   final int count;
   final bool more;
 
+  /// Quiet figures with no badge, as a 2.0 column has them.
+  final bool plain;
+
   @override
   Widget build(BuildContext context) {
+    if (plain) {
+      return Text(
+        more ? '$count+' : '$count',
+        style: context.typography.bodySm.copyWith(
+          color: context.colors.textSecondary,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      );
+    }
     if (!more) return AppCountBadge(count);
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -138,7 +163,7 @@ class PagedColumnCount extends StatelessWidget {
         AppCountBadge(count),
         Text(
           '+',
-          style: context.typography.monoXs.copyWith(
+          style: context.typography.count.copyWith(
             color: context.colors.textTertiary,
             fontWeight: FontWeight.w600,
           ),

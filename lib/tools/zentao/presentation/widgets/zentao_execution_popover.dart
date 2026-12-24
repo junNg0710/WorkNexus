@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_popup_card.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../providers/zentao_board_providers.dart';
 import '../util/open_execution_board.dart';
 import 'zentao_execution_list.dart';
@@ -75,7 +76,7 @@ class _ZenTaoExecutionPopoverState
                       child: TextField(
                         controller: _searchController,
                         decoration: InputDecoration(
-                          hintText: 'Search project...',
+                          hintText: AppL10n.of(context).filterProjects,
                           hintStyle: context.typography.bodySm.copyWith(
                             color: c.textTertiary,
                             fontSize: 12,
@@ -114,13 +115,13 @@ class _ZenTaoExecutionPopoverState
               child: Row(
                 children: [
                   ZenTaoPopoverTabButton(
-                    label: 'Mine',
+                    label: AppL10n.of(context).zentaoPickerMine,
                     active: _tab == 0,
                     onTap: () => setState(() => _tab = 0),
                   ),
                   const SizedBox(width: 12),
                   ZenTaoPopoverTabButton(
-                    label: 'Others',
+                    label: AppL10n.of(context).zentaoPickerOthers,
                     active: _tab == 1,
                     onTap: () => setState(() => _tab = 1),
                   ),

@@ -46,10 +46,7 @@ class BuildZenTaoTaskBoard extends UseCase<ZenTaoTaskBoardModel, BoardQuery> {
     };
     for (final ticket in filter(q)) {
       if (!_isZenTaoTask(ticket)) continue;
-      if (dueThisWeekOnly) {
-        final deadline = extractZenTaoDeadline(ticket);
-        if (deadline == null || !isDueThisWeek(deadline, now: q.now)) continue;
-      }
+      if (dueThisWeekOnly && !isDueThisWeek(ticket, now: q.now)) continue;
       byColumn[zentaoTaskColumnFor(ticket)]!.add(ticket);
     }
     return ZenTaoTaskBoardModel(

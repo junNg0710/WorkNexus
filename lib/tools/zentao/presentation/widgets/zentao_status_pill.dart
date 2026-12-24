@@ -40,9 +40,8 @@ class ZenTaoStatusPill extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: context.typography.monoXs.copyWith(
+        style: context.typography.captionStrong.copyWith(
           color: color,
-          fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
       ),

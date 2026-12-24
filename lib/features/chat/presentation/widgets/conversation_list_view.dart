@@ -1,5 +1,9 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_conversation.dart';
 import '../../domain/entities/chat_user.dart';
 import 'conversation_row.dart';
@@ -8,10 +12,11 @@ import 'list_row_widget_cache.dart';
 /// A chat listed with the title it is shown (and searched) by.
 typedef ListedChat = ({ChatConversation chat, String title});
 
-/// The scrolling list of [chats]. A new message re-emits every chat of the
-/// account; only the rows whose chat changed are rebuilt — the others keep
-/// their widget (see [ListRowWidgetCache]). Each row watches its own
-/// selection, so opening a chat redraws two rows, not the list.
+/// The scrolling list of [chats], the pinned ones (which come first) under a
+/// heading of their own. A new message re-emits every chat of the account;
+/// only the rows whose chat changed are rebuilt — the others keep their
+/// widget (see [ListRowWidgetCache]). Each row watches its own selection, so
+/// opening a chat redraws two rows, not the list.
 class ConversationListView extends StatefulWidget {
   const ConversationListView({
     super.key,
@@ -41,31 +46,66 @@ class _ConversationListViewState extends State<ConversationListView> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final s = context.spacing;
     final chats = widget.chats;
     _rows.retain({for (final e in chats) e.chat.gid});
+    final pinned = chats.where((e) => e.chat.starred).length;
+    // Headings (strings) among the chats, in the order they show.
+    final items = <Object>[
+      if (pinned > 0) l.chatSectionPinned,
+      ...chats.take(pinned),
+      if (pinned < chats.length) l.chatSectionRecent,
+      ...chats.skip(pinned),
+    ];
     return ListView.builder(
-      itemCount: chats.length,
-      itemBuilder: (context, i) {
-        final (:chat, :title) = chats[i];
-        return _rows.row(
-          chat.gid,
-          [chat, title, widget.users, widget.compact],
+      padding: EdgeInsets.fromLTRB(s.md, 0, s.md, s.xl),
+      itemCount: items.length,
+      itemBuilder: (context, i) => switch (items[i]) {
+        final String label => _Heading(label, key: ValueKey('#$label')),
+        final ListedChat item => _rows.row(
+          item.chat.gid,
+          [item.chat, item.title, widget.users, widget.compact],
           () => ConversationRow(
-            key: ValueKey(chat.gid),
+            key: ValueKey(item.chat.gid),
             accountId: widget.accountId,
-            chat: chat,
-            title: title,
+            chat: item.chat,
+            title: item.title,
             users: widget.users,
             compact: widget.compact,
           ),
-        );
+        ),
+        _ => null,
       },
       // Rows keep their element (hover, privacy reveal) as chats reorder.
       findChildIndexCallback: (key) {
         if (key is! ValueKey<String>) return null;
-        final at = chats.indexWhere((e) => e.chat.gid == key.value);
+        final at = items.indexWhere(
+          (e) => e is ListedChat ? e.chat.gid == key.value : '#$e' == key.value,
+        );
         return at < 0 ? null : at;
       },
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.spacing;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(s.md, s.lg, s.md, s.xs),
+      child: Text(
+        text,
+        style: context.typography.meta.copyWith(
+          color: context.colors.textTertiary,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
     );
   }
 }

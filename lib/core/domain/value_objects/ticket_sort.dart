@@ -14,6 +14,9 @@ enum TicketSortField {
   estimate,
   left,
   resolution,
+
+  /// When it is due, soonest first; one without a due day sorts last.
+  due,
   updated;
 
   /// Whether a first click orders this field highest/newest first, as ZenTao
@@ -21,8 +24,9 @@ enum TicketSortField {
   bool get startsDescending => this == id || this == updated;
 }
 
-/// The order a ticket table asks its provider for. The provider sorts each
-/// page, so a table that loads more pages keeps one continuous order.
+/// The order a board or list shows its tickets in. Pages come from the
+/// server newest first; the page orders what it has loaded, so a page that
+/// loads more can place new rows among the ones on screen.
 @freezed
 abstract class TicketSort with _$TicketSort {
   const TicketSort._();

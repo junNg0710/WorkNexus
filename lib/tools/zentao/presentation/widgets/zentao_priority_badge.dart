@@ -36,7 +36,7 @@ class ZenTaoPriorityBadge extends StatelessWidget {
       ),
       child: Text(
         symbol,
-        style: context.typography.monoXs.copyWith(
+        style: context.typography.count.copyWith(
           color: color,
           fontWeight: FontWeight.bold,
           height: 1.0,

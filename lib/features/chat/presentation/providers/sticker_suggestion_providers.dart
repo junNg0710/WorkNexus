@@ -25,11 +25,11 @@ final _taggedStickersProvider = Provider.autoDispose<List<ChatSticker>>((ref) {
 /// What a composer holds, as its sticker suggestions last saw it (set by
 /// the suggestion strip as the user types).
 final chatStickerDraftProvider = StateProvider.autoDispose
-    .family<String, ChatComposerKey>((ref, key) => '');
+    .family<String, ChatThreadKey>((ref, key) => '');
 
 /// Stickers for what a composer holds.
 final chatTypingStickersProvider = Provider.autoDispose
-    .family<StickerSuggestions, ChatComposerKey>((ref, key) {
+    .family<StickerSuggestions, ChatThreadKey>((ref, key) {
       final draft = ref.watch(chatStickerDraftProvider(key));
       if (draft.trim().isEmpty) return SuggestStickers.none;
       return const SuggestStickers()(draft, ref.watch(_taggedStickersProvider));

@@ -11,14 +11,16 @@ import '../../domain/entities/chat_message_reaction.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
 import '../providers/message_translation_controller.dart';
+import 'attachment_download.dart';
 import 'chat_labels.dart';
 import 'chat_snack.dart';
 import 'forward_message_dialog.dart';
 import 'message_hover_actions.dart';
 import 'save_sticker_action.dart';
 
-/// The hover actions a message offers: reply, open its thread, forward, copy text, save an image as a
-/// sticker, pin/unpin (where allowed) and — for your own recent messages — retract. Called from a
+/// The actions a message offers: reply, open its thread, copy text or save an
+/// image, pin/unpin (where allowed), forward, translate, save an image as a
+/// sticker and — for your own recent messages — retract. Called from a
 /// bubble's build, so it watches what the pin action depends on.
 List<MessageAction> messageActions(
   BuildContext context,
@@ -69,7 +71,7 @@ List<MessageAction> messageActions(
   return [
     if (serverId != null && !message.deleted)
       (
-        icon: LucideIcons.quote300,
+        icon: LucideIcons.reply300,
         tooltip: l.chatReply,
         destructive: false,
         onTap: () => onReply(message),
@@ -81,13 +83,6 @@ List<MessageAction> messageActions(
         destructive: false,
         onTap: () => onOpenThread(serverId),
       ),
-    if (controller.canForward(message))
-      (
-        icon: LucideIcons.forward300,
-        tooltip: l.chatForward,
-        destructive: false,
-        onTap: () => ForwardMessageDialog.show(context, message),
-      ),
     if (copyText != null)
       (
         icon: LucideIcons.copy300,
@@ -98,9 +93,42 @@ List<MessageAction> messageActions(
           showChatSnack(context, l.chatCopied);
         },
       ),
+    if (message.content case final ImageContent image
+        when serverId != null && !message.deleted)
+      (
+        icon: LucideIcons.download300,
+        tooltip: l.chatSaveAs,
+        destructive: false,
+        onTap: () => saveAttachment(
+          context,
+          ref,
+          accountId: message.accountId,
+          content: image,
+          name: image.name,
+        ),
+      ),
+    if (canPin)
+      (
+        icon: pinned ? LucideIcons.pin500 : LucideIcons.pin300,
+        tooltip: pinned ? l.chatUnpin : l.chatPin,
+        destructive: false,
+        onTap: () async {
+          final result = await controller.setPinned(message, pinned: !pinned);
+          if (result case Err(:final failure)) {
+            if (context.mounted) showChatFailure(context, failure);
+          }
+        },
+      ),
+    if (controller.canForward(message))
+      (
+        icon: LucideIcons.forward300,
+        tooltip: l.chatForward,
+        destructive: false,
+        onTap: () => ForwardMessageDialog.show(context, message),
+      ),
     if (text != null)
       (
-        icon: translated ? LucideIcons.languages300 : LucideIcons.languages300,
+        icon: LucideIcons.languages300,
         tooltip: translated ? l.chatShowOriginal : l.chatTranslate,
         destructive: false,
         onTap: () async {
@@ -143,18 +171,6 @@ List<MessageAction> messageActions(
           accountId: message.accountId,
           image: image,
         ),
-      ),
-    if (canPin)
-      (
-        icon: pinned ? LucideIcons.pin500 : LucideIcons.pin300,
-        tooltip: pinned ? l.chatUnpin : l.chatPin,
-        destructive: false,
-        onTap: () async {
-          final result = await controller.setPinned(message, pinned: !pinned);
-          if (result case Err(:final failure)) {
-            if (context.mounted) showChatFailure(context, failure);
-          }
-        },
       ),
     if (controller.canRetract(message))
       (

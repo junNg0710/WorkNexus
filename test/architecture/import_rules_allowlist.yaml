@@ -81,6 +81,16 @@ import_edges:
     rule: "shared_inward"
     owner_phase: "Phase 5"
     reason: "Translation footer reads translation provider"
+  - source: lib/shared/detail/presentation/widgets/detail_translated_body.dart
+    target: lib/features/translation/presentation/translation_providers.dart
+    rule: "shared_inward"
+    owner_phase: "Phase 5"
+    reason: "A ticket's translated body reads translation provider"
+  - source: lib/shared/detail/presentation/widgets/detail_title_text.dart
+    target: lib/features/translation/presentation/translation_providers.dart
+    rule: "shared_inward"
+    owner_phase: "Phase 5"
+    reason: "A ticket's shown title follows its translation"
 
   # Other pre-existing exceptions
   - source: lib/features/chat/domain/usecases/translate_chat_message.dart
@@ -93,7 +103,7 @@ import_edges:
     rule: "5.1"
     owner_phase: "Phase 2"
   # Tools reading features/translation
-  - source: lib/tools/zentao/presentation/widgets/zentao_board_card.dart
+  - source: lib/tools/zentao/presentation/widgets/zentao_card_top_line.dart
     target: lib/features/translation/presentation/translation_providers.dart
     rule: "tool_isolation"
     owner_phase: "Phase 4"
@@ -130,15 +140,15 @@ line_count_exemptions:
     owner_phase: "Phase 2"
     reason: "Injectable composition root wiring all features and services (panic switch and mini apps wired in their own modules)"
   - file: lib/core/database/database.dart
-    max_lines: 1171
+    max_lines: 1206
     owner_phase: "Permanent"
-    reason: "Central Drift database schema tables definition (+ zen_tao_doc_snapshots, schema 58; chat privacy columns, schema 62; group settings + category columns, schema 65; comment files column, schema 66). build.yaml points drift at this file only, so tables stay here"
+    reason: "Central Drift database schema tables definition (+ zen_tao_doc_snapshots, schema 58; chat privacy columns, schema 62; group settings + category columns, schema 65; comment files column, schema 66; cached CI jobs, schema 67; link previews column, schema 68). build.yaml points drift at this file only, so tables stay here"
   - file: lib/core/database/seed/design_seed.dart
     max_lines: 960
     owner_phase: "Phase 5"
     reason: "Design seed fixture data table (per Open question 2)"
   - file: lib/core/settings/app_settings.dart
-    max_lines: 452
+    max_lines: 461
     owner_phase: "Follow-up"
     reason: "Freezed app settings model: one field + doc per persisted setting"
   - file: lib/core/theme/chat_style_palette.dart

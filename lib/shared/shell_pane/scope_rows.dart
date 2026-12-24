@@ -67,7 +67,7 @@ class ScopeQuickRow extends StatelessWidget {
             SizedBox(width: s.xs),
             Text(
               '$count',
-              style: context.typography.monoXs.copyWith(
+              style: context.typography.count.copyWith(
                 color: selected ? c.accent : c.textTertiary,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
               ),
@@ -196,7 +196,7 @@ class ScopeRow extends StatelessWidget {
             SizedBox(width: s.xs),
             Text(
               '$count',
-              style: context.typography.monoXs.copyWith(
+              style: context.typography.count.copyWith(
                 color: selected ? c.accent : c.textTertiary,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
               ),

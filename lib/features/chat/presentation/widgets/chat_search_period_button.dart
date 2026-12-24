@@ -43,7 +43,7 @@ class ChatSearchPeriodButton extends ConsumerWidget {
                   ),
               ],
             );
-            if (picked == null) return;
+            if (picked == null || !context.mounted) return;
             ref.read(chatSearchPeriodProvider(accountId).notifier).state =
                 ChatSearchPeriod.values[picked];
           },

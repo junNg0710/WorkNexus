@@ -9,6 +9,8 @@ import '../../../../core/domain/entities/activity_event.dart';
 import '../../../../core/domain/entities/comment.dart';
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/domain/entities/zentao_ticket_form.dart';
+import '../../../../core/domain/value_objects/comment_receipt.dart';
 import '../../../../core/domain/value_objects/media_request.dart';
 import '../../../../core/domain/value_objects/provider_type.dart';
 import '../../../../core/domain/value_objects/ticket_sort.dart';
@@ -21,6 +23,7 @@ import '../datasources/zentao_client.dart';
 import '../mappers/zentao_action_mapper.dart';
 import '../mappers/zentao_normalize.dart';
 import '../models/zentao_action_result.dart';
+import '../models/zentao_comment_form.dart';
 import '../models/zentao_models.dart';
 import '../models/zentao_order_by.dart';
 import '../models/zentao_workflow.dart';
@@ -59,7 +62,8 @@ class ZenTaoAdapter implements ProviderAdapter, ZenTaoMessagesAdapter {
   /// Detail replies fetched by this adapter, keyed by type + id. Opening a
   /// ticket asks for its detail, comments and activity in turn, and all three
   /// come from the same reply — without this the endpoint is hit three times.
-  /// Adapters are built per operation, so the memo never outlives one sync.
+  /// The adapter is kept for its account, so [_fetchDetail] drops a reply soon
+  /// after it came.
   final _details = <String, Future<ZenTaoEntity>>{};
 
   @override
@@ -205,6 +209,21 @@ class ZenTaoAdapter implements ProviderAdapter, ZenTaoMessagesAdapter {
       );
     });
   }
+
+  /// [postComment] with [files].
+  Future<Result<CommentReceipt>> postCommentWithFiles(
+    Ticket ticket,
+    String body,
+    List<DraftFile> files,
+  ) => _guard(
+    () => ZenTaoCommentForm(
+      _client,
+      read: () {
+        _details.remove(_detailKey(ticket))?.ignore();
+        return _fetchDetail(ticket);
+      },
+    ).post('${_typeOf(ticket).pathSegment}-${ticket.externalKey}', body, files),
+  );
 
   @override
   Future<Result<List<ActivityEvent>>> listActivity(Ticket ticket) async {
@@ -645,7 +664,7 @@ class ZenTaoAdapter implements ProviderAdapter, ZenTaoMessagesAdapter {
   /// REST v1 and falling back to the classic `{type}-view-{id}.json` endpoint
   /// when v1 returns an empty body.
   Future<ZenTaoEntity> _fetchDetail(Ticket ticket) {
-    final key = '${ticket.externalType}:${ticket.externalKey}';
+    final key = _detailKey(ticket);
     final cached = _details[key];
     if (cached != null) return cached;
     final future = _details[key] = _loadDetail(ticket);
@@ -665,6 +684,9 @@ class ZenTaoAdapter implements ProviderAdapter, ZenTaoMessagesAdapter {
     );
     return future;
   }
+
+  String _detailKey(Ticket ticket) =>
+      '${ticket.externalType}:${ticket.externalKey}';
 
   Future<ZenTaoEntity> _loadDetail(Ticket ticket) async {
     final type = _typeOf(ticket);

@@ -1,6 +1,11 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/chat_colors.dart';
+
+/// How strong a line in a message's own ink is (round a picture or a ticket):
+/// seen on any bubble, picture and wallpaper without standing out.
+const double kChatLineAlpha = 0.24;
 
 /// Ink for the content of one bubble. Chat styles colour bubbles their own
 /// way (Telegram's green outgoing bubble, ZenTao's pale blue one, …), so text,
@@ -13,10 +18,15 @@ class ChatBubbleInk {
     required this.quoteBar,
     required this.quoteFill,
     required this.tileFill,
+    required this.mediaLine,
     Color? quoteSurface,
     this.fontSize = 13,
     this.labelSize,
     this.metaSize,
+    this.emojiSize = 60,
+    this.quoteHasBar = true,
+    this.cardRadius,
+    this.blockRadius,
   }) : quoteSurface = quoteSurface ?? quoteFill;
 
   /// The app theme's ink, for content outside any styled bubble.
@@ -24,11 +34,12 @@ class ChatBubbleInk {
     final c = context.colors;
     return ChatBubbleInk(
       text: c.textPrimary,
-      meta: c.textTertiary,
-      link: c.accent,
-      quoteBar: c.accent,
-      quoteFill: c.background,
-      tileFill: c.background,
+      meta: c.textSecondary,
+      link: context.chatColors.ink,
+      quoteBar: context.chatColors.ink,
+      quoteFill: context.chatColors.inset,
+      tileFill: context.chatColors.inset,
+      mediaLine: c.textPrimary.withValues(alpha: kChatLineAlpha),
     );
   }
 
@@ -64,6 +75,21 @@ class ChatBubbleInk {
   /// ramp (see `ChatStyle.labelSize`, `ChatStyle.metaSize`).
   final double? labelSize;
   final double? metaSize;
+
+  /// Size of a message that is just an emoji.
+  final double emojiSize;
+
+  /// Reply quotes carry a bar on their left edge; without one they are just a
+  /// block with the sender's name in colour.
+  final bool quoteHasBar;
+
+  /// The line round a picture or video.
+  final Color mediaLine;
+
+  /// Corners of a picture or video, and of the blocks in a bubble (a quote,
+  /// code); null for those of the app's corner setting.
+  final double? cardRadius;
+  final double? blockRadius;
 }
 
 /// Provides [ChatBubbleInk] to a bubble's content.

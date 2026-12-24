@@ -66,7 +66,10 @@ class _ReplyQuoteState extends ConsumerState<ReplyQuote> {
     final fill = accent?.withValues(alpha: 0.12) ?? ink.quoteFill;
     final label = context.typography.caption.copyWith(fontSize: ink.labelSize);
     return Padding(
-      padding: EdgeInsets.only(bottom: context.spacing.md),
+      padding: EdgeInsets.only(
+        top: ink.quoteHasBar ? 0 : context.spacing.xxs,
+        bottom: ink.quoteHasBar ? context.spacing.md : context.spacing.sm,
+      ),
       child: HoverSurface(
         onTap: widget.onTap,
         padding: EdgeInsets.fromLTRB(
@@ -77,8 +80,12 @@ class _ReplyQuoteState extends ConsumerState<ReplyQuote> {
         ),
         color: fill,
         hoverColor: ink.hoverFill,
-        borderRadius: BorderRadius.circular(context.radii.md),
-        border: Border(left: BorderSide(color: bar, width: 3)),
+        borderRadius: BorderRadius.circular(
+          ink.blockRadius ?? context.radii.md,
+        ),
+        border: ink.quoteHasBar
+            ? Border(left: BorderSide(color: bar, width: 3))
+            : null,
         child: message == null
             ? Text(
                 l.chatReplyMissing,
@@ -115,7 +122,9 @@ class _ReplyQuoteState extends ConsumerState<ReplyQuote> {
                           : chatPreview(context, message),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: label.copyWith(color: ink.text),
+                      style: label.copyWith(
+                        color: ink.quoteHasBar ? ink.text : ink.meta,
+                      ),
                     ),
                   ],
                 ),

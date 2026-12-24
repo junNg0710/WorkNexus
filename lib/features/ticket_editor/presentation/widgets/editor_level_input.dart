@@ -6,7 +6,9 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/semantic.dart';
+import '../../../../core/util/labels.dart';
 import '../../../../core/util/zentao_labels.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// What a 1–4 level means, which decides its colors and labels.
 enum EditorLevel { severity, priority }
@@ -28,6 +30,7 @@ class EditorLevelInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.spacing;
+    final l = AppL10n.of(context);
     return Row(
       children: [
         for (var i = 1; i <= 4; i++) ...[
@@ -35,6 +38,7 @@ class EditorLevelInput extends StatelessWidget {
           Expanded(
             child: _Chip(
               label: _label(i),
+              name: _name(l, i),
               color: _color(context.colors, i),
               selected: value == i,
               onTap: () => onChanged(i),
@@ -45,9 +49,22 @@ class EditorLevelInput extends StatelessWidget {
     );
   }
 
+  /// S1…S4 / P1…P4, as the List shows them.
   String _label(int i) => switch (level) {
-    EditorLevel.severity => zentaoSeverityLabel(i) ?? 'S$i',
-    EditorLevel.priority => 'Pri $i',
+    EditorLevel.severity => severityCode(i),
+    EditorLevel.priority => priorityCode(Priority.fromLevel(i - 1)),
+  };
+
+  /// What the short label stands for: "Severity 1, Critical".
+  String? _name(AppL10n l, int i) => switch (level) {
+    EditorLevel.severity => switch (zentaoSeverityLabel(i)) {
+      final name? => l.ticketSeverityName(i, name),
+      null => null,
+    },
+    EditorLevel.priority => l.ticketPriorityName(
+      i,
+      priorityName(l, Priority.fromLevel(i - 1)),
+    ),
   };
 
   Color _color(AppColors c, int i) => switch (level) {
@@ -59,12 +76,16 @@ class EditorLevelInput extends StatelessWidget {
 class _Chip extends StatelessWidget {
   const _Chip({
     required this.label,
+    required this.name,
     required this.color,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
+
+  /// The full name, for a tooltip and screen readers.
+  final String? name;
   final Color color;
   final bool selected;
   final VoidCallback onTap;
@@ -74,7 +95,8 @@ class _Chip extends StatelessWidget {
     final c = context.colors;
     final s = context.spacing;
     final radius = BorderRadius.circular(context.radii.md);
-    return Material(
+    final name = this.name;
+    final chip = Material(
       color: selected ? c.mixT(color, 0.16) : c.surfaceSubtle,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
@@ -113,5 +135,8 @@ class _Chip extends StatelessWidget {
         ),
       ),
     );
+    if (name == null) return chip;
+    // The tooltip also names it to screen readers; the chip keeps its tap.
+    return Tooltip(message: name, child: chip);
   }
 }

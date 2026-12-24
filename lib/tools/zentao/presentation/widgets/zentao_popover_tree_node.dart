@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../providers/zentao_board_providers.dart';
 
 /// A ZenTao project in the header switcher popover: a container — tapping it
@@ -101,9 +102,8 @@ class _ZenTaoPopoverProjectNodeState
                 if (widget.openCount > 0) ...[
                   Text(
                     '${widget.openCount}',
-                    style: context.typography.monoXs.copyWith(
+                    style: context.typography.count.copyWith(
                       color: c.textTertiary,
-                      fontSize: 10,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -120,9 +120,8 @@ class _ZenTaoPopoverProjectNodeState
                   ),
                   child: Text(
                     'Project',
-                    style: context.typography.monoXs.copyWith(
+                    style: context.typography.caption.copyWith(
                       color: c.textTertiary,
-                      fontSize: 9.5,
                     ),
                   ),
                 ),
@@ -170,7 +169,7 @@ class _PopoverProjectExecutions extends ConsumerWidget {
           return Padding(
             padding: const EdgeInsets.only(left: 32, top: 2, bottom: 4),
             child: Text(
-              'No executions',
+              AppL10n.of(context).noExecutions,
               style: context.typography.caption.copyWith(
                 color: c.textTertiary,
                 fontSize: 11,
@@ -207,7 +206,7 @@ class _PopoverProjectExecutions extends ConsumerWidget {
       error: (_, _) => Padding(
         padding: const EdgeInsets.only(left: 32, top: 2, bottom: 4),
         child: Text(
-          'Executions unavailable',
+          AppL10n.of(context).executionsUnavailable,
           style: context.typography.caption.copyWith(
             color: c.textTertiary,
             fontSize: 11,
@@ -260,10 +259,9 @@ class _PopoverExecutionItem extends StatelessWidget {
                 execution.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.typography.monoXs.copyWith(
+                style: context.typography.meta.copyWith(
                   color: isSelected ? c.accent : c.textPrimary,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  fontSize: 11.5,
                 ),
               ),
             ),

@@ -8,6 +8,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/util/labels.dart';
 import '../../../../core/widgets/label_chips.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/detail/presentation/widgets/detail_sidebar_card.dart';
 import '../../../../shared/detail/presentation/widgets/detail_sidebar_section.dart';
 import '../../../../shared/detail/presentation/widgets/provider_user_avatar.dart';
 
@@ -44,39 +45,48 @@ class GitHubPrSidebar extends StatelessWidget {
       ...entity.reviewers.where((name) => name.isNotEmpty),
     }.toList();
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DetailSidebarSection(
-          title: l.assignee,
-          action: l.edit,
-          editorTitle: l.assignee,
-          editorBuilder: assigneeEditorBuilder,
-          child: assignees.isEmpty
-              ? _MutedText(l.none)
-              : _NameList(assignees, avatarLoader: avatarLoader),
+        DetailSidebarCard(
+          sections: [
+            DetailSidebarSection(
+              title: l.assignee,
+              action: l.edit,
+              editorTitle: l.assignee,
+              editorBuilder: assigneeEditorBuilder,
+              child: assignees.isEmpty
+                  ? _MutedText(l.none)
+                  : _NameList(assignees, avatarLoader: avatarLoader),
+            ),
+            DetailSidebarSection(
+              title: l.reviewers,
+              action: l.edit,
+              editorTitle: l.reviewers,
+              editorBuilder: reviewersEditorBuilder,
+              child: entity.reviewers.isEmpty
+                  ? _MutedText(l.noReviewersAssignYourself)
+                  : _NameList(entity.reviewers, avatarLoader: avatarLoader),
+            ),
+            DetailSidebarSection(
+              title:
+                  '${participants.length} '
+                  '${participants.length == 1 ? l.participant : l.participants}',
+              child: participants.isEmpty
+                  ? _MutedText(l.none)
+                  : _NameList(participants, avatarLoader: avatarLoader),
+            ),
+          ],
         ),
-        DetailSidebarSection(
-          title: l.reviewers,
-          action: l.edit,
-          editorTitle: l.reviewers,
-          editorBuilder: reviewersEditorBuilder,
-          child: entity.reviewers.isEmpty
-              ? _MutedText(l.noReviewersAssignYourself)
-              : _NameList(entity.reviewers, avatarLoader: avatarLoader),
-        ),
-        DetailSidebarSection(
-          title: l.labels,
-          child: labels.isEmpty
-              ? _MutedText(l.none)
-              : LabelChips(labels: labels),
-        ),
-        DetailSidebarSection(
-          title:
-              '${participants.length} '
-              '${participants.length == 1 ? l.participant : l.participants}',
-          child: participants.isEmpty
-              ? _MutedText(l.none)
-              : _NameList(participants, avatarLoader: avatarLoader),
+        SizedBox(height: context.spacing.xl),
+        DetailSidebarCard(
+          sections: [
+            DetailSidebarSection(
+              title: l.labels,
+              child: labels.isEmpty
+                  ? _MutedText(l.none)
+                  : LabelChips(labels: labels),
+            ),
+          ],
         ),
       ],
     );

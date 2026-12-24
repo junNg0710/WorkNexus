@@ -1,5 +1,8 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:work_nexus/core/theme/app_palette.dart';
+import 'package:work_nexus/core/theme/app_theme.dart';
+import 'package:work_nexus/features/chat/presentation/widgets/chat_group_scope.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/chat_mention_text_controller.dart';
 
 void main() {
@@ -75,5 +78,42 @@ void main() {
   test('clear drops the mentions', () {
     c.clear();
     expect(c.mentions, isEmpty);
+  });
+
+  /// The bold pieces the field draws for [c], in a group or not.
+  Future<List<String>> drawnBold(
+    WidgetTester tester, {
+    required bool group,
+  }) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(
+          variant: AppThemeVariant.light,
+          surface: SurfaceStyle.outline,
+          density: AppDensity.comfortable,
+        ),
+        home: ChatGroupScope(
+          group: group,
+          child: Material(child: TextField(controller: c)),
+        ),
+      ),
+    );
+    final span = c.buildTextSpan(
+      context: tester.element(find.byType(TextField)),
+      withComposing: false,
+    );
+    return [
+      for (final child in span.children ?? const <InlineSpan>[])
+        if (child is TextSpan && child.style?.fontWeight == FontWeight.w600)
+          child.text ?? '',
+    ];
+  }
+
+  testWidgets('a typed @all is drawn like a mention in a group', (
+    tester,
+  ) async {
+    c.replaceSelection('@all và team@all.vn');
+    expect(await drawnBold(tester, group: true), ['@Dyno', '@all']);
+    expect(await drawnBold(tester, group: false), ['@Dyno']);
   });
 }

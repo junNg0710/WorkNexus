@@ -6,16 +6,14 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_state_view.dart';
 import '../../../../core/widgets/inline_status.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../domain/value_objects/dashboard_item_kind.dart';
 import '../providers/dashboard_providers.dart';
 import 'dashboard_grid.dart';
-import 'dashboard_queue.dart';
 import 'dashboard_snapshot_cards.dart';
 
-/// A ZenTao account's dashboard on the Overview: My tasks beside My bugs
-/// (read from the ticket store), then executions beside recent activity
-/// (from the stored dashboard, refreshed in the background when stale).
-/// Cards side by side share a height; below [twoColumnWidth] they stack.
+/// A ZenTao account's dashboard on the Overview: executions beside recent
+/// activity (from the stored dashboard, refreshed in the background when
+/// stale). Cards side by side share a height; below [twoColumnWidth] they
+/// stack.
 class DashboardBody extends ConsumerWidget {
   const DashboardBody({super.key, required this.account});
 
@@ -37,14 +35,6 @@ class DashboardBody extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DashboardGrid(
-              wide: wide,
-              cells: [
-                DashboardQueue(account: account, kind: DashboardItemKind.task),
-                DashboardQueue(account: account, kind: DashboardItemKind.bug),
-              ],
-            ),
-            SizedBox(height: s.xl),
             if (dashboard != null) ...[
               if (failed) ...[
                 AppInlineNote(text: l.dashboardRefreshFailed, isError: true),

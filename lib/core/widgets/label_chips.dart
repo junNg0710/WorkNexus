@@ -51,7 +51,7 @@ class LabelChips extends StatelessWidget {
         child: Text(
           label,
           overflow: TextOverflow.ellipsis,
-          style: context.typography.monoXs.copyWith(color: c.textSecondary),
+          style: context.typography.caption.copyWith(color: c.textSecondary),
         ),
       );
     }
@@ -72,7 +72,7 @@ class LabelChips extends StatelessWidget {
       child: Text(
         label,
         overflow: TextOverflow.ellipsis,
-        style: context.typography.monoXs.copyWith(color: fg),
+        style: context.typography.caption.copyWith(color: fg),
       ),
     );
   }

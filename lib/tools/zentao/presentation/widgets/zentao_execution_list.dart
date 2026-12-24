@@ -10,6 +10,7 @@ import '../../../../core/domain/value_objects/unified_status.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/board/domain/usecases/is_assigned_to_me.dart';
 import '../providers/zentao_board_providers.dart';
 import '../providers/zentao_scope_providers.dart';
@@ -119,7 +120,7 @@ class ZenTaoExecutionList extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'No projects found',
+                AppL10n.of(context).zentaoPickerNoProjects,
                 style: context.typography.bodySm.copyWith(
                   color: c.textSecondary,
                 ),

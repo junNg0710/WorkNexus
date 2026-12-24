@@ -9,6 +9,8 @@ import '../../domain/usecases/build_zentao_bug_board.dart';
 import '../../domain/usecases/build_zentao_task_board.dart';
 import '../../domain/value_objects/zentao_bug_browse_type.dart';
 
+export 'zentao_scope_selection_providers.dart';
+
 /// Which ZenTao accounts have their collapsible "Projects" group expanded.
 /// Empty by default, so every group starts collapsed.
 class ZenTaoProjectsExpanded extends Notifier<Set<String>> {
@@ -25,44 +27,6 @@ class ZenTaoProjectsExpanded extends Notifier<Set<String>> {
 final zentaoProjectsExpandedProvider =
     NotifierProvider<ZenTaoProjectsExpanded, Set<String>>(
       ZenTaoProjectsExpanded.new,
-    );
-
-class ZenTaoProductSelection {
-  const ZenTaoProductSelection({
-    required this.accountId,
-    required this.productId,
-    required this.productName,
-  });
-
-  final String accountId;
-  final String productId;
-  final String productName;
-}
-
-class SelectedZenTaoProduct extends Notifier<ZenTaoProductSelection?> {
-  @override
-  ZenTaoProductSelection? build() => null;
-
-  /// Opens [product]'s bug board; the one already open stays as it is, so its
-  /// loaded pages are kept (the toolbar's Refresh starts it over).
-  void select(ProviderProduct product) {
-    if (state?.accountId == product.accountId &&
-        state?.productId == product.id) {
-      return;
-    }
-    state = ZenTaoProductSelection(
-      accountId: product.accountId,
-      productId: product.id,
-      productName: product.name,
-    );
-  }
-
-  void clear() => state = null;
-}
-
-final selectedZenTaoProductProvider =
-    NotifierProvider<SelectedZenTaoProduct, ZenTaoProductSelection?>(
-      SelectedZenTaoProduct.new,
     );
 
 /// The selected bug-board tab (ZenTao browse type). Defaults to [unclosed],
@@ -85,47 +49,6 @@ final zentaoBugTabProvider =
 final zentaoBugRelatedProvider = Provider<bool>(
   (ref) => ref.watch(zentaoBugTabProvider) == ZenTaoBugBrowseType.relatedToMe,
 );
-
-class ZenTaoExecutionSelection {
-  const ZenTaoExecutionSelection({
-    required this.accountId,
-    required this.projectId,
-    required this.executionId,
-    required this.executionName,
-  });
-
-  final String accountId;
-  final String projectId;
-  final String executionId;
-  final String executionName;
-}
-
-class SelectedZenTaoExecution extends Notifier<ZenTaoExecutionSelection?> {
-  @override
-  ZenTaoExecutionSelection? build() => null;
-
-  /// Opens [execution]'s task board; the one already open stays as it is, so
-  /// its loaded pages are kept (the toolbar's Refresh starts it over).
-  void select(ProviderExecution execution) {
-    if (state?.accountId == execution.accountId &&
-        state?.executionId == execution.id) {
-      return;
-    }
-    state = ZenTaoExecutionSelection(
-      accountId: execution.accountId,
-      projectId: execution.projectId,
-      executionId: execution.id,
-      executionName: execution.name,
-    );
-  }
-
-  void clear() => state = null;
-}
-
-final selectedZenTaoExecutionProvider =
-    NotifierProvider<SelectedZenTaoExecution, ZenTaoExecutionSelection?>(
-      SelectedZenTaoExecution.new,
-    );
 
 /// Which ZenTao accounts have their collapsible "Executions" group expanded.
 /// Empty by default, so every group starts collapsed.
@@ -256,26 +179,33 @@ final zentaoExecutionsProvider =
       }
     });
 
+// Closed is always a column: folded at first, it loads once opened.
 final zentaoBugBoardProvider = Provider<ZenTaoBugBoardModel>(
   (ref) => BuildZenTaoBugBoard(
-    includeClosed: ref.watch(zentaoBugTabProvider) == ZenTaoBugBrowseType.all,
+    dueThisWeekOnly: ref.watch(zentaoDueThisWeekProvider(true)),
   )(ref.watch(boardQueryProvider)),
 );
 
-class ZenTaoTaskDueThisWeekNotifier extends Notifier<bool> {
+/// Whether a page (the bug page when the key is true, else the task page)
+/// is on its "Due this week" view. One per page: both stay mounted.
+class ZenTaoDueThisWeekNotifier extends Notifier<bool> {
+  ZenTaoDueThisWeekNotifier(this.bugs);
+
+  final bool bugs;
+
   @override
   bool build() => false;
 
   void set(bool value) => state = value;
 }
 
-final zentaoTaskDueThisWeekProvider =
-    NotifierProvider<ZenTaoTaskDueThisWeekNotifier, bool>(
-      ZenTaoTaskDueThisWeekNotifier.new,
+final zentaoDueThisWeekProvider =
+    NotifierProvider.family<ZenTaoDueThisWeekNotifier, bool, bool>(
+      ZenTaoDueThisWeekNotifier.new,
     );
 
 final zentaoTaskBoardProvider = Provider<ZenTaoTaskBoardModel>(
   (ref) => BuildZenTaoTaskBoard(
-    dueThisWeekOnly: ref.watch(zentaoTaskDueThisWeekProvider),
+    dueThisWeekOnly: ref.watch(zentaoDueThisWeekProvider(false)),
   )(ref.watch(boardQueryProvider)),
 );

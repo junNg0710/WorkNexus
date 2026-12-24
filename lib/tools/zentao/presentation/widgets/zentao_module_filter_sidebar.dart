@@ -75,7 +75,7 @@ class _ZenTaoModuleFilterSidebarState
                 SizedBox(width: context.spacing.xs),
                 Text(
                   'Modules',
-                  style: context.typography.monoXs.copyWith(
+                  style: context.typography.captionStrong.copyWith(
                     color: c.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
@@ -176,9 +176,8 @@ class _ModuleRow extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               '$count',
-              style: context.typography.monoXs.copyWith(
+              style: context.typography.count.copyWith(
                 color: isSelected ? c.accent : c.textTertiary,
-                fontSize: 10,
               ),
             ),
           ],

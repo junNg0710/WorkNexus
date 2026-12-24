@@ -18,11 +18,14 @@ class MessageSenderName extends StatelessWidget {
     this.time,
     this.timeColor,
     this.timeSize,
+    this.shadow,
   });
 
   final String accountId;
   final int userId;
-  final String name;
+
+  /// Null leaves only the time.
+  final String? name;
   final Color color;
   final double? labelSize;
 
@@ -31,17 +34,37 @@ class MessageSenderName extends StatelessWidget {
   final Color? timeColor;
   final double? timeSize;
 
+  /// Sets the text off from a photo behind it.
+  final Color? shadow;
+
   @override
   Widget build(BuildContext context) {
+    final name = this.name;
+    final shadows = switch (shadow) {
+      final tint? => [Shadow(color: tint, blurRadius: 3)],
+      null => null,
+    };
     final label = Text(
-      name,
+      name ?? '',
       style: context.typography.captionStrong.copyWith(
         color: color,
+        shadows: shadows,
         fontSize: labelSize,
         fontWeight: labelSize == null ? null : FontWeight.w600,
       ),
     );
-    final time = this.time;
+    final time = switch (this.time) {
+      final at? => Text(
+        DateFormat('HH:mm').format(at),
+        style: context.typography.captionSm.copyWith(
+          color: timeColor,
+          fontSize: timeSize,
+          shadows: shadows,
+        ),
+      ),
+      null => null,
+    };
+    if (name == null) return time ?? const SizedBox.shrink();
     return ChatProfileTap(
       accountId: accountId,
       userId: userId,
@@ -51,16 +74,12 @@ class MessageSenderName extends StatelessWidget {
           ? label
           : Row(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
                 Flexible(child: label),
                 SizedBox(width: context.spacing.md),
-                Text(
-                  DateFormat('HH:mm').format(time),
-                  style: context.typography.captionSm.copyWith(
-                    color: timeColor,
-                    fontSize: timeSize,
-                  ),
-                ),
+                time,
               ],
             ),
     );

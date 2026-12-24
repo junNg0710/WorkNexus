@@ -47,8 +47,10 @@ class TailedBubbleBorder extends ShapeBorder {
   /// avatar's centre, so it points at it. Defaults to just under the corner.
   final double? tipOffset;
 
+  /// As for any box with a border: the words of a run's bubbles start at one
+  /// edge, whether a bubble has the tail or not.
   @override
-  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
 
   @override
   ShapeBorder scale(double t) => TailedBubbleBorder(
@@ -71,8 +73,12 @@ class TailedBubbleBorder extends ShapeBorder {
     canvas.drawPath(_path(rect), side.toPaint());
   }
 
-  /// Drawn with the tail on the left; mirrored for a tail on the right.
-  Path _path(Rect rect) {
+  /// Drawn with the tail on the left; mirrored for a tail on the right. Along
+  /// the middle of the outline, which then ends at the box's edge as that of a
+  /// bubble without a tail does.
+  Path _path(Rect box) {
+    final inset = side.width / 2;
+    final rect = box.deflate(inset);
     final r = tailOnLeft
         ? borderRadius
         : BorderRadius.only(
@@ -100,7 +106,7 @@ class TailedBubbleBorder extends ShapeBorder {
           ..lineTo(l - w, b)
           ..quadraticBezierTo(l, b - h * 0.2, l, b - h);
       case BubbleTailKind.triangleTop:
-        final tip = tipOffset ?? BubbleTail.topInset + h * 0.5;
+        final tip = (tipOffset ?? BubbleTail.topInset + h * 0.5) - inset;
         // Clear of both corners' arcs, or the outline would double back
         // over one and kink.
         final lowest = b - t - r.bottomLeft.y - h * 0.7;

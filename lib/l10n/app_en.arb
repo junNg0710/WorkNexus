@@ -115,6 +115,8 @@
   "bugTabAssignedByMe": "Assigned by me",
   "bugTabLoadFailed": "Couldn't load bugs",
   "filters": "Filters",
+  "filterPeopleAnyBug": "(a bug shows when any of the people filters matches)",
+  "filterPeopleAnyTask": "(a task shows when any of the people filters matches)",
   "filtersClearAll": "Clear all",
   "hide": "Hide",
   "clear": "Clear",
@@ -245,7 +247,7 @@
   "assign": "Assign",
   "resolve": "Resolve",
   "activate": "Activate",
-  "zentaoCopyBug": "Copy",
+  "zentaoCopyBug": "Clone bug",
   "zentaoAddSubtask": "Add subtask",
   "zentaoReportBug": "Report bug",
   "zentaoNewTicket": "New bug or task ({shortcut})",
@@ -595,6 +597,17 @@
     }
   },
   "commentPostFailed": "Couldn't post comment",
+  "commentSendingFiles": "Sending files…",
+  "commentFilesLeftOut": "Comment posted, but ZenTao left out {files}. The file may be too large, or this ZenTao takes none in comments.",
+  "@commentFilesLeftOut": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "commentMaybePosted": "Couldn't tell whether the comment was posted. Check ZenTao before sending it again.",
+  "commentFilesNotTaken": "ZenTao didn't take the comment. The files may be too large, or this ZenTao takes none in comments.",
   "providerActionFailed": "Provider action failed",
   "githubMerge": "Merge",
   "githubReopen": "Reopen",
@@ -1064,6 +1077,8 @@
   "chatZoomIn": "Zoom in",
   "chatZoomOut": "Zoom out",
   "chatZoomFit": "Fit to screen",
+  "chatViewerExpand": "Expand",
+  "chatViewerRestore": "Restore",
   "chatRotate": "Rotate",
   "chatCopyImage": "Copy image",
   "chatSaveAs": "Save as…",
@@ -1072,7 +1087,6 @@
   "chatNext": "Next",
   "chatCopied": "Copied",
   "chatSaved": "Saved",
-  "chatBackToInfo": "Back to chat info",
   "chatOnline": "Online",
   "chatAway": "Away",
   "chatBusy": "Busy",
@@ -1086,9 +1100,6 @@
   "chatGroupDismissed": "Group dismissed",
   "chatSetCategory": "Category…",
   "chatCategorize": "Categorize",
-  "chatFilterByStatus": "By status",
-  "chatFilterAll": "All",
-  "chatFilterUnread": "Unread",
   "chatFilterByCategory": "By category tag",
   "chatNoCategories": "No tags yet. Right-click a chat and pick “Category…” to tag it.",
   "chatManageCategories": "Manage category tags",
@@ -1237,6 +1248,18 @@
       }
     }
   },
+  "chatMrLines": "{added} lines added, {removed} removed",
+  "@chatMrLines": {"placeholders": {"added": {"type": "int"}, "removed": {"type": "int"}}},
+  "chatMrConflicts": "Conflicts",
+  "chatMrDraft": "Draft",
+  "chatMrApprovalsOf": "{given} of {required} approvals",
+  "@chatMrApprovalsOf": {"placeholders": {"given": {"type": "int"}, "required": {"type": "int"}}},
+  "chatMrApproved": "Approved",
+  "chatMrApprovedOf": "{given} of {required} approved",
+  "@chatMrApprovedOf": {"placeholders": {"given": {"type": "int"}, "required": {"type": "int"}}},
+  "chatMrApprovals": "{count, plural, =1{1 approval} other{{count} approvals}}",
+  "@chatMrApprovals": {"placeholders": {"count": {"type": "int"}}},
+  "chatMrInto": "into",
   "chatMrUnavailable": "Status unavailable — tap to open",
   "chatMrNoAccount": "Connect an account for {host} to see its status",
   "@chatMrNoAccount": {
@@ -1346,15 +1369,11 @@
   "chatMentionAll": "Notify everyone",
   "chatSend": "Send",
   "chatSendHint": "Enter to send · Shift+Enter for a new line",
-  "chatMedia": "Photos & videos",
   "chatFiles": "Files",
-  "chatSeeAll": "See all",
-  "chatFilesAndMedia": "Files & media",
   "chatNoMedia": "No photos or videos yet",
   "chatMediaShowStickers": "Show stickers",
   "chatMediaShowStickersHint": "Among the photos, in every chat",
   "chatNoFiles": "No files yet",
-  "chatFilesLoadedHint": "From the messages loaded on this computer; scroll up in the chat to load older ones.",
   "chatPlay": "Play",
   "chatPause": "Pause",
   "chatMute": "Mute",
@@ -1535,7 +1554,6 @@
   "chatThread": "Thread",
   "chatOpenThread": "Open thread",
   "chatJumpNotFound": "Original message not found",
-  "chatCloseThread": "Close thread",
   "chatReplyHint": "Reply in thread",
   "chatReplyMissing": "Original message not loaded",
   "chatReplyingTo": "Replying to",
@@ -1543,20 +1561,7 @@
   "chatNotificationsOn": "Mute new message notifications",
   "chatNotificationsOff": "Turn on new message notifications",
   "chatInfo": "Chat info",
-  "chatShowInfo": "Show chat info",
-  "chatHideInfo": "Hide chat info",
   "chatClosePanel": "Close",
-  "chatPinnedBarTitle": "Message",
-  "chatMorePins": "+{count} pinned",
-  "@chatMorePins": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "chatPinnedLabel": "Pinned message",
-  "chatViewOriginal": "View original message",
   "chatDateAtTime": "{date} at {time}",
   "@chatDateAtTime": {
     "placeholders": {
@@ -1568,8 +1573,6 @@
       }
     }
   },
-  "chatPinnedMessages": "Pinned messages",
-  "chatNoPinned": "No pinned messages",
   "chatMembersTitle": "Members",
   "chatOwner": "Owner",
   "chatCreatedOn": "Created",
@@ -1577,7 +1580,6 @@
   "chatMobile": "Mobile",
   "chatPhone": "Phone",
   "chatRole": "Role",
-  "chatAttach": "Attach files",
   "chatUploading": "Uploading…",
   "chatTranslate": "Translate",
   "chatShowOriginal": "Hide translation",
@@ -1613,14 +1615,6 @@
   "chatOpenFile": "Open file",
   "chatDownloading": "Downloading…",
   "chatVideoFailed": "Couldn't play this video",
-  "chatSendFilesTitle": "{count, plural, =1{Send 1 file?} other{Send {count} files?}}",
-  "@chatSendFilesTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "chatToday": "Today",
   "chatYesterday": "Yesterday",
   "chatSendImage": "Send images",
@@ -1630,14 +1624,6 @@
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "chatMessageTo": "Type @ to mention, message {name}",
-  "@chatMessageTo": {
-    "placeholders": {
-      "name": {
-        "type": "String"
       }
     }
   },
@@ -1670,7 +1656,7 @@
   "chatRedo": "Redo",
   "chatComposerExpand": "Expand the input",
   "chatComposerCollapse": "Shrink the input",
-  "chatMarkdownHint": "Format with the toolbar below — {shortcut} turns Markdown off",
+  "chatMarkdownHint": "Format with the toolbar above — {shortcut} turns Markdown off",
   "@chatMarkdownHint": {
     "placeholders": {
       "shortcut": {
@@ -1695,8 +1681,7 @@
   "updateRestarting": "Installing — WorkNexus will restart…",
   "updateLater": "Later",
   "updateRestartNow": "Update & restart",
-  "updateInstallFailed": "The update could not be installed automatically. Download it from the release page instead.",
-  "updateOpenReleasePage": "Open release page",
+  "updateInstallFailed": "The update could not be installed automatically. Try again in a moment.",
   "translationApiProvider": "Provider",
   "translationProviderSection": "Translation provider",
   "translationProviderSubtitle": "Who translates tickets and chat messages. OpenCode uses the CLI and its own login; the others use your API key.",
@@ -1737,10 +1722,8 @@
   "translationApiLoadFailed": "Couldn't read the saved translation key.",
   "updateDialogHeadline": "A new version of WorkNexus is available",
   "appVersionLabel": "Version",
-  "reportIssue": "Report an issue",
-  "reportIssueHint": "Found a problem? Open a GitHub issue with your version filled in.",
   "translationSection": "Translation",
-  "updateManualInstall": "Download this version from the release page.",
+  "updateManualInstall": "This version can't be installed from the app.",
   "updateWhatsNew": "What's new",
   "translationApiCustom": "Custom (OpenAI-compatible)",
   "translationApiBaseUrlHint": "https://api.example.com/v1",
@@ -1856,8 +1839,6 @@
     }
   },
   "dashboardAllClear": "nothing is waiting on you.",
-  "dashboardInProgress": "In progress",
-  "dashboardNotStarted": "Not started",
   "dashboardFullList": "Open the full list",
   "dashboardSprints": "Executions",
   "myWorkStatusUnconfirmed": "Unconfirmed",
@@ -1976,8 +1957,6 @@
   "notificationsToday": "Today",
   "notificationsYesterday": "Yesterday",
   "dashboardMyWork": "My work",
-  "dashboardMyTasks": "My tasks",
-  "dashboardMyBugs": "My bugs",
   "zentaoMyOpenTasks": "My open tasks",
   "zentaoMyOpenBugs": "My open bugs",
   "dashboardShowAll": "Show all",
@@ -2185,7 +2164,7 @@
   "boardBugColConfirmed": "Confirmed / To Fix",
   "boardBugColResolved": "Resolved / Verify",
   "boardBugColPostponed": "Postponed",
-  "boardBugColNonFix": "Non-Fix",
+  "boardBugColNonFix": "Non-fix",
   "boardBugColClosed": "Closed",
   "boardTaskColNotStarted": "Not Started",
   "boardTaskColInProgress": "In Progress",
@@ -2647,7 +2626,6 @@
   "idCopied": "ID copied",
   "copyMarkdownLink": "Copy Markdown link",
   "markdownLinkCopied": "Markdown link copied",
-  "chatSearchMessages": "Search in conversation…",
   "chatSearchMatches": "{current} of {total}",
   "@chatSearchMatches": {
     "placeholders": {
@@ -2659,6 +2637,55 @@
       }
     }
   },
+  "chatSearchCount": "{count, plural, =1{1 result} other{{count} results}}",
+  "@chatSearchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchCountMore": "{count}+ results",
+  "@chatSearchCountMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchCountSoFar": "{count, plural, =1{1 result so far} other{{count} results so far}}",
+  "@chatSearchCountSoFar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchEnd": "No more results",
+  "chatSearchResults": "Results",
+  "chatSearchBack": "Back to the results",
+  "chatSearchStart": "Search this chat",
+  "chatSearchStartHint": "Every message with your words is listed here. Accents are optional: “ban” also finds “bản”.",
+  "chatSearchNothing": "No results for “{query}”",
+  "@chatSearchNothing": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSearchNothingYet": "Older messages are still on their way and are searched as they arrive.",
+  "chatSearchNothingHint": "Try fewer words or another spelling.",
+  "chatSearchNothingInPeriod": "Only this time range was searched: {period}.",
+  "@chatSearchNothingInPeriod": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSearchAnyTime": "Search any time",
+  "chatHistoryDownloadStopShort": "Stop",
   "chatSearchPeriod": "Time range",
   "chatSearchPeriodAll": "Any time",
   "chatSearchPeriodWeek": "Past 7 days",
@@ -2759,22 +2786,70 @@
   "pipelines": "Pipelines",
   "draft": "Draft",
   "inReview": "In review",
-  "allOpen": "All open",
-  "overviewSubtitle": "{count, plural, =1{1 tool connected to {workspace}. Pick a tool to work in it.} other{{count} tools connected to {workspace}. Pick a tool to work in it.}}",
-  "@overviewSubtitle": {
+  "ticketPrevious": "Previous ticket (K)",
+  "ticketNext": "Next ticket (J)",
+  "detailPin": "Pin beside the list",
+  "detailUnpin": "Unpin",
+  "overviewYourWork": "Your work",
+  "overviewAllTasksAndBugs": "All tasks and bugs",
+  "workGroupOverdue": "Overdue",
+  "workGroupToday": "Today",
+  "workGroupReview": "Waiting for your review",
+  "workGroupNext": "Up next",
+  "workSummaryOverdue": "{count} overdue",
+  "@workSummaryOverdue": {
     "placeholders": {
       "count": {
         "type": "int"
-      },
-      "workspace": {
-        "type": "String"
       }
     }
   },
+  "workSummaryToday": "{count} due today",
+  "@workSummaryToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workSummaryReview": "{count} waiting for your review",
+  "@workSummaryReview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workSummaryNothingUrgent": "Nothing is pressing right now",
+  "workDueToday": "Due today",
+  "workShowMore": "Show {count} more",
+  "@workShowMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workShowLess": "Show less",
+  "noMergeRequestsInView": "No merge requests in this view",
+  "noPullRequestsInView": "No pull requests in this view",
+  "noIssuesInView": "No issues in this view",
+  "ticketDaysLate": "{days, plural, =1{1 day late} other{{days} days late}}",
+  "@ticketDaysLate": {
+    "description": "How late a ticket past its deadline is.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "zentaoPickerMine": "Mine",
+  "zentaoPickerOthers": "Others",
+  "zentaoPickerNoProducts": "No products found",
+  "zentaoPickerNoProjects": "No projects found",
+  "allOpen": "All open",
   "manageIntegrations": "Manage integrations",
   "connectATool": "Connect a tool",
-  "assignedToYou": "Assigned to you",
-  "fromAllTools": "from all tools",
   "connectedWithCount": "Connected · {count}",
   "@connectedWithCount": {
     "placeholders": {
@@ -2788,14 +2863,6 @@
   "@connectionsSharedByEveryone": {
     "placeholders": {
       "workspace": {
-        "type": "String"
-      }
-    }
-  },
-  "openToolAction": "Open {tool} →",
-  "@openToolAction": {
-    "placeholders": {
-      "tool": {
         "type": "String"
       }
     }
@@ -2819,27 +2886,11 @@
   "accountManage": "Manage",
   "members": "Members",
   "settings": "Settings",
-  "showAllWithCount": "Show all {count}",
-  "@showAllWithCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "noAssignedWork": "No open work assigned to you",
   "noConnectedAccounts": "No tools connected yet",
   "noConnectedAccountsDesc": "Connect a tool to start tracking work across your projects.",
   "dueRelative": "Due {date}",
   "@dueRelative": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "overdueRelative": "Overdue {date}",
-  "@overdueRelative": {
     "placeholders": {
       "date": {
         "type": "String"
@@ -2874,6 +2925,9 @@
   "taskAfterSaveList": "Back to the list",
   "taskFormModeSimple": "Simple",
   "taskFormModeFull": "Full",
+  "workspaceCreateAndJoin": "Create & Join",
+  "workspaceCreateNameHint": "e.g. Acme Corporation, Frontend Team",
+  "workspaceCreateCodeHint": "e.g. ACM",
   "workspaceCreateFailed": "Couldn't create the workspace: {error}",
   "@workspaceCreateFailed": {
     "placeholders": {
@@ -3098,23 +3152,13 @@
   },
   "translatedViaDefault": "Translated · via OpenCode's default model",
   "chatTranslatedByDefault": "Translated by OpenCode's default model",
-  "chatAiAssistant": "AI assistant",
   "chatAiOpenAssistant": "Summarize with AI",
-  "chatAiCatchUp": "{count} new messages since you last looked",
-  "@chatAiCatchUp": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "chatAiCatchUpAction": "Summarize",
   "chatAiDismiss": "Dismiss",
   "chatAiScopeUnread": "Unread",
   "chatAiSummaryIntro": "Get the gist of the conversation: key points, decisions, who does what and what is still open.",
   "chatAiSummarize": "Summarize",
   "chatAiSummarizing": "Summarizing…",
-  "chatAiOverview": "Overview",
   "chatAiKeyPoints": "Key points",
   "chatAiDecisions": "Decisions",
   "chatAiActionItems": "Action items",
@@ -3161,7 +3205,6 @@
   "chatAiTools": "AI tools",
   "chatAiSuggestReplies": "Suggest replies",
   "chatAiSuggesting": "Thinking of replies…",
-  "chatAiSuggestionHint": "Pick one to edit it before sending",
   "chatAiRewriteClearer": "Make it clearer",
   "chatAiRewriteFormal": "More formal",
   "chatAiRewriteFriendly": "Friendlier",
@@ -3176,11 +3219,11 @@
   "chatStickerSuggestionsSetting": "Sticker suggestions",
   "chatAutoReplySuggestionsSetting": "Auto-suggest replies",
   "chatAiSummaryLanguage": "Summary language",
-  "panicSwitchTitle": "Thầy vô (boss alert)",
+  "panicSwitchTitle": "Focus mode",
   "panicSwitchSummary": "{group} · {count} people can set it off",
   "@panicSwitchSummary": {"placeholders": {"group": {"type": "String"}, "count": {"type": "int"}}},
   "panicSwitchNoGroup": "Team group not found",
-  "panicSwitchEnabledLabel": "Turn on Thầy vô",
+  "panicSwitchEnabledLabel": "Turn on Focus mode",
   "panicSwitchEnabledHint": "Off: on this computer the floating button is gone, nothing is sent and arriving stickers are ignored.",
   "panicSwitchOverlayLabel": "Show the floating button",
   "panicSwitchOverlayHint": "It sits above every app. Drag it to move it.",
@@ -3214,7 +3257,7 @@
   "panicSwitchHowTitle": "How it works",
   "panicSwitchHowStep1": "{gesture} the floating button with the left mouse button.",
   "@panicSwitchHowStep1": {"placeholders": {"gesture": {"type": "String"}}},
-  "panicSwitchHowStep2": "The \"Thầy vô\" sticker goes to {group}.",
+  "panicSwitchHowStep2": "A sticker goes to {group}.",
   "@panicSwitchHowStep2": {"placeholders": {"group": {"type": "String"}}},
   "panicSwitchHowStep3": "Every computer in the group, yours included, opens the chosen apps and hides all the others.",
   "panicSwitchTeamFallback": "the team group",
@@ -3366,5 +3409,599 @@
         "type": "String"
       }
     }
-  }
+  },
+  "chatNotSent": "Not sent",
+  "chatResend": "Retry",
+  "chatLike": "Like",
+  "chatNewMessagesDivider": "New messages",
+  "chatThreadBack": "Back to the panel",
+  "chatTabUnread": "Unread",
+  "chatSectionPinned": "Pinned",
+  "chatSectionRecent": "Recent",
+  "chatListFilterEmpty": "No chat matches. Clear the search or pick another tab.",
+  "chatOnlineCount": "{count} online",
+  "@chatOnlineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatNotificationsFrom": "Notifications from {source}",
+  "@chatNotificationsFrom": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "chatShowPanel": "Show the side panel",
+  "chatHidePanel": "Hide the side panel",
+  "chatPinsCount": "{count, plural, =1{1 pin} other{{count} pins}}",
+  "@chatPinsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPinDetails": "Details",
+  "chatSummarizeNew": "Summarize {count} new",
+  "@chatSummarizeNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatSearchInChat": "Search in conversation",
+  "chatSearchInChatShortcut": "Search in conversation ({shortcut})",
+  "@chatSearchInChatShortcut": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "chatComposerTo": "Message {name}",
+  "@chatComposerTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatComposerNote": "Write a note to yourself",
+  "chatAttachMenu": "Attach files, video or code",
+  "chatVideo": "Video",
+  "chatAi": "AI",
+  "chatAiSuggestedReplies": "Replies suggested by AI",
+  "chatHideSuggestions": "Hide suggestions",
+  "chatPanelWork": "Work",
+  "chatPanelSummary": "Summary",
+  "chatPanelPins": "Pins",
+  "chatPanelInfo": "Info",
+  "chatWorkEmpty": "No tickets or MRs mentioned here yet. Paste a link in the chat and it shows up.",
+  "chatWorkBugs": "Bugs",
+  "chatWorkTasks": "Tasks",
+  "chatWorkMergeRequests": "MRs",
+  "chatWorkNoneHere": "{kind, select, task{No tasks mentioned here} bug{No bugs mentioned here} other{No merge requests mentioned here}}",
+  "@chatWorkNoneHere": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWorkNoneLoaded": "{kind, select, task{No tasks in the messages loaded so far} bug{No bugs in the messages loaded so far} other{No merge requests in the messages loaded so far}}",
+  "@chatWorkNoneLoaded": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chatViewInChat": "View in chat",
+  "chatPinsIntro": "{count, plural, =1{1 pinned message} other{{count} pinned messages, newest pin first}}",
+  "@chatPinsIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPinsEmpty": "No pinned messages. Point at a message, open More and choose Pin.",
+  "chatNoMediaLoaded": "No photos or videos in the messages loaded so far",
+  "chatNoFilesLoaded": "No files in the messages loaded so far",
+  "chatPeriodThisWeek": "This week",
+  "chatPeriodLastWeek": "Last week",
+  "chatPeriodEarlier": "Earlier",
+  "chatNothingOlder": "Start of the chat. Nothing older to load.",
+  "chatSeeAllMembers": "See all {count} members, {online} online",
+  "@chatSeeAllMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "online": {
+        "type": "int"
+      }
+    }
+  },
+  "chatMembersBack": "Back to Info",
+  "chatQuickMute": "Mute",
+  "chatQuickUnmute": "Unmute",
+  "chatQuickSearch": "Search",
+  "chatQuickPin": "Pin",
+  "chatQuickUnpin": "Unpin",
+  "ticketStepNotConfirmed": "Not confirmed",
+  "ticketStepConfirmed": "Confirmed",
+  "ticketStepResolved": "Resolved",
+  "ticketStepClosed": "Closed",
+  "ticketStepNotStarted": "Not started",
+  "ticketStepDoing": "In progress",
+  "ticketStepPaused": "Paused",
+  "ticketStepDone": "Done",
+  "ticketStepCanceled": "Canceled",
+  "ticketStepInReview": "In review",
+  "ticketStepApproved": "Approved",
+  "ticketStepMerged": "Merged",
+  "ticketDueToday": "Today",
+  "ticketDueTomorrow": "Tomorrow",
+  "ticketDaysLate": "{count, plural, =1{1 day late} other{{count} days late}}",
+  "@ticketDaysLate": {"placeholders": {"count": {"type": "int"}}},
+  "ticketRoleAssignee": "Assigned to",
+  "ticketRoleOpener": "Opened by",
+  "ticketRoleResolver": "Resolved by",
+  "ticketRoleFinisher": "Finished by",
+  "ticketUnassigned": "Unassigned",
+  "ticketSubtasksDone": "{done} of {total} done",
+  "@ticketSubtasksDone": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "ticketMenuOpen": "Open",
+  "ticketMoreActions": "More actions for #{id}",
+  "@ticketMoreActions": {"placeholders": {"id": {"type": "String"}}},
+  "ticketSeverityName": "Severity {level}, {name}",
+  "@ticketSeverityName": {"placeholders": {"level": {"type": "int"}, "name": {"type": "String"}}},
+  "ticketPriorityName": "Priority {level}, {name}",
+  "@ticketPriorityName": {"placeholders": {"level": {"type": "int"}, "name": {"type": "String"}}},
+  "ticketHasTranslation": "Has a translation",
+  "ticketNobodyYet": "Not yet",
+  "ticketReassign": "Change who it is assigned to",
+  "ticketStatusFollowsSubtasks": "Status follows its subtasks",
+  "ticketHours": "Hours",
+  "ticketHoursLoggedShort": "{hours} h logged",
+  "@ticketHoursLoggedShort": {"placeholders": {"hours": {"type": "String"}}},
+  "ticketNoHoursLeft": "None left",
+  "ticketEstimateOf": "Estimate {hours} h",
+  "@ticketEstimateOf": {"placeholders": {"hours": {"type": "String"}}},
+  "ticketOverEstimate": "{over} h over the {estimate} h estimate",
+  "@ticketOverEstimate": {"placeholders": {"over": {"type": "String"}, "estimate": {"type": "String"}}},
+  "ticketDue": "Due",
+  "ticketShowMoreDetails": "{count, plural, =1{Show 1 more detail} other{Show {count} more details}}",
+  "@ticketShowMoreDetails": {"placeholders": {"count": {"type": "int"}}},
+  "ticketShowFewerDetails": "Show fewer details",
+  "ticketFactsWhere": "Where",
+  "ticketFactsHappens": "Where it happens",
+  "ticketFactsPlan": "Plan",
+  "ticketFactsHistory": "History",
+  "ticketNotSet": "Not set: {fields}",
+  "@ticketNotSet": {"placeholders": {"fields": {"type": "String"}}},
+  "ticketPlannedStart": "Planned start",
+  "ticketStarted": "Started",
+  "ticketTimes": "{count, plural, =1{1 time} other{{count} times}}",
+  "@ticketTimes": {"placeholders": {"count": {"type": "int"}}},
+  "ticketRelatedBugs": "Related bugs",
+  "ticketNoneYet": "None yet",
+  "ticketNoSteps": "No steps written yet.",
+  "ticketNoDescription": "No description yet.",
+  "ticketNoComments": "No comments yet",
+  "ticketHoursValue": "{hours} h",
+  "@ticketHoursValue": {"placeholders": {"hours": {"type": "String"}}},
+  "ticketFindHint": "Filter by title or #ID ({shortcut})",
+  "@ticketFindHint": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketFindHintShort": "Title or #ID",
+  "ticketOpenCount": "{count} open",
+  "@ticketOpenCount": {"placeholders": {"count": {"type": "int"}}},
+  "ticketLateCount": "{count} late",
+  "@ticketLateCount": {"placeholders": {"count": {"type": "int"}}},
+  "ticketShowDueThisWeek": "Show what is due this week",
+  "boardSideToFix": "to fix",
+  "boardSideToVerify": "to verify",
+  "boardSortHoursLeft": "Hours left",
+  "listGroupBy": "Group by",
+  "listGroupNone": "Nothing",
+  "listColumns": "Columns",
+  "listColumnPeople": "People",
+  "listColumnSprint": "Sprint",
+  "listColumnHours": "Hours",
+  "listColumnDue": "Due",
+  "listShown": "{shown} of {total} shown",
+  "@listShown": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}},
+  "listLoadingMore": "Loading more",
+  "listHoursOf": "{logged} of {total} h",
+  "@listHoursOf": {"placeholders": {"logged": {"type": "String"}, "total": {"type": "String"}}},
+  "listAgeMinutes": "{count}m",
+  "@listAgeMinutes": {"placeholders": {"count": {"type": "int"}}},
+  "listAgeHours": "{count}h",
+  "@listAgeHours": {"placeholders": {"count": {"type": "int"}}},
+  "listAgeDays": "{count}d",
+  "@listAgeDays": {"placeholders": {"count": {"type": "int"}}},
+  "listSortBy": "Sort by {column}",
+  "@listSortBy": {"placeholders": {"column": {"type": "String"}}},
+  "boardSortDue": "Due date",
+  "boardDisplay": "Display",
+  "boardShowOnCards": "Also show on cards",
+  "boardShowAssignee": "Assignee name",
+  "boardShowParent": "Parent task",
+  "boardShowHoursLeft": "Hours left",
+  "boardShowUpdated": "Last updated",
+  "chatTicketAssignedYou": "Assigned to you",
+  "chatTicketAssigned": "Assigned to {name}",
+  "@chatTicketAssigned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketsShowMore": "Show {count} more",
+  "@chatTicketsShowMore": {
+    "description": "Under the first few tickets a message links: shows the others.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTicketsShowLess": "Show less",
+  "chatTicketsCount": "{count, plural, =1{1 ticket} other{{count} tickets}}",
+  "@chatTicketsCount": {
+    "description": "Over the tickets a message links, when there are several.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTicketPriority": "Priority {level}",
+  "@chatTicketPriority": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "chatItemState": "{state}, {how, select, me{assigned to you} opened{opened by {name}} other{assigned to {name}}}",
+  "@chatItemState": {
+    "description": "Under the title of a story or an issue a message links: its state and whose it is.",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "how": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketUnassigned": "Unassigned",
+  "chatTicketDueToday": "Due today",
+  "chatTicketDueTomorrow": "Due tomorrow",
+  "chatTicketDue": "Due {when}",
+  "@chatTicketDue": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketOpenedAgo": "Opened by {name}, {when}",
+  "@chatTicketOpenedAgo": {"placeholders": {"name": {"type": "String"}, "when": {"type": "String"}}},
+  "chatTicketDaysAgo": "{count, plural, =0{today} =1{1 day ago} other{{count} days ago}}",
+  "@chatTicketDaysAgo": {"placeholders": {"count": {"type": "int"}}},
+  "chatTicketBuild": "build {name}",
+  "@chatTicketBuild": {"placeholders": {"name": {"type": "String"}}},
+  "chatTicketTrunk": "trunk",
+  "chatTicketHours": "{logged}h logged, {left}h left",
+  "@chatTicketHours": {"placeholders": {"logged": {"type": "String"}, "left": {"type": "String"}}},
+  "chatTicketSubtasks": "{count, plural, =1{1 subtask} other{{count} subtasks}}",
+  "@chatTicketSubtasks": {"placeholders": {"count": {"type": "int"}}},
+  "chatTicketLate": "{count, plural, =1{1 day late} other{{count} days late}}",
+  "@chatTicketLate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatTicketOpenedBy": "Opened by {name}",
+  "@chatTicketOpenedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketFollowsSubtasks": "{who}, status follows its subtasks",
+  "@chatTicketFollowsSubtasks": {"placeholders": {"who": {"type": "String"}}},
+  "chatTicketHoursLeft": "{who}, {hours} h left",
+  "@chatTicketHoursLeft": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketMore": "More actions for {ref}",
+  "@chatTicketMore": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTicketPostUpdate": "Post a message in this chat to let everyone know",
+  "chatTicketPosted": "{action}: {ref} {title}",
+  "@chatTicketPosted": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "ref": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMentionedYou": "You were mentioned",
+  "chatPinnedFrom": "Pinned message from {name}. View original message",
+  "@chatPinnedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSearchOlder": "Older result (Enter)",
+  "chatSearchNewer": "Newer result (Shift+Enter)",
+  "chatSearchClose": "Close search (Esc)",
+  "chatCopyDetail": "Copy {label}",
+  "@chatCopyDetail": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatLoadOlderShort": "Load older",
+  "chatSeekingOlder": "Looking through older messages…",
+  "chatSeekingOlderTo": "Looking through older messages, back to {date}",
+  "@chatSeekingOlderTo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMediaPosition": "{index} of {count}",
+  "@chatMediaPosition": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPanelShared": "Shared",
+  "chatSharedMedia": "Media",
+  "chatSharedLinks": "Links",
+  "chatNoLinks": "No links yet",
+  "chatNoLinksLoaded": "No links in the messages loaded so far",
+  "chatLinkCopied": "Link copied",
+  "chatReplyInChat": "Reply in chat",
+  "chatThreadNoReplies": "No replies yet",
+  "chatThreadNoRepliesHint": "Replies to this message are gathered here.",
+  "chatSeeAll": "See all",
+  "ciSettingsTitle": "CI/CD",
+  "ciSettingsNone": "No server set up",
+  "ciServerSection": "CI server",
+  "ciServerHint": "Links to its builds get a card in chat. Reading a build needs no key; starting, cancelling or retrying one needs its API key.",
+  "ciServerUrl": "Address",
+  "ciServerUrlHint": "https://ci.example.com",
+  "ciServerKey": "API key",
+  "ciServerKeyHint": "Optional",
+  "ciServerSave": "Save",
+  "ciServerRemove": "Remove",
+  "ciServerInvalid": "That is not a web address.",
+  "ciServerUnreachable": "The server did not answer: {reason}",
+  "@ciServerUnreachable": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "ciServerSaved": "CI server saved",
+  "ciServerSaveFailed": "Could not save the CI server.",
+  "ciBuild": "Build #{number}",
+  "@ciBuild": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ciBuildUnnumbered": "Build",
+  "ciKind": "CI",
+  "ciBuildTitle": "{build}, {state}",
+  "@ciBuildTitle": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "ciStateQueued": "Queued",
+  "ciStateRunning": "Running",
+  "ciStateSucceeded": "Succeeded",
+  "ciStateFailed": "Failed",
+  "ciStateCancelled": "Cancelled",
+  "ciOn": "on",
+  "ciStartedBy": "Started by {name}, {when}",
+  "@ciStartedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "ciStartedWhen": "Started {when}",
+  "@ciStartedWhen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "ciMinutes": "{count} min",
+  "@ciMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ciHoursMinutes": "{hours} h {minutes} min",
+  "@ciHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ciOnFirebase": "on Firebase",
+  "ciPlatformAndroid": "Android",
+  "ciPlatformIos": "iOS",
+  "ciInstall": "Install",
+  "ciViewLog": "View log",
+  "ciRunNow": "Run now",
+  "ciDownload": "Download {file}",
+  "@ciDownload": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "ciCopyInstallLink": "Copy install link",
+  "ciOpenInCi": "Open in CI",
+  "ciRunAgain": "Run again",
+  "ciRetry": "Retry",
+  "ciCopyLink": "Copy link",
+  "ciCancelBuild": "Cancel build",
+  "ciMore": "More for {build}",
+  "@ciMore": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "ciConfirmRetryTitle": "Run {build} again?",
+  "@ciConfirmRetryTitle": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "ciConfirmRetryBody": "The CI server starts the same build again, with the same settings.",
+  "ciConfirmCancelTitle": "Cancel {build}?",
+  "@ciConfirmCancelTitle": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "ciConfirmCancelBody": "It stops on every machine building it. This cannot be undone.",
+  "ciConfirmPromoteTitle": "Run {build} now?",
+  "@ciConfirmPromoteTitle": {
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "ciConfirmPromoteBody": "It goes ahead of the other builds waiting.",
+  "ciRetried": "Started again",
+  "ciCancelled": "Build cancelled",
+  "ciPromoted": "Moved to the front of the queue",
+  "ciFromFirebase": "From Firebase App Distribution",
+  "ciScanAndroid": "Scan with an Android phone to install from Firebase. It works on any network, for testers signed in to Firebase.",
+  "ciScanIos": "Scan with an iPhone to install from Firebase. It works on any network, for testers signed in to Firebase.",
+  "ciDownloadHere": "Download to this computer",
+  "chatLinkPreviews": "Link previews",
+  "chatLinkPreviewsOff": "Off",
+  "chatLinkPreviewsMinimal": "Minimal",
+  "chatLinkPreviewsFull": "Full",
+  "chatLinkPreviewsOffHint": "Links stay as text, with nothing under the message.",
+  "chatLinkPreviewsMinimalHint": "A short preview under the message for each link: its name, its state and the key facts.",
+  "chatLinkPreviewsFullHint": "Cards with the picture, the steps and what to do next.",
+  "ciLeg": "{platform} {what}",
+  "@ciLeg": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "ciByAgo": "{name}, {when}",
+  "@ciByAgo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "ciSourceFirebase": "Firebase",
+  "ciSourceLocal": "Local",
+  "ciFromLocal": "From {host} on this network",
+  "@ciFromLocal": {
+    "placeholders": {
+      "host": {"type": "String"}
+    }
+  },
+  "ciScanLocalAndroid": "Scan with an Android phone on the same network to download the APK straight from the CI server.",
+  "ciScanLocalIos": "Scan with an iPhone on the same network to install straight from the CI server. The phone must trust its certificate."
 }

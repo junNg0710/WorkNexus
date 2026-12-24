@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:work_nexus/features/chat/domain/entities/chat_message.dart';
 import 'package:work_nexus/features/chat/domain/value_objects/message_content.dart';
@@ -16,17 +18,23 @@ import 'package:work_nexus/features/chat/presentation/widgets/steady_extent_chil
 final _created = <String, int>{};
 
 class _Row extends StatefulWidget {
-  const _Row({super.key, required this.label, required this.grows});
+  const _Row({
+    super.key,
+    required this.label,
+    required this.grows,
+    required this.height,
+  });
 
   final String label;
   final bool grows;
+  final double height;
 
   @override
   State<_Row> createState() => _RowState();
 }
 
 class _RowState extends State<_Row> {
-  late double _height = 40;
+  late double _height = widget.height;
   Timer? _grow;
 
   @override
@@ -72,45 +80,52 @@ void main() {
   late ListExtentEstimate extent;
 
   /// A reversed list like the chat's: newest (highest number) first.
-  Future<void> pumpList(WidgetTester tester, {Set<String> grows = const {}}) =>
-      tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              height: 600,
-              child: StatefulBuilder(
-                builder: (context, setState) {
-                  rebuild = setState;
-                  return CustomScrollView(
-                    controller: scroll,
-                    reverse: true,
-                    slivers: [
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        sliver: MessageJumpSliver(
-                          jump: jump,
-                          rows: rows,
-                          sliver: SliverList(
-                            delegate: SteadyExtentChildDelegate(
-                              (context, i) => _Row(
-                                key: ValueKey(rows[i].gid),
-                                label: rows[i].gid,
-                                grows: grows.contains(rows[i].gid),
-                              ),
-                              estimate: extent,
-                              childCount: rows.length,
-                            ),
+  Future<void> pumpList(
+    WidgetTester tester, {
+    Set<String> grows = const {},
+    double Function(int i)? heightOf,
+    double cache = 250,
+  }) => tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          height: 600,
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+              return CustomScrollView(
+                controller: scroll,
+                reverse: true,
+                scrollCacheExtent: ScrollCacheExtent.pixels(cache),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    sliver: MessageJumpSliver(
+                      jump: jump,
+                      rows: rows,
+                      cacheExtent: cache,
+                      sliver: SliverList(
+                        delegate: SteadyExtentChildDelegate(
+                          (context, i) => _Row(
+                            key: ValueKey(rows[i].gid),
+                            label: rows[i].gid,
+                            grows: grows.contains(rows[i].gid),
+                            height: heightOf?.call(i) ?? 40,
                           ),
+                          estimate: extent,
+                          childCount: rows.length,
                         ),
                       ),
-                    ],
-                  );
-                },
-              ),
-            ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Future<bool> reveal(WidgetTester tester, {int id = target}) async {
     final found = jump.reveal(scroll, serverId: id, rows: rows);
@@ -187,6 +202,31 @@ void main() {
     expectCentred(tester);
     expect(await reveal(tester), isTrue);
     expectCentred(tester);
+  });
+
+  testWidgets('back down to a newer row past many taller than expected', (
+    tester,
+  ) async {
+    for (var seed = 0; seed < 20; seed++) {
+      final random = Random(seed);
+      double tall() => 30 + random.nextDouble() * 600;
+      final heights = {for (final row in rows) row.gid: 30.5};
+      double heightOf(int i) => heights[rows[i].gid]!;
+      // As many rows kept ready off screen as the chat has.
+      await pumpList(tester, heightOf: heightOf, cache: 2000);
+      expect(await reveal(tester, id: 100), isTrue);
+      // The rows jumped over get their pictures and cards; the room kept for
+      // them is what short ones need.
+      heights.updateAll((_, _) => tall());
+
+      expect(await reveal(tester, id: 290 - seed), isTrue);
+      expect(tester.takeException(), isNull, reason: 'seed $seed');
+      expectCentred(tester, id: 290 - seed);
+      await tester.pumpWidget(const SizedBox());
+      jump = MessageJump();
+      scroll = ScrollController();
+      extent = ListExtentEstimate();
+    }
   });
 
   testWidgets('a row nearby glides there and keeps its state', (tester) async {

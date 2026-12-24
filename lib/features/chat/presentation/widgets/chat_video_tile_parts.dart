@@ -68,14 +68,19 @@ class ChatVideoNameBar extends StatelessWidget {
 /// The round control in the middle of the frame: a soft dark disc holding
 /// the play glyph, or a progress ring while the video loads or uploads.
 class ChatVideoDisc extends StatelessWidget {
-  const ChatVideoDisc({super.key, required this.child});
+  const ChatVideoDisc({
+    super.key,
+    required this.child,
+    this.size = kChatVideoDisc,
+  });
 
   final Widget child;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: kChatVideoDisc,
-    height: kChatVideoDisc,
+    width: size,
+    height: size,
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: context.colors.scrim.withValues(alpha: 0.5),

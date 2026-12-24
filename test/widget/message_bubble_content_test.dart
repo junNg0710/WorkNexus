@@ -7,11 +7,11 @@ import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/core/widgets/markdown_text.dart';
 import 'package:work_nexus/features/chat/domain/entities/chat_message.dart';
 import 'package:work_nexus/features/chat/domain/value_objects/message_content.dart';
-import 'package:work_nexus/features/chat/presentation/widgets/chat_link_card_frame.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/mention_text.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/message_bubble_content.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/message_footer.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/message_text_selection.dart';
+import 'package:work_nexus/features/chat/presentation/widgets/preview_frame.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 
 import '../support/di_test_harness.dart';
@@ -97,23 +97,18 @@ void main() {
     await disposeTree(tester);
   });
 
-  testWidgets('a link card is as wide as the bubble, not capped under it', (
-    tester,
-  ) async {
+  testWidgets('what it links has no card in the bubble', (tester) async {
     await pump(
       tester,
-      MessageContent.text(
-        'https://zentao.example.com/zentao/bug-view-7173.html ${'long ' * 40}',
+      const MessageContent.text(
+        'https://zentao.example.com/zentao/story-view-7173.html '
+        'https://example.com',
       ),
-      width: 700,
     );
-    final bubble = tester.getSize(find.byKey(const Key('content')));
-    final card = tester.getSize(find.byType(ChatLinkCardFrame));
-    expect(bubble.width, greaterThan(420));
-    expect(card.width, bubble.width);
-    // Lets the ticket streams close before the test ends.
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(milliseconds: 10));
+    expect(find.byType(PreviewFrame), findsNothing);
+    final text = tester.getRect(find.byType(MentionText));
+    expect(tester.getRect(time()).top - text.bottom, lessThan(10));
+    await disposeTree(tester);
   });
 
   testWidgets('message text is selectable, with mentions and links still '

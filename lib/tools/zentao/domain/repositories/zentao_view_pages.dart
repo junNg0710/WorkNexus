@@ -1,4 +1,5 @@
 import '../../../../core/domain/adapters/provider_adapter.dart';
+import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/ticket_sort.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/util/cancel_signal.dart';
@@ -30,5 +31,17 @@ abstract interface class ZenTaoViewPages {
     required int limit,
     TicketSort sort = TicketSort.newest,
     CancelSignal? cancel,
+  });
+
+  /// Reads stored [tickets] again, each from its own detail, and stores what
+  /// ZenTao says: rows a board's views showed to be out of date (their lists
+  /// left the ticket out). One the server still has where its row said —
+  /// so it left the board some other way (moved to another product or
+  /// execution, or deleted) — or no longer has at all, loses the board's
+  /// marker [boardLabel] and stays stored for wherever else it shows. Each
+  /// is read once a session, unless reading it failed.
+  Future<Result<void>> rereadTickets(
+    List<Ticket> tickets, {
+    required String boardLabel,
   });
 }

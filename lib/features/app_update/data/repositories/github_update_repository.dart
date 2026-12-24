@@ -11,6 +11,7 @@ import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
 import '../../domain/entities/available_update.dart';
 import '../../domain/repositories/update_repository.dart';
+import '../../domain/usecases/clean_release_notes.dart';
 import '../datasources/github_release_datasource.dart';
 import '../datasources/update_installer.dart';
 
@@ -56,7 +57,7 @@ class GitHubUpdateRepository implements UpdateRepository {
         currentVersion: packageInfo.version,
         latestVersion: release.tagName,
         releaseUrl: release.htmlUrl,
-        releaseNotes: release.notes,
+        releaseNotes: const CleanReleaseNotes()(release.notes),
         // Never offer a download that cannot be verified.
         downloadUrl: sha256 == null ? null : downloadUrl,
         sha256: sha256,
@@ -86,7 +87,7 @@ class GitHubUpdateRepository implements UpdateRepository {
     try {
       return Ok([
         for (final r in await _releases.fetchStableReleaseNotes())
-          (version: r.tagName, notes: r.notes),
+          (version: r.tagName, notes: const CleanReleaseNotes()(r.notes)),
       ]);
     } on DioException catch (error) {
       return Err(

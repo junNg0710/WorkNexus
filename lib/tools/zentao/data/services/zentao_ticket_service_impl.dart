@@ -7,10 +7,12 @@ import '../../../../core/domain/value_objects/priority.dart';
 import '../../../../core/domain/value_objects/provider_type.dart';
 import '../../../../core/domain/value_objects/ticket_sort.dart';
 import '../../../../core/domain/value_objects/unified_status.dart';
+import '../../../../core/domain/value_objects/zentao_board_status.dart';
 import '../../../../core/domain/value_objects/zentao_ticket_id.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/util/cancel_signal.dart';
+import '../../../../shared/sync/data/merge_detail_labels.dart';
 import '../../../../shared/sync/data/sync_coordinator.dart';
 import '../../domain/repositories/zentao_task_bugs.dart';
 import '../../domain/repositories/zentao_view_pages.dart';
@@ -110,6 +112,87 @@ class ZenTaoTicketServiceImpl
   /// What recent reads of each execution's bug list covered, by
   /// `accountId:executionId` (see [syncTaskBugs]).
   final _taskBugsCoverage = <String, TaskBugsCoverage>{};
+
+  /// The tickets [rereadTickets] read this session: one read is enough to
+  /// set its row right, so it is not read on every refresh.
+  final _reread = <String>{};
+
+  /// The most [rereadTickets] reads in one call, so a board whose stored
+  /// rows are far behind catches up over a few loads instead of firing
+  /// hundreds of requests at once.
+  static const _maxRereads = 50;
+
+  @override
+  Future<Result<void>> rereadTickets(
+    List<Ticket> tickets, {
+    required String boardLabel,
+  }) async {
+    final due = [
+      for (final t in tickets)
+        if (!_reread.contains(t.id)) t,
+    ].take(_maxRereads).toList();
+    Failure? failed;
+    try {
+      for (final accountId in {for (final t in due) t.accountId}) {
+        final adapter = await _coordinator.adapterFor(accountId);
+        if (adapter == null) {
+          failed ??= const AuthFailure(
+            'No stored credentials for this account',
+          );
+          continue;
+        }
+        for (final t in due.where((t) => t.accountId == accountId)) {
+          final read = await adapter.getTicket(t);
+          final next = switch (read) {
+            Ok(:final value) => _offBoardUnlessMoved(t, value, boardLabel),
+            Err(failure: NotFoundFailure()) => _withoutLabel(t, boardLabel),
+            Err() => null,
+          };
+          if (read case Err(:final failure)) failed ??= failure;
+          // A read that failed for another reason (offline) is tried again
+          // on a later load.
+          if (next == null) continue;
+          _reread.add(t.id);
+          if (next != t) {
+            await _coordinator.db
+                .into(_coordinator.db.tickets)
+                .insertOnConflictUpdate(ticketToCompanion(next));
+          }
+        }
+      }
+    } catch (e) {
+      return Err(
+        UnexpectedFailure('Reading tickets again failed: $e', cause: e),
+      );
+    }
+    return failed == null ? const Ok(null) : Err(failed);
+  }
+
+  /// [fresh], as ZenTao has [stored] now, under the row's own keys and board
+  /// markers — but off [boardLabel]'s board when it still sits in the column
+  /// the row said: the board's list left it out for another reason.
+  static Ticket _offBoardUnlessMoved(
+    Ticket stored,
+    Ticket fresh,
+    String boardLabel,
+  ) {
+    final merged = fresh.copyWith(
+      id: stored.id,
+      accountId: stored.accountId,
+      projectId: stored.projectId,
+      labels: mergeDetailLabels(fresh.labels, stored.labels),
+    );
+    return zentaoStatusOf(merged) == zentaoStatusOf(stored)
+        ? _withoutLabel(merged, boardLabel)
+        : merged;
+  }
+
+  static Ticket _withoutLabel(Ticket t, String label) => t.copyWith(
+    labels: [
+      for (final l in t.labels)
+        if (l != label) l,
+    ],
+  );
 
   @override
   Future<Result<ViewPage>> syncProductBugsPage({

@@ -118,7 +118,7 @@ class TableUpdatedCell extends ConsumerWidget {
       format: ref.watch(appSettingsProvider.select((s) => s.dateFormat)),
     ),
     maxLines: 1,
-    style: context.typography.monoSm.copyWith(
+    style: context.typography.caption.copyWith(
       color: context.colors.textTertiary,
     ),
   );

@@ -97,7 +97,7 @@ class GitLabGroupNodeWidget extends ConsumerWidget {
                       node.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.typography.mono.copyWith(
+                      style: context.typography.bodySm.copyWith(
                         fontWeight: isRoot ? FontWeight.w600 : FontWeight.w500,
                         color: c.textPrimary,
                         fontSize: isRoot ? 12 : 11.5,

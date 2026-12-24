@@ -8,12 +8,12 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/fonts.dart';
 
 /// Line height of the composer's text, which its row counts are sized by.
-const double kChatEditorLineHeight = 1.4;
+const double kChatEditorLineHeight = 1.5;
 
 /// The composer's body text style.
 TextStyle chatEditorBodyStyle(BuildContext context) =>
     DefaultTextStyle.of(context).style
-        .merge(context.typography.body)
+        .merge(context.typography.prose)
         .copyWith(
           color: context.colors.textPrimary,
           height: kChatEditorLineHeight,
@@ -41,7 +41,7 @@ DefaultStyles chatEditorStyles(BuildContext context) {
     placeHolder: block(body.copyWith(color: c.textTertiary)),
     h1: block(heading(type.title)),
     h2: block(heading(type.titleSm)),
-    h3: block(heading(type.body)),
+    h3: block(heading(type.prose)),
     inlineCode: InlineCodeStyle(
       style: mono,
       backgroundColor: c.surfaceSubtle,

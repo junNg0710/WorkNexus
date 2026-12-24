@@ -8,10 +8,10 @@ import 'package:pasteboard/pasteboard.dart';
 import '../../../../core/util/dropped_files.dart';
 import 'chat_providers.dart';
 
-/// Files dropped on a composer, held in its input until sent or removed.
-/// While any are held the input takes no text.
+/// Files picked, pasted or dropped in a composer, held in it until sent or
+/// removed.
 final chatStagedFilesProvider =
-    StateProvider.family<List<DroppedFile>, ChatComposerKey>(
+    StateProvider.family<List<DroppedFile>, ChatThreadKey>(
       (ref, key) => const [],
     );
 

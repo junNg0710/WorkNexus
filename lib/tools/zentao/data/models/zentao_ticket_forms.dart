@@ -9,6 +9,7 @@ import '../../../../core/network/api_paging.dart';
 import '../datasources/zentao_client.dart';
 import '../datasources/zentao_form_parsing.dart';
 import '../mappers/zentao_normalize.dart';
+import 'zentao_form_files.dart';
 import 'zentao_models.dart';
 import 'zentao_subtask_form.dart';
 
@@ -313,16 +314,7 @@ class ZenTaoTicketForms {
     Map<String, Object> fields,
     List<DraftFile> files,
   ) async {
-    final Object data = files.isEmpty
-        ? fields
-        : FormData.fromMap({
-            ...fields,
-            'files[]': [
-              for (final f in files)
-                MultipartFile.fromBytes(f.bytes, filename: f.name),
-            ],
-            'labels[]': [for (final f in files) f.name],
-          });
+    final data = zentaoFormData(fields, files);
     return zentaoSaveResult((await _client.classicPost(path, data)).data);
   }
 }

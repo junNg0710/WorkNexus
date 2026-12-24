@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -45,8 +46,6 @@ void main() {
             focus: focus,
             autofocus: false,
             markdown: markdown,
-            onSend: () {},
-            onLike: () {},
           ),
         ),
       ),
@@ -121,4 +120,29 @@ void main() {
     expect(mention.text, '@Dyno');
     expect(mention.style?.color, context.colors.accent);
   });
+
+  testWidgets(
+    'the app keeps ⌘1–9 and ⌘F: Markdown text is not made a heading',
+    (tester) async {
+      await pump(tester, markdown: true);
+      focus.requestFocus();
+      text.insertText('say hi');
+      await tester.pump();
+
+      // Ctrl here (⌘ on macOS): what Quill and the app both take.
+      for (final key in [
+        LogicalKeyboardKey.digit1,
+        LogicalKeyboardKey.digit2,
+        LogicalKeyboardKey.keyF,
+        LogicalKeyboardKey.keyG,
+      ]) {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+        expect(text.messageText, 'say hi', reason: '$key');
+        expect(find.byType(Dialog), findsNothing, reason: '$key');
+      }
+    },
+  );
 }

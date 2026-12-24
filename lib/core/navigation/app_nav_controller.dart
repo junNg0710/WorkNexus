@@ -265,12 +265,9 @@ class AppNavController extends Notifier<AppNavState> {
 
   /// Shows the mini app [id] beside the rail, closing what covers it: the
   /// editor, the notifications panel and the ticket detail.
-  void showMiniApp(String id) => state = state.copyWith(
-    miniAppId: id,
-    editor: null,
-    notificationsOpen: false,
-    ticketHistories: _withHistory(const []),
-  );
+  void showMiniApp(String id) => state = _withDetail(
+    const [],
+  ).copyWith(miniAppId: id, editor: null, notificationsOpen: false);
 
   /// Leaves the mini app for the rail's workspace / account view.
   void closeMiniApp() => state = state.copyWith(miniAppId: null);
@@ -280,46 +277,78 @@ class AppNavController extends Notifier<AppNavState> {
 
   void closeNotifications() => state = state.copyWith(notificationsOpen: false);
 
-  /// Shows ticket [id] in the detail slide-over. Opened from the detail itself
-  /// (a parent / subtask or a linked ticket), it goes on top of the history so
-  /// [back] returns to the ticket it was opened from.
-  void openTicket(String id) {
-    final history = state.openTicketId == null
-        ? const <String>[]
-        : state.ticketHistory;
-    if (history.lastOrNull == id) {
-      state = state.copyWith(ticketHistories: _withHistory(history));
+  /// Shows ticket [id] in the detail slide-over.
+  ///
+  /// Opened from a list, [among] names its tickets in order: [stepTicket]
+  /// walks them, and the ticket takes the place of the one shown (a pinned
+  /// detail leaves the list in use). Opened from the detail itself (a parent /
+  /// subtask or a linked ticket), it goes on top of the history so [back]
+  /// returns to the ticket it was opened from.
+  void openTicket(String id, {List<String>? among}) {
+    if (among != null) {
+      state = _withDetail([id], sequence: among);
       return;
     }
-    state = state.copyWith(ticketHistories: _withHistory([...history, id]));
+    if (state.openTicketId == null) {
+      state = _withDetail([id]);
+      return;
+    }
+    final history = state.ticketHistory;
+    state = _withDetail([
+      ...history,
+      if (history.lastOrNull != id) id,
+    ], sequence: state.ticketSequence);
+  }
+
+  /// Shows the ticket [by] places further in the list the detail was opened
+  /// from; no-op at either end, or for a ticket that is not from a list.
+  void stepTicket(int by) {
+    final position = state.ticketPosition;
+    final next = position + by;
+    final sequence = state.ticketSequence;
+    if (position < 0 || next < 0 || next >= sequence.length) return;
+    state = _withDetail([sequence[next]], sequence: sequence);
   }
 
   /// Returns the detail slide-over to the previous ticket; no-op without one.
   void back() {
     if (!state.canGoBack) return;
     final history = state.ticketHistory;
-    state = state.copyWith(
-      ticketHistories: _withHistory(history.sublist(0, history.length - 1)),
+    state = _withDetail(
+      history.sublist(0, history.length - 1),
+      sequence: state.ticketSequence,
     );
   }
 
   /// Closes the detail slide-over of the place on screen and forgets its
   /// history; the other places keep theirs.
-  void closeTicket() =>
-      state = state.copyWith(ticketHistories: _withHistory(const []));
+  void closeTicket() => state = _withDetail(const []);
 
   /// Closes the detail slide-over on every place (switching workspaces).
-  void closeAllTickets() => state = state.copyWith(ticketHistories: const {});
+  void closeAllTickets() => state = state.copyWith(
+    ticketHistories: const {},
+    ticketSequences: const {},
+  );
 
-  /// [ticketHistories] with the place on screen's set to [history] (dropped
-  /// when empty).
-  Map<String, List<String>> _withHistory(List<String> history) {
+  /// The state with the detail of the place on screen set to [history], opened
+  /// from [sequence] (each dropped when empty).
+  AppNavState _withDetail(
+    List<String> history, {
+    List<String> sequence = const [],
+  }) {
     final place = state.detailPlace;
-    return {
-      for (final e in state.ticketHistories.entries)
+    Map<String, List<String>> set(
+      Map<String, List<String>> all,
+      List<String> value,
+    ) => {
+      for (final e in all.entries)
         if (e.key != place) e.key: e.value,
-      if (history.isNotEmpty) place: history,
+      if (value.isNotEmpty) place: value,
     };
+    return state.copyWith(
+      ticketHistories: set(state.ticketHistories, history),
+      ticketSequences: set(state.ticketSequences, sequence),
+    );
   }
 
   /// Opens the bug / task editor on [route]. It takes the whole area beside

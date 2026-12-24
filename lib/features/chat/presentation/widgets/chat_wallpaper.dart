@@ -8,6 +8,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/settings/chat_wallpaper_color.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/chat_backdrop.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/theme/chat_doodle_palette.dart';
 import '../providers/wallpaper_providers.dart';
 
@@ -16,6 +18,20 @@ import '../providers/wallpaper_providers.dart';
 /// fill of their own to stay readable.
 bool chatWallpaperIsPicture(String wallpaper) =>
     wallpaper.isNotEmpty && wallpaper != kChatWallpaperPlain;
+
+/// What [wallpaper] gives the messages to stand on: light or dark by its
+/// colour in this [brightness]; an image is a photo, whose colours nobody
+/// knows beforehand.
+ChatBackdrop chatBackdropOf(String wallpaper, Brightness brightness) {
+  if (!chatWallpaperIsPicture(wallpaper)) return ChatBackdrop.plain;
+  final chosen = ChatWallpaperColor.parse(wallpaper);
+  if (chosen == null) return ChatBackdrop.photo;
+  final base = ChatDoodlePalette.forColor(chosen.color, brightness)?.base;
+  if (base == null) return ChatBackdrop.plain;
+  return HSLColor.fromColor(base).lightness > 0.45
+      ? ChatBackdrop.light
+      : ChatBackdrop.dark;
+}
 
 /// The messages' background, shared by every chat style: the app's plain
 /// background, the doodle pattern, a chosen colour (with or without the
@@ -32,7 +48,7 @@ class ChatBackground extends ConsumerWidget {
     final dim = ref.watch(
       appSettingsProvider.select((s) => s.chatWallpaperDim),
     );
-    final background = context.colors.background;
+    final background = context.chatColors.canvas;
     if (!chatWallpaperIsPicture(wallpaper)) {
       return ColoredBox(color: background, child: child);
     }

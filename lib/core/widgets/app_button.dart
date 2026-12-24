@@ -182,6 +182,26 @@ class AppButton extends StatelessWidget {
     child: child,
   );
 
+  /// For what cannot be undone but should not draw the eye where it stands.
+  factory AppButton.textError({
+    required Widget child,
+    AppButtonSize size = AppButtonSize.medium,
+    bool isDisabled = false,
+    bool isLoading = false,
+    VoidCallback? onPressed,
+    IconData? icon,
+    Key? key,
+  }) => AppButton._(
+    icon: icon,
+    variant: AppButtonVariant.textError,
+    size: size,
+    isDisabled: isDisabled,
+    isLoading: isLoading,
+    onPressed: onPressed,
+    key: key,
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final resolved = _resolveStyle(context);

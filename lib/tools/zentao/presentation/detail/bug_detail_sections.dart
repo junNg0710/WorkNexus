@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/semantic.dart';
+import '../../../../core/util/labels.dart';
 import '../../../../core/util/priority_labels.dart';
 import '../../../../core/util/relative_time.dart';
 import '../../../../core/util/zentao_labels.dart';
@@ -208,7 +209,9 @@ class _ZenTaoBugSectionsState extends ConsumerState<ZenTaoBugSections> {
 
   String _severity(int? severity) {
     final label = zentaoSeverityLabel(severity);
-    return label == null ? '' : 'S$severity · $label';
+    return label == null || severity == null
+        ? ''
+        : '${severityCode(severity)} · $label';
   }
 
   /// [name] when ZenTao gave one, else the bare [id] — an id means nothing to

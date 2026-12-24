@@ -51,13 +51,14 @@ class EditorChip extends StatelessWidget {
             Icon(icon, size: context.sizes.iconSm, color: c.accent),
             SizedBox(width: s.xs),
           ],
-          if (maxWidth case final w?)
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: w),
+          Flexible(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: maxWidth ?? double.infinity,
+              ),
               child: text,
-            )
-          else
-            Flexible(child: text),
+            ),
+          ),
           SizedBox(width: s.xxs),
           AppIconButton(
             icon: LucideIcons.x300,

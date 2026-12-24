@@ -4,7 +4,6 @@ import '../../../../core/domain/entities/activity_event.dart';
 import '../../../../core/domain/entities/comment.dart';
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../shared/detail/presentation/widgets/changed_files_section.dart';
 import '../../../../shared/detail/presentation/widgets/commits_section.dart';
 import '../../../../shared/detail/presentation/widgets/detail_activity_timeline.dart';
@@ -27,7 +26,6 @@ class GitHubPrOverview extends StatelessWidget {
     required this.entity,
     required this.isSyncing,
     required this.onClose,
-    required this.onSync,
     required this.onComment,
     required this.onCloseItem,
     required this.onReopen,
@@ -46,7 +44,6 @@ class GitHubPrOverview extends StatelessWidget {
   final GitHubItemEntity entity;
   final bool isSyncing;
   final VoidCallback onClose;
-  final VoidCallback onSync;
   final Future<bool> Function(String body) onComment;
   final VoidCallback onCloseItem;
   final VoidCallback onReopen;
@@ -69,31 +66,26 @@ class GitHubPrOverview extends StatelessWidget {
   Widget build(BuildContext context) {
     return TwoPaneTabbedDetail(
       isSyncing: isSyncing,
-      header: GitHubPrHeader(
-        ticket: ticket,
-        entity: entity,
-        onClose: onClose,
-        onSync: onSync,
-      ),
-      overviewSections: [
-        ItemDescription(ticket: ticket),
-        SizedBox(height: context.spacing.xl2),
-        GitHubPrMergePanel(
-          ticket: ticket,
-          entity: entity,
-          onMerge: onMerge,
-          onUpdateBranch: onUpdateBranch,
-          onReopen: onReopen,
-        ),
-        SizedBox(height: context.spacing.xl2),
-        DetailActivityTimeline(
-          comments: comments,
-          activity: activity,
-          onComment: onComment,
-          onCloseItem: onCloseItem,
-          canClose: _canClose,
-        ),
+      header: GitHubPrHeader(ticket: ticket, entity: entity, onClose: onClose),
+      description: ItemDescription(ticket: ticket),
+      panels: [
+        // A merged PR has nothing left to decide.
+        if (ticket.providerStatus.toLowerCase() != 'merged')
+          GitHubPrMergePanel(
+            ticket: ticket,
+            entity: entity,
+            onMerge: onMerge,
+            onUpdateBranch: onUpdateBranch,
+            onReopen: onReopen,
+          ),
       ],
+      activity: DetailActivityTimeline(
+        comments: comments,
+        activity: activity,
+        onComment: onComment,
+        onCloseItem: onCloseItem,
+        canClose: _canClose,
+      ),
       sidebar: GitHubPrSidebar(
         ticket: ticket,
         entity: entity,

@@ -21,6 +21,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
     required this.text,
     required this.textNeutral,
     required this.error,
+    required this.textError,
   });
 
   /// Builds the variant styles from the semantic color roles + surface style.
@@ -64,6 +65,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
         background: c.error,
         stateLayer: c.onAccent,
       ),
+      textError: _style(foreground: c.error, stateLayer: c.error),
     );
   }
 
@@ -74,6 +76,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
   final ButtonStyle text;
   final ButtonStyle textNeutral;
   final ButtonStyle error;
+  final ButtonStyle textError;
 
   @override
   AppButtonTheme copyWith({
@@ -84,6 +87,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
     ButtonStyle? text,
     ButtonStyle? textNeutral,
     ButtonStyle? error,
+    ButtonStyle? textError,
   }) {
     return AppButtonTheme(
       filled: filled ?? this.filled,
@@ -93,6 +97,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
       text: text ?? this.text,
       textNeutral: textNeutral ?? this.textNeutral,
       error: error ?? this.error,
+      textError: textError ?? this.textError,
     );
   }
 
@@ -108,6 +113,7 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
       text: l(text, other.text),
       textNeutral: l(textNeutral, other.textNeutral),
       error: l(error, other.error),
+      textError: l(textError, other.textError),
     );
   }
 }
@@ -117,13 +123,17 @@ class AppButtonTheme extends ThemeExtension<AppButtonTheme> {
 /// hover/focus/pressed overlay is drawn in — `onAccent` for filled variants (so
 /// the fill lightens/darkens), the foreground role otherwise. Size, padding,
 /// text style, and shape are applied later by the widget.
+/// How much of a disabled control shows: its ink at this alpha, or the
+/// whole control at this opacity.
+const kDisabledAlpha = 0.38;
+
 ButtonStyle _style({
   required Color foreground,
   required Color stateLayer,
   Color? background,
   BorderSide? side,
 }) {
-  const disabledAlpha = 0.38;
+  const disabledAlpha = kDisabledAlpha;
   final baseBg = background ?? Colors.transparent;
   return ButtonStyle(
     foregroundColor: WidgetStateProperty.resolveWith(
@@ -228,7 +238,16 @@ enum AppButtonSize {
       AppButtonSize.large => t.subtitle,
       AppButtonSize.extraLarge => t.titleSm,
     };
-    return base.copyWith(height: 1.1, fontWeight: FontWeight.w600);
+    // A button's Material replaces the ambient text style rather than
+    // merging with it, so the label needs the theme's family spelled out;
+    // without it the label fell back to the platform's font.
+    final themed = Theme.of(context).textTheme.bodyMedium;
+    return base.copyWith(
+      height: 1.1,
+      fontWeight: FontWeight.w600,
+      fontFamily: themed?.fontFamily,
+      fontFamilyFallback: themed?.fontFamilyFallback,
+    );
   }
 }
 
@@ -241,7 +260,8 @@ enum AppButtonVariant {
   outlinedNeutral,
   text,
   textNeutral,
-  error;
+  error,
+  textError;
 
   ButtonStyle style(BuildContext context) {
     final b = context.buttons;
@@ -253,6 +273,7 @@ enum AppButtonVariant {
       AppButtonVariant.text => b.text,
       AppButtonVariant.textNeutral => b.textNeutral,
       AppButtonVariant.error => b.error,
+      AppButtonVariant.textError => b.textError,
     };
   }
 }

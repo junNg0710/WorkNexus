@@ -8,6 +8,7 @@ import '../../../../core/domain/value_objects/unified_status.dart';
 import '../../../../core/domain/value_objects/zentao_board_status.dart';
 import '../../../../core/domain/value_objects/zentao_module_of.dart';
 import '../../../../core/usecase/usecase.dart';
+import '../../../../core/util/fold_text.dart';
 import '../entities/filter_state.dart';
 import '../value_objects/saved_view.dart';
 import 'compare_tickets.dart';
@@ -137,6 +138,8 @@ bool savedViewMatches(
 class FilterTickets extends UseCase<List<Ticket>, BoardQuery> {
   const FilterTickets();
 
+  static const _fold = FoldText();
+
   Account? _resolveAccount(BoardQuery q, Ticket t) {
     final direct = q.accounts[t.accountId];
     if (direct != null) return direct;
@@ -149,7 +152,8 @@ class FilterTickets extends UseCase<List<Ticket>, BoardQuery> {
   @override
   List<Ticket> call(BoardQuery q) {
     final f = q.filter;
-    final query = f.search.trim().toLowerCase();
+    // A title or an ID, "#" or not: what the search field asks for.
+    final query = _fold(f.search.trim()).replaceFirst('#', '');
     return q.tickets.where((t) {
       // Workspace scope.
       if (f.workspaceId != 'all') {
@@ -225,16 +229,10 @@ class FilterTickets extends UseCase<List<Ticket>, BoardQuery> {
           !f.modules.contains(zentaoModuleOf(t) ?? '')) {
         return false;
       }
-      if (query.isNotEmpty) {
-        final hay = [
-          t.title,
-          t.externalKey,
-          t.externalType ?? '',
-          t.assignee ?? '',
-          t.providerType.code,
-          t.labels.join(' '),
-        ].join(' ').toLowerCase();
-        if (!hay.contains(query)) return false;
+      if (query.isNotEmpty &&
+          !_fold(t.title).contains(query) &&
+          !t.externalKey.toLowerCase().contains(query)) {
+        return false;
       }
       return true;
     }).toList();

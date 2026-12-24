@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/chat_connection_status.dart';
 import '../providers/chat_providers.dart';
 import '../providers/chat_trust_preview.dart';
+import '../widgets/chat_find_shortcut.dart';
 import '../widgets/chat_layout.dart';
 import '../widgets/chat_notification_banner.dart';
 import '../widgets/chat_status_banner.dart';
@@ -76,6 +77,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       color: context.colors.background,
       child: Column(
         children: [
+          ChatFindShortcut(accountId: accountId),
           ChatStatusBanner(accountId: accountId),
           const ChatNotificationBanner(),
           Expanded(

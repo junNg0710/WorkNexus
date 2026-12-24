@@ -1,79 +1,99 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_message.dart';
+import '../../domain/entities/chat_user.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
 import 'attachment_download.dart';
 import 'cancel_download_button.dart';
-import 'chat_file_action_button.dart';
 import 'chat_labels.dart';
 import 'chat_media_grid_thumb.dart';
+import 'chat_sent_line.dart';
+import 'chat_view_in_chat_button.dart';
+import 'message_context_menu.dart';
 
-/// Images and videos of a chat as a grid of square thumbnails; a tap opens
-/// the image viewer (browsing the chat's images) or plays the video.
-class ChatMediaGrid extends StatelessWidget {
-  const ChatMediaGrid({
+/// One line of the grid of a chat's images and videos, as square thumbnails;
+/// a tap opens the image viewer (browsing the chat's images) or plays the
+/// video, and pointing at one offers the way to its message ([onView]). A
+/// line and not the whole grid: a thumbnail may load its picture in full, so
+/// only those scrolled to are built.
+class ChatMediaLine extends StatelessWidget {
+  const ChatMediaLine({
     super.key,
     required this.accountId,
     required this.media,
-    this.columns = 4,
+    required this.images,
+    required this.onView,
   });
+
+  /// How many stand in a line.
+  static const columns = 3;
 
   final String accountId;
 
-  /// Image messages and video file messages, newest first.
+  /// Image messages and video file messages, at most [columns] of them.
   final List<ChatMessage> media;
-  final int columns;
+
+  /// Every image of the chat, which the viewer browses.
+  final List<ImageContent> images;
+
+  /// Goes to the message a picture came in; null when there is none to go to.
+  final VoidCallback? Function(ChatMessage message) onView;
 
   @override
-  Widget build(BuildContext context) {
-    final s = context.spacing;
-    final images = [
+  Widget build(BuildContext context) => Row(
+    spacing: context.spacing.xs,
+    children: [
       for (final m in media)
-        if (m.content case final ImageContent image) image,
-    ];
-    return GridView.count(
-      crossAxisCount: columns,
-      mainAxisSpacing: s.xs,
-      crossAxisSpacing: s.xs,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        for (final m in media)
-          ChatMediaGridThumb(
-            accountId: accountId,
-            chatGid: m.chatGid,
-            content: m.content,
-            images: images,
+        Expanded(
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: ChatMediaGridThumb(
+              accountId: accountId,
+              chatGid: m.chatGid,
+              content: m.content,
+              images: images,
+              onView: onView(m),
+            ),
           ),
-      ],
-    );
-  }
+        ),
+      for (var i = media.length; i < columns; i++) const Spacer(),
+    ],
+  );
 }
 
-/// One shared file: extension badge, name, size and date; a tap downloads
-/// (when needed) and opens it.
+/// One shared file: extension badge, name, who sent it, when and its size; a
+/// tap downloads (when needed) and opens it, a right-click saves it or shows
+/// where it is.
 class ChatFileRow extends ConsumerWidget {
-  const ChatFileRow({super.key, required this.message, required this.file});
+  const ChatFileRow({
+    super.key,
+    required this.message,
+    required this.file,
+    required this.users,
+    required this.onView,
+  });
 
   final ChatMessage message;
   final FileContent file;
+  final Map<int, ChatUser> users;
+
+  /// Goes to the message it came in; null when there is none to go to.
+  final VoidCallback? onView;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final s = context.spacing;
-    final date = DateFormat.yMd(
-      Localizations.localeOf(context).toString(),
-    ).format(message.sentAt);
     final key = (accountId: message.accountId, content: file);
     final downloading = ref.watch(
       chatDownloadingProvider.select((d) => d.contains(key)),
@@ -81,7 +101,7 @@ class ChatFileRow extends ConsumerWidget {
     final progress = downloading
         ? ref.watch(chatDownloadProgressProvider(key)).value ?? 0
         : null;
-    final cached = ref.watch(chatAttachmentCachedProvider(key)).value;
+    final cached = ref.watch(chatAttachmentCachedProvider(key)).value ?? false;
     final l = AppL10n.of(context);
     return InkWell(
       mouseCursor: WidgetStateMouseCursor.clickable,
@@ -95,16 +115,49 @@ class ChatFileRow extends ConsumerWidget {
               file: file,
               chatGid: message.chatGid,
             ),
+      onSecondaryTapUp: downloading
+          ? null
+          : (tap) => showMessageContextMenu(
+              context,
+              at: tap.globalPosition,
+              // The same as the file's message offers.
+              actions: [
+                (
+                  icon: LucideIcons.download300,
+                  tooltip: l.chatSaveAs,
+                  destructive: false,
+                  onTap: () => saveAttachment(
+                    context,
+                    ref,
+                    accountId: message.accountId,
+                    content: file,
+                    name: file.name,
+                  ),
+                ),
+                if (cached)
+                  (
+                    icon: LucideIcons.folder300,
+                    tooltip: l.chatShowInFolder,
+                    destructive: false,
+                    onTap: () => revealAttachment(
+                      context,
+                      ref,
+                      accountId: message.accountId,
+                      content: file,
+                    ),
+                  ),
+              ],
+            ),
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: s.sm),
+        padding: EdgeInsets.symmetric(vertical: s.md),
         child: Row(
           children: [
             Container(
-              width: s.xl6,
-              height: s.xl6,
+              width: context.sizes.controlLg,
+              height: context.sizes.controlLg,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: c.accent,
+                color: context.chatColors.inset,
                 borderRadius: BorderRadius.circular(context.radii.md),
               ),
               child: downloading
@@ -112,13 +165,13 @@ class ChatFileRow extends ConsumerWidget {
                       dimension: s.xl3,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: c.onAccent,
+                        color: c.textSecondary,
                       ),
                     )
                   : Text(
                       chatFileBadge(file.name),
                       style: context.typography.captionStrong.copyWith(
-                        color: c.onAccent,
+                        color: c.textSecondary,
                       ),
                     ),
             ),
@@ -131,19 +184,24 @@ class ChatFileRow extends ConsumerWidget {
                     file.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.typography.body.copyWith(
+                    style: context.typography.bodyStrong.copyWith(
                       color: c.textPrimary,
                     ),
                   ),
-                  Text(
-                    progress == null
-                        ? '${formatFileSize(file.size)} · $date'
-                        : formatTransfer(file.size, progress),
-                    style: context.typography.caption.copyWith(
-                      color: c.textSecondary,
+                  if (progress == null)
+                    ChatSentLine(
+                      users: users,
+                      senderId: message.senderId,
+                      at: message.sentAt,
+                      more: formatFileSize(file.size),
+                    )
+                  else ...[
+                    Text(
+                      formatTransfer(file.size, progress),
+                      style: context.typography.bodySm.copyWith(
+                        color: c.textSecondary,
+                      ),
                     ),
-                  ),
-                  if (progress != null) ...[
                     SizedBox(height: s.xs),
                     LinearProgressIndicator(
                       value: progress,
@@ -162,34 +220,8 @@ class ChatFileRow extends ConsumerWidget {
                   content: file,
                 ),
               )
-            else ...[
-              // The same actions as the file's message.
-              if (cached == true) ...[
-                SizedBox(width: s.md),
-                ChatFileActionButton(
-                  icon: LucideIcons.folder300,
-                  tooltip: l.chatShowInFolder,
-                  onPressed: () => revealAttachment(
-                    context,
-                    ref,
-                    accountId: message.accountId,
-                    content: file,
-                  ),
-                ),
-              ],
-              SizedBox(width: s.md),
-              ChatFileActionButton(
-                icon: LucideIcons.download300,
-                tooltip: l.chatSaveAs,
-                onPressed: () => saveAttachment(
-                  context,
-                  ref,
-                  accountId: message.accountId,
-                  content: file,
-                  name: file.name,
-                ),
-              ),
-            ],
+            else if (onView case final view?)
+              ChatViewInChatButton(onTap: view),
           ],
         ),
       ),

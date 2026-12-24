@@ -109,7 +109,7 @@ class _ProjectNode extends ConsumerWidget {
               (c) => c.zentaoProject(accountId, project.id),
             ),
           ),
-          labelStyle: context.typography.mono.copyWith(
+          labelStyle: context.typography.bodySm.copyWith(
             fontWeight: FontWeight.w500,
             color: context.colors.textPrimary,
           ),

@@ -29,6 +29,25 @@ class RenderBoardToolbar extends RenderBox
     markNeedsLayout();
   }
 
+  /// The widest the search grows here ([searchMaxWidth] unless set).
+  double get maxSearchWidth => _maxSearchWidth;
+  double _maxSearchWidth = searchMaxWidth;
+  set maxSearchWidth(double value) {
+    if (value == _maxSearchWidth) return;
+    _maxSearchWidth = value;
+    markNeedsLayout();
+  }
+
+  /// When set, the search takes this much plus half of what is left over,
+  /// the other half staying empty (the 2.0 toolbar's spacer); else all of it.
+  double? get searchBasis => _searchBasis;
+  double? _searchBasis;
+  set searchBasis(double? value) {
+    if (value == _searchBasis) return;
+    _searchBasis = value;
+    markNeedsLayout();
+  }
+
   /// Narrower than this, the search leaves the row instead of squeezing.
   static const searchMinWidth = 160.0;
   static const searchMaxWidth = 480.0;
@@ -87,7 +106,7 @@ class RenderBoardToolbar extends RenderBox
   @override
   double computeMaxIntrinsicWidth(double height) =>
       _intrinsicWidth(_layouts.first) +
-      (_search == null ? 0 : _gap + searchMaxWidth);
+      (_search == null ? 0 : _gap + _maxSearchWidth);
 
   @override
   double computeMinIntrinsicHeight(double width) =>
@@ -152,9 +171,11 @@ class RenderBoardToolbar extends RenderBox
     if (withSearch && search != null) {
       final room =
           maxWidth - leftWidth - rightWidth - _gap * (left.isEmpty ? 1 : 2);
+      final basis = _searchBasis;
+      final share = basis == null || room <= basis ? room : (room + basis) / 2;
       searchWidth = room.isFinite
-          ? math.min(room, searchMaxWidth)
-          : searchMaxWidth;
+          ? math.min(share, _maxSearchWidth)
+          : _maxSearchWidth;
       search.layout(
         BoxConstraints.tightFor(width: searchWidth).enforce(natural),
         parentUsesSize: true,

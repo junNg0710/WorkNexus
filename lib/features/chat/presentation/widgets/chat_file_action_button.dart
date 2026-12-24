@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import 'chat_bubble_theme.dart';
 
-/// A small bordered square with an icon, beside a file in a bubble (show in
+/// A small icon button beside a file in a bubble (show in
 /// folder, save as).
 class ChatFileActionButton extends StatelessWidget {
   const ChatFileActionButton({
@@ -31,11 +32,9 @@ class ChatFileActionButton extends StatelessWidget {
         height: s.xl5 + s.xs,
         onTap: onPressed,
         borderRadius: BorderRadius.circular(context.radii.sm),
-        border: Border.all(color: ink.withValues(alpha: 0.45)),
-        hoverBorder: Border.all(color: ink),
         hoverColor: context.colors.hoverFill,
         child: Center(
-          child: Icon(icon, size: s.xl2, color: ink),
+          child: Icon(icon, size: context.sizes.iconMd, color: ink),
         ),
       ),
     );

@@ -42,7 +42,7 @@ class GitHubPrMergePanel extends StatelessWidget {
 
     final decoration = BoxDecoration(
       color: c.card,
-      borderRadius: BorderRadius.circular(context.radii.md),
+      borderRadius: BorderRadius.circular(context.radii.lg),
       border: Border.all(color: c.border),
     );
 
@@ -50,7 +50,10 @@ class GitHubPrMergePanel extends StatelessWidget {
       return DecoratedBox(
         decoration: decoration,
         child: Padding(
-          padding: EdgeInsets.all(context.spacing.lg),
+          padding: EdgeInsets.symmetric(
+            horizontal: context.spacing.xl2,
+            vertical: context.spacing.lg,
+          ),
           child: Wrap(
             spacing: context.spacing.md,
             runSpacing: context.spacing.md,
@@ -86,7 +89,10 @@ class GitHubPrMergePanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: EdgeInsets.all(context.spacing.lg),
+            padding: EdgeInsets.symmetric(
+              horizontal: context.spacing.xl2,
+              vertical: context.spacing.lg,
+            ),
             child: Wrap(
               spacing: context.spacing.md,
               runSpacing: context.spacing.md,
@@ -125,9 +131,11 @@ class GitHubPrMergePanel extends StatelessWidget {
           ),
           Container(
             width: double.infinity,
-            padding: EdgeInsets.all(context.spacing.lg),
+            padding: EdgeInsets.symmetric(
+              horizontal: context.spacing.xl2,
+              vertical: context.spacing.lg,
+            ),
             decoration: BoxDecoration(
-              color: c.surfaceSubtle,
               border: Border(top: context.hairlineSide),
             ),
             child: Column(

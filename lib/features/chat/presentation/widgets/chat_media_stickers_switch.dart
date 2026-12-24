@@ -26,7 +26,7 @@ class ChatMediaStickersSwitch extends ConsumerWidget {
       onChanged: shown.hasValue || shown.hasError
           ? (on) => setChatMediaStickersShown(context, ref, on)
           : null,
-      padding: EdgeInsets.symmetric(horizontal: s.xl, vertical: s.md),
+      padding: EdgeInsets.only(bottom: s.xl),
     );
   }
 }

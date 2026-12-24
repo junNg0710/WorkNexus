@@ -8,6 +8,7 @@ import '../../../../shared/board/presentation/widgets/paged_column_footer.dart';
 import '../../domain/value_objects/zentao_bug_stream.dart';
 import '../providers/zentao_board_providers.dart';
 import '../providers/zentao_bug_streams.dart';
+import '../providers/zentao_bug_view_visible_provider.dart';
 
 /// The end of a bug column whose view has more pages: loads the next pages of
 /// the view [column] draws on.
@@ -21,18 +22,7 @@ class ZenTaoBugColumnFooter extends ConsumerWidget {
     final controller = ref.read(zentaoBugStreamsProvider.notifier);
     final related = ref.watch(zentaoBugRelatedProvider);
     final view = ZenTaoBugStream.of(column, related: related);
-    // One view feeds several columns (To close → Resolved, Postponed,
-    // Non-fix; Assigned to me → all of them): what it has turned up is the
-    // cards across all of them.
-    final visible = ref.watch(
-      zentaoBugBoardProvider.select(
-        (board) => board.columns
-            .where(
-              (c) => ZenTaoBugStream.of(c.column, related: related) == view,
-            )
-            .fold(0, (sum, c) => sum + c.count),
-      ),
-    );
+    final visible = ref.watch(zentaoBugViewVisibleProvider(view));
     return PagedColumnFooter(
       stream: ref.watch(zentaoBugColumnStreamProvider(column)),
       visible: visible,
@@ -40,6 +30,11 @@ class ZenTaoBugColumnFooter extends ConsumerWidget {
       errorText: AppL10n.of(context).bugTabLoadFailed,
       onLoadMore: () => controller.loadMore(view, visible: visible),
       onRetry: () => controller.retry(view),
+      // A switch to another product or execution draws its cards from the
+      // database at once; their first page changes them in place.
+      quietFirstPage: ref.watch(
+        scopedTicketsProvider.select((t) => t.isNotEmpty),
+      ),
     );
   }
 }

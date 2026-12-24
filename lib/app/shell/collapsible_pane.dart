@@ -25,6 +25,7 @@ class CollapsiblePane extends ConsumerWidget {
     required this.icon,
     required this.label,
     required this.child,
+    this.strip = true,
   });
 
   final String paneKey;
@@ -34,6 +35,10 @@ class CollapsiblePane extends ConsumerWidget {
   final String label;
   final Widget child;
 
+  /// Off for a page that carries its own toggle in its header: folded, the
+  /// pane then leaves nothing behind.
+  final bool strip;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final collapsed = ref.watch(
@@ -42,7 +47,7 @@ class CollapsiblePane extends ConsumerWidget {
     return Stack(
       children: [
         Offstage(offstage: collapsed, child: child),
-        if (collapsed)
+        if (collapsed && strip)
           _Strip(
             icon: icon,
             label: label,

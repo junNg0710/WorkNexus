@@ -14,6 +14,7 @@ import 'app/tool_registry.dart';
 import 'core/data/mappers/mappers.dart';
 import 'core/database/database.dart';
 import 'core/database/database_seeder.dart';
+import 'core/di/hidden_sticker_packs.dart';
 import 'core/di/person_directory_provider.dart';
 import 'core/di/providers.dart';
 import 'core/domain/repositories/person_directory.dart';
@@ -32,10 +33,14 @@ import 'core/platform/desktop_tray_service.dart';
 import 'core/platform/desktop_window_service.dart';
 import 'core/platform/linux_desktop_entry.dart';
 import 'core/settings/app_settings.dart';
+import 'core/tools/ci_jobs.dart';
 import 'core/tools/tool_registry_provider.dart';
 import 'features/chat/presentation/widgets/chat_panels.dart';
 import 'features/chat/presentation/widgets/chat_person_chip.dart';
 import 'features/chat/presentation/widgets/send_to_chat_dialog.dart';
+import 'features/ci/presentation/providers/ci_providers.dart';
+import 'features/panic_switch/domain/panic_switch_constants.dart';
+import 'features/panic_switch/presentation/providers/panic_switch_providers.dart';
 import 'features/translation/domain/repositories/translation_api_config_repository.dart';
 import 'shared/sync/data/sync_coordinator.dart';
 import 'tools/zentao/presentation/providers/zentao_spotlight_providers.dart';
@@ -106,6 +111,8 @@ Future<void> main(List<String> arguments) async {
       overrides: [
         // Default tool registry (Phase 4 registers tool modules)
         toolRegistryProvider.overrideWithValue(defaultToolRegistry),
+        // Builds linked in chat, read from the CI server set up in Settings.
+        ciJobsProvider.overrideWith(RiverpodCiJobs.new),
         // Seed settings from drift and persist every change back to it. Settings
         // are reactive UI state (Riverpod), so they stay a provider override.
         translatesWithApiKeyProvider.overrideWith(
@@ -139,9 +146,28 @@ Future<void> main(List<String> arguments) async {
                 avatarSize: avatarSize,
               ),
         ),
+        personNameBuilderProvider.overrideWithValue(
+          (context, {required accountId, required name, style}) =>
+              ChatPersonName(accountId: accountId, name: name, style: style),
+        ),
+        personChatLinkBuilderProvider.overrideWithValue(
+          (context, {required accountId, required name, required builder}) =>
+              ChatPersonChatLink(
+                accountId: accountId,
+                name: name,
+                builder: builder,
+              ),
+        ),
         personChatButtonBuilderProvider.overrideWithValue(
           (context, {required accountId, required name}) =>
               ChatPersonChatButton(accountId: accountId, name: name),
+        ),
+        // The team's sticker set goes with Focus mode: shown only while the
+        // feature is offered here and switched on.
+        hiddenStickerPacksProvider.overrideWith(
+          (ref) => ref.watch(panicSwitchOnProvider)
+              ? const <String>{}
+              : const {PanicSwitchConstants.stickerPack},
         ),
         // A ticket's "Send to chat" opens chat's picker without importing it.
         sendToChatProvider.overrideWithValue(SendToChatDialog.show),

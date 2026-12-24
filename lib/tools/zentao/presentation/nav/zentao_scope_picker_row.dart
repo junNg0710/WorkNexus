@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../shared/shell_pane/scope_rows.dart';
+import 'zentao_pane_rows.dart';
 
 /// The last row of the side panel's products / executions: opens the
 /// header's picker ([popover]) beside the panel, so a product or execution
@@ -30,8 +30,8 @@ class _ZenTaoScopePickerRowState extends State<ZenTaoScopePickerRow> {
     controller: _menu,
     alignmentOffset: const Offset(0, 4),
     menuChildren: [widget.popover(_menu.close)],
-    builder: (context, controller, _) => ScopeRow(
-      name: widget.label,
+    builder: (context, controller, _) => ZenTaoPaneRow(
+      label: widget.label,
       icon: LucideIcons.search300,
       onTap: () => controller.isOpen ? controller.close() : controller.open(),
     ),

@@ -12,11 +12,11 @@ import 'chat_composer_controller.dart';
 class ChatAutoReplyTrigger extends ConsumerStatefulWidget {
   const ChatAutoReplyTrigger({
     super.key,
-    required this.draftKey,
+    required this.thread,
     required this.text,
   });
 
-  final ChatComposerKey draftKey;
+  final ChatThreadKey thread;
   final ChatComposerController text;
 
   @override
@@ -50,15 +50,15 @@ class _ChatAutoReplyTriggerState extends ConsumerState<ChatAutoReplyTrigger> {
   void _typed() {
     if (!mounted) return;
     ref
-        .read(chatAutoReplyProvider(widget.draftKey).notifier)
+        .read(chatAutoReplyProvider(widget.thread).notifier)
         .draftChanged(empty: widget.text.isBlank);
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(chatAutoReplyProvider(widget.draftKey));
+    ref.watch(chatAutoReplyProvider(widget.thread));
     // Watched so the names are loaded by the time a run starts.
-    ref.watch(chatAiPeopleProvider(widget.draftKey.chat.accountId));
+    ref.watch(chatAiPeopleProvider(widget.thread.accountId));
     return const SizedBox.shrink();
   }
 }

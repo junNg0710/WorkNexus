@@ -1,9 +1,12 @@
 import 'dart:typed_data';
 
 import '../../error/result.dart';
+import '../entities/ticket.dart';
 import '../entities/zentao_ticket_form.dart';
+import '../value_objects/comment_receipt.dart';
 
-/// Creates and edits ZenTao bugs and tasks through ZenTao's own web forms.
+/// Creates, edits and comments on ZenTao bugs and tasks through ZenTao's own web
+/// forms.
 abstract interface class ZenTaoTicketEditor {
   /// A new bug's form in product [productId] (`'0'`: the one ZenTao has
   /// current): a copy of bug [copyOf], or filed against execution
@@ -73,6 +76,14 @@ abstract interface class ZenTaoTicketEditor {
     TaskDraft draft, {
     required String uid,
   });
+
+  /// Posts comment [body] (HTML, may be empty) on [ticket] with [files]
+  /// attached, and answers what ZenTao kept of them; its thread is stored.
+  Future<Result<CommentReceipt>> postCommentWithFiles(
+    Ticket ticket,
+    String body,
+    List<DraftFile> files,
+  );
 
   /// An image in a description (behind ZenTao's sign-in), or null.
   Future<Uint8List?> loadImage(String accountId, String url);

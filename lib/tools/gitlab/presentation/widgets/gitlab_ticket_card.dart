@@ -5,6 +5,7 @@ import '../../../../core/di/providers.dart';
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/provider_type.dart';
 import '../../../../core/navigation/navigation_providers.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -60,7 +61,9 @@ class GitLabTicketCard extends ConsumerWidget {
       child: HoverSurface(
         onTap: pending
             ? null
-            : () => ref.read(appNavProvider.notifier).openTicket(ticket.id),
+            : () => ref
+                  .read(appNavProvider.notifier)
+                  .openTicket(ticket.id, among: TicketSequence.of(context)),
         color: bg,
         borderRadius: BorderRadius.circular(context.radii.card),
         border: border,

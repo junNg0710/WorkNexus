@@ -8,12 +8,14 @@ import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/provider_type.dart';
 import '../../../../core/navigation/navigation_providers.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/tools/tool_module.dart';
 import '../../../../core/widgets/hover_surface.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/board/domain/usecases/is_assigned_to_me.dart';
 import '../../../../shared/board/presentation/widgets/board_toolbar.dart';
 import '../../domain/value_objects/gitlab_item_kind.dart';
@@ -89,16 +91,19 @@ class GitlabIssuesSection extends ConsumerWidget {
       if (issues.isEmpty) {
         body = Center(
           child: Text(
-            'No issues in this view',
+            AppL10n.of(context).noIssuesInView,
             style: context.typography.caption.copyWith(color: c.textSecondary),
           ),
         );
       } else {
-        body = ListView.separated(
-          padding: EdgeInsets.all(s.md),
-          itemCount: issues.length,
-          separatorBuilder: (_, _) => SizedBox(height: s.xs),
-          itemBuilder: (context, i) => _IssueRow(ticket: issues[i]),
+        body = TicketSequence(
+          ids: [for (final t in issues) t.id],
+          child: ListView.separated(
+            padding: EdgeInsets.all(s.md),
+            itemCount: issues.length,
+            separatorBuilder: (_, _) => SizedBox(height: s.xs),
+            itemBuilder: (context, i) => _IssueRow(ticket: issues[i]),
+          ),
         );
       }
     }
@@ -142,7 +147,9 @@ class _IssueRow extends ConsumerWidget {
     final subtitle = '#${ticket.externalKey} · $project';
 
     return HoverSurface(
-      onTap: () => ref.read(appNavProvider.notifier).openTicket(ticket.id),
+      onTap: () => ref
+          .read(appNavProvider.notifier)
+          .openTicket(ticket.id, among: TicketSequence.of(context)),
       selected: isSelected,
       borderRadius: BorderRadius.circular(context.radii.sm),
       padding: EdgeInsets.symmetric(horizontal: s.md, vertical: s.sm),

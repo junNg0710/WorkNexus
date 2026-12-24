@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/settings/chat_appearance.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/chat_backdrop.dart';
+import '../../../../core/theme/chat_colors.dart';
+import '../../../../core/theme/chat_preview_colors.dart';
 import '../../../../core/theme/chat_style_palette.dart';
 import 'bubble_tail.dart';
 import 'chat_avatar.dart';
@@ -14,30 +17,42 @@ ChatStyle chatStyleSpec(
   ChatAppearance appearance,
   BuildContext context, {
   required bool dark,
+  ChatBackdrop backdrop = ChatBackdrop.plain,
 }) {
   final r = context.radii;
   return switch (appearance) {
     ChatAppearance.worknexus => ChatStyle(
-      palette: ChatStylePalette.fromTheme(context.colors),
+      palette: ChatStylePalette.fromTheme(
+        context.colors,
+        context.chatColors,
+        backdrop: backdrop,
+      ),
       avatar: ChatAvatarPlacement.firstOfRun,
       avatarShape: ChatAvatarShape.circle,
       avatarSize: 32,
       ownAvatar: false,
       avatarInDirectChats: true,
-      name: ChatNamePlacement.aboveBubble,
-      time: ChatTimePlacement.belowContent,
+      name: ChatNamePlacement.header,
+      time: ChatTimePlacement.header,
       quote: ChatQuotePlacement.inside,
-      separator: ChatSeparatorStyle.hairline,
+      separator: ChatSeparatorStyle.plain,
       separatorGap: null,
-      radius: r.lg,
-      joinRadius: r.xs,
+      radius: r.bubble,
+      joinRadius: r.bubbleJoin,
       tail: null,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      maxWidth: 560,
-      runGap: 2,
+      maxWidth: 680,
+      wideWidth: 840,
+      runGap: 4,
       groupGap: 16,
-      fontSize: 13,
+      fontSize: 14,
       ticks: false,
+      stateUnder: true,
+      runFromFirst: true,
+      labelSize: 12.5,
+      metaSize: 11.5,
+      cardsOutside: true,
+      emojiSize: 30,
     ),
     ChatAppearance.telegram => ChatStyle(
       palette: dark
@@ -139,21 +154,28 @@ ChatStyle chatStyleSpec(
       ticks: false,
     ),
     ChatAppearance.tbchat => ChatStyle(
-      palette: dark
-          ? ChatStylePalette.tbchatDark
-          : ChatStylePalette.tbchatLight,
+      palette:
+          (dark ? ChatStylePalette.tbchatDark : ChatStylePalette.tbchatLight)
+              .withBackground(
+                context.chatColors.canvas,
+                nameMeta: ChatStylePalette.metaOn(context.colors, backdrop),
+                nameShadow: ChatStylePalette.shadowOn(context.colors, backdrop),
+              ),
       avatar: ChatAvatarPlacement.firstOfRun,
       avatarShape: ChatAvatarShape.circle,
       avatarSize: 40,
       ownAvatar: false,
       avatarInDirectChats: false,
       name: ChatNamePlacement.aboveRow,
-      time: ChatTimePlacement.insideAligned,
+      time: ChatTimePlacement.header,
       quote: ChatQuotePlacement.inside,
       separator: ChatSeparatorStyle.pill,
       separatorGap: null,
-      radius: 12,
-      joinRadius: 12,
+      // The same corner on bubbles, pictures and ticket cards.
+      radius: 8,
+      joinRadius: 8,
+      cardRadius: 8,
+      blockRadius: 6,
       // TBChat points a small triangle near the top at the avatar, with
       // every corner rounded (not Telegram's curl at the bottom).
       tail: BubbleTailKind.triangleTop,
@@ -163,6 +185,11 @@ ChatStyle chatStyleSpec(
       groupGap: 16,
       fontSize: 15,
       ticks: false,
+      stateUnder: true,
+      runFromFirst: true,
+      previewFill: dark
+          ? ChatPreviewColors.tbchatDark
+          : ChatPreviewColors.tbchatLight,
     ),
   };
 }

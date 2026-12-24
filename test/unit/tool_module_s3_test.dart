@@ -13,6 +13,7 @@ import 'package:work_nexus/core/domain/value_objects/priority.dart';
 import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
 import 'package:work_nexus/core/domain/value_objects/unified_status.dart';
 import 'package:work_nexus/core/error/result.dart';
+import 'package:work_nexus/core/theme/app_colors.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/core/tools/tool_module.dart';
@@ -124,6 +125,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Fake Custom Tool Detail Body'), findsOneWidget);
+
+      // The panel's left edge is drawn over its body, so a body with its
+      // own fill can't hide it against the dimmed page.
+      final edge = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey('detail-panel-edge')),
+      );
+      expect(edge.position, DecorationPosition.foreground);
+      final border = (edge.decoration as BoxDecoration).border! as Border;
+      expect(
+        border.left.color,
+        tester.element(find.byType(DetailPanel)).colors.borderStrong,
+      );
     },
   );
 }

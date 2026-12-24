@@ -7,13 +7,15 @@ import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/navigation/ticket_editor_route.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/app_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/zentao_scope_title_provider.dart';
-import '../providers/zentao_table_providers.dart';
 import 'zentao_execution_popover.dart';
+import 'zentao_new_ticket_button.dart';
+import 'zentao_page_counts.dart';
+import 'zentao_pane_toggle.dart';
 
 /// Top Viewport Header for ZenTao Tasks (specs.md §5.1):
 /// Interactive scope dropdown selector `[■] {scopeTitle} ▾`, caption (Tasks · [count]),
@@ -52,101 +54,91 @@ class _ZentaoTaskSectionHeaderState
     );
     // Only until the section has picked an execution.
     final displayTitle = scopeTitle ?? l.zentaoProjectsGroup;
-    final taskTable = ref.watch(zentaoTaskTableProvider);
-    final taskCount = taskTable.rows.length;
 
-    return Container(
-      color: c.surface,
-      padding: EdgeInsets.symmetric(horizontal: s.xl, vertical: s.md),
-      child: Row(
-        children: [
-          MenuAnchor(
-            controller: _menuController,
-            alignmentOffset: const Offset(0, 6),
-            menuChildren: [
-              ZenTaoExecutionPopover(
-                account: widget.account,
-                onClose: _menuController.close,
-              ),
-            ],
-            builder: (context, controller, child) {
-              return InkWell(
-                onTap: () {
-                  if (controller.isOpen) {
-                    controller.close();
-                  } else {
-                    controller.open();
-                  }
-                },
-                borderRadius: BorderRadius.circular(context.radii.sm),
-                hoverColor: c.surfaceSubtle,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: s.xs,
-                    vertical: s.xxs,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 14,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          color: c.accent,
-                          borderRadius: BorderRadius.circular(context.radii.xs),
-                        ),
-                      ),
-                      SizedBox(width: s.sm),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: Text(
-                          displayTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.typography.titleLg.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: c.textPrimary,
+    return SizedBox(
+      height: context.sizes.pageHeader,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(s.xl, 0, s.xl3, 0),
+        child: Row(
+          spacing: s.md,
+          children: [
+            ZenTaoPaneToggle(
+              accountId: widget.account.id,
+              section: widget.location.section,
+            ),
+            MenuAnchor(
+              controller: _menuController,
+              alignmentOffset: const Offset(0, 6),
+              menuChildren: [
+                ZenTaoExecutionPopover(
+                  account: widget.account,
+                  onClose: _menuController.close,
+                ),
+              ],
+              builder: (context, controller, child) {
+                return InkWell(
+                  mouseCursor: WidgetStateMouseCursor.clickable,
+                  onTap: () {
+                    if (controller.isOpen) {
+                      controller.close();
+                    } else {
+                      controller.open();
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(context.radii.sm),
+                  hoverColor: c.surfaceSubtle,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: s.xs,
+                      vertical: s.xxs,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: Text(
+                            displayTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.typography.pageTitle.copyWith(
+                              color: c.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
-                      SizedBox(width: s.xs),
-                      Icon(
-                        controller.isOpen
-                            ? LucideIcons.chevronUp300
-                            : LucideIcons.chevronDown300,
-                        size: 18,
-                        color: c.textSecondary,
-                      ),
-                    ],
+                        SizedBox(width: s.xs),
+                        Icon(
+                          controller.isOpen
+                              ? LucideIcons.chevronUp300
+                              : LucideIcons.chevronDown300,
+                          size: context.sizes.iconMd,
+                          color: c.textSecondary,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-          SizedBox(width: s.md),
-          Text(
-            '${l.tasks} · $taskCount',
-            style: context.typography.body.copyWith(color: c.textTertiary),
-          ),
-          const Spacer(),
-          AppButton.filled(
-            size: AppButtonSize.small,
-            icon: LucideIcons.plus300,
-            onPressed: () => ref
-                .read(appNavProvider.notifier)
-                .openEditor(
-                  NewTaskRoute(
-                    accountId: widget.account.id,
-                    // Filed into the open execution, not ZenTao's current one.
-                    // A title means the open execution is the picked one.
-                    executionId: scopeTitle == null
-                        ? '0'
-                        : widget.location.scopeId ?? '0',
+                );
+              },
+            ),
+            const ZenTaoPageCountsLine(bugs: false),
+            const Spacer(),
+            ZenTaoNewTicketButton(
+              label: l.newTask,
+              onPressed: () => ref
+                  .read(appNavProvider.notifier)
+                  .openEditor(
+                    NewTaskRoute(
+                      accountId: widget.account.id,
+                      // Filed into the open execution, not ZenTao's current one.
+                      // A title means the open execution is the picked one.
+                      executionId: scopeTitle == null
+                          ? '0'
+                          : widget.location.scopeId ?? '0',
+                    ),
                   ),
-                ),
-            child: Text(l.newTask),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -49,10 +49,14 @@ class ZenTaoSelectAllCell extends ConsumerWidget {
     super.key,
     required this.rows,
     required this.bugs,
+    this.small = false,
   });
 
   final List<Ticket> rows;
   final bool bugs;
+
+  /// The smaller mark, as on a 2.0 list's rows.
+  final bool small;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -61,6 +65,7 @@ class ZenTaoSelectAllCell extends ConsumerWidget {
     return ZenTaoSelectCell(
       checked: rows.isNotEmpty && rows.every((t) => ticked.contains(t.id)),
       label: AppL10n.of(context).zentaoSelectAllRows,
+      small: small,
       onTap: () =>
           ref.read(selection.notifier).toggleAll(rows.map((t) => t.id)),
     );

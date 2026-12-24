@@ -7,8 +7,11 @@ import '../domain/entities/account.dart';
 import '../domain/entities/ticket.dart';
 import '../domain/value_objects/provider_type.dart';
 import '../navigation/app_nav_state.dart';
+import '../widgets/app_context_menu.dart';
+import 'ticket_action.dart';
 
 export '../navigation/nav_ids.dart' show SectionId, ViewModeId;
+export 'ticket_action.dart';
 
 enum ScopeKind { project, product, repository, library, conversation, none }
 
@@ -118,6 +121,11 @@ abstract class ToolModule {
   /// leaving the viewport the room, e.g. to read a document.
   bool paneCollapsible(ToolLocation location) => false;
 
+  /// Whether the page at [location] folds and unfolds its own pane (a
+  /// toggle in its header), so a folded pane leaves no strip beside the
+  /// rail. Only read where [paneCollapsible] is true.
+  bool paneFoldsAway(ToolLocation location) => false;
+
   /// External web deep link for [location] (e.g. ↗ to open in browser).
   Uri? webUrl(Account account, ToolLocation location) => null;
 
@@ -127,6 +135,10 @@ abstract class ToolModule {
     Account account,
     ToolLocation location,
   ) => null;
+
+  /// The name of the module [ticket] sits in, for its card in a chat; null
+  /// when the tool has none, or until it is known.
+  ProviderListenable<String?>? moduleName(Ticket ticket) => null;
 
   /// Builds the slide-over detail body for [ticket] (only called when
   /// `ticket.providerType == providerType`), or null to use the standard tabbed panel.
@@ -138,6 +150,18 @@ abstract class ToolModule {
 
   /// Builds action buttons for [ticket] in the detail panel, or null if none.
   Widget? buildActions(BuildContext context, Ticket ticket) => null;
+
+  /// What can be done to [ticket] right where it is shown (its card in a
+  /// chat), in the order to offer it; none by default.
+  List<ToolTicketAction> ticketActions(AppL10n l, Ticket ticket) => const [];
+
+  /// What [ticket] adds to the "⋯" menu of its standard detail, below the
+  /// actions every ticket has. Built when the menu opens.
+  List<AppMenuAction> detailMenu(
+    BuildContext context,
+    WidgetRef ref,
+    Ticket ticket,
+  ) => const [];
 
   /// Builds extra header actions or badges (e.g. ZenTao ParentTaskLink), or null if none.
   Widget? buildDetailHeaderExtras(BuildContext context, Ticket ticket) => null;

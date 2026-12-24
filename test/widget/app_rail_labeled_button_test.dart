@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:work_nexus/core/theme/app_colors.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
+import 'package:work_nexus/core/theme/chat_colors.dart';
 import 'package:work_nexus/core/widgets/app_rail_labeled_button.dart';
 
 void main() {
@@ -48,10 +48,10 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('a selected place is in the accent colour', (tester) async {
+  testWidgets('a selected place is in the accent ink', (tester) async {
     await pump(tester, selected: true);
     final context = tester.element(find.text('Claude'));
-    final accent = context.colors.accent;
+    final accent = context.chatColors.ink;
 
     expect(tester.widget<Text>(find.text('Claude')).style?.color, accent);
     expect(

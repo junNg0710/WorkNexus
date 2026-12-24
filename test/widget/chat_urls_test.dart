@@ -47,4 +47,19 @@ void main() {
     expect(chatUrls('https://a.com/?filter[]'), ['https://a.com/?filter[]']);
     expect(chatUrls('[https://a.com/x](https://a.com/x)'), ['https://a.com/x']);
   });
+
+  test("a web app's own pages after #/ are pages of their own", () {
+    expect(
+      chatUrls(
+        'https://ci.example.com/#/jobs/j-1 https://ci.example.com/#/jobs/j-2',
+      ),
+      [
+        'https://ci.example.com/#/jobs/j-1',
+        'https://ci.example.com/#/jobs/j-2',
+      ],
+    );
+    expect(chatUrls('https://a.com/x#top https://a.com/x#end'), [
+      'https://a.com/x#top',
+    ]);
+  });
 }

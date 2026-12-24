@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:work_nexus/app/shell/new_ticket_menu.dart';
@@ -55,11 +54,9 @@ void main() {
           localizationsDelegates: AppL10n.localizationsDelegates,
           supportedLocales: AppL10n.supportedLocales,
           home: const Scaffold(
-            body: NewTicketShortcut(
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: NewTicketRailButton(),
-              ),
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: NewTicketRailButton(),
             ),
           ),
         ),
@@ -94,17 +91,5 @@ void main() {
       const NewTaskRoute(accountId: 'zt'),
     );
     expect(container.read(openTicketIdProvider), isNull);
-  });
-
-  testWidgets('the keyboard shortcut opens the menu', (tester) async {
-    await pump(tester, const [_zentao]);
-
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pumpAndSettle();
-
-    expect(find.text('New bug'), findsOneWidget);
-    expect(find.text('New task'), findsOneWidget);
   });
 }

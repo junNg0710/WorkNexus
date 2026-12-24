@@ -39,7 +39,7 @@ class ChatNotice extends ConsumerWidget {
     final scrimPill = onPicture && !ownPill;
     final filled = ownPill || scrimPill;
     final ink = scrimPill ? context.colors.onScrim : p.separatorText;
-    final caption = context.typography.captionStrong;
+    final caption = context.typography.bodySmStrong;
     final content = message.content;
     final text = content is TextContent
         ? chatNoticeText(content)
@@ -73,6 +73,7 @@ class ChatNotice extends ConsumerWidget {
               quoteBar: ink,
               quoteFill: ink,
               tileFill: ink,
+              mediaLine: ink,
               fontSize: caption.fontSize ?? style.fontSize,
             ),
             child: MentionText(text, accountId: message.accountId),
@@ -91,7 +92,7 @@ class ChatNotice extends ConsumerWidget {
                 ? DecoratedBox(
                     decoration: BoxDecoration(
                       color: scrimPill
-                          ? context.colors.scrim.withValues(alpha: 0.45)
+                          ? context.colors.scrim.withValues(alpha: 0.55)
                           : p.separatorFill,
                       borderRadius: BorderRadius.circular(context.radii.lg),
                     ),

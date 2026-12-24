@@ -8,7 +8,7 @@ import 'package:work_nexus/features/chat/presentation/widgets/chat_composer_cont
 import 'package:work_nexus/features/chat/presentation/widgets/chat_reply_suggestions_bar.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 
-const _key = (chat: (accountId: 'a', chatGid: 'c'), inThread: false);
+const _key = (accountId: 'a', chatGid: 'c');
 
 /// Starts in [initial] instead of asking the AI.
 class _Suggestions extends ChatReplySuggestionsController {
@@ -44,7 +44,7 @@ void main() {
             ),
             home: Scaffold(
               body: ChatReplySuggestionsBar(
-                draftKey: _key,
+                thread: _key,
                 text: text,
                 focus: FocusNode(),
               ),
@@ -58,20 +58,20 @@ void main() {
   ) async {
     await pump(tester, const AsyncData(['Ok anh', 'Chiều nay em push']));
 
-    expect(find.text('Pick one to edit it before sending'), findsOneWidget);
+    expect(find.byTooltip('Replies suggested by AI'), findsOneWidget);
     await tester.tap(find.text('Chiều nay em push'));
     await tester.pump();
 
     expect(text.plainText, 'Chiều nay em push');
-    expect(find.text('Pick one to edit it before sending'), findsNothing);
+    expect(find.byTooltip('Replies suggested by AI'), findsNothing);
   });
 
-  testWidgets('a failure shows in the header, with no replies', (tester) async {
+  testWidgets('a failure shows in place of the replies', (tester) async {
     await pump(tester, const AsyncError('offline', StackTrace.empty));
 
     expect(find.text("The AI couldn't answer: offline"), findsOneWidget);
     expect(find.byType(InkWell), findsWidgets, reason: 'the close button');
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.byTooltip('Hide suggestions'));
     await tester.pump();
     expect(find.textContaining("couldn't answer"), findsNothing);
   });

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../domain/usecases/derive_board_facets.dart';
 import 'filter_facet_groups.dart';
 import 'filter_popover.dart';
+import 'filter_popover_look.dart';
 
 /// Whether the advanced-filter popover is open.
 final advFilterOpenProvider = StateProvider<bool>((ref) => false);
@@ -26,6 +27,8 @@ class FilterPopoverAnchor extends ConsumerStatefulWidget {
     this.statusOption,
     this.catalog,
     this.onPick,
+    this.flat = false,
+    this.peopleNote,
   });
 
   final Widget child;
@@ -40,6 +43,10 @@ class FilterPopoverAnchor extends ConsumerStatefulWidget {
   /// Called after each option the user picks or drops — the owning board
   /// moves to its All view, so a filter applies to every ticket.
   final VoidCallback? onPick;
+
+  /// See [FilterPopoverLook].
+  final bool flat;
+  final String? peopleNote;
 
   @override
   ConsumerState<FilterPopoverAnchor> createState() =>
@@ -115,10 +122,14 @@ class _FilterPopoverAnchorState extends ConsumerState<FilterPopoverAnchor> {
                 },
                 child: Focus(
                   focusNode: _focus,
-                  child: FilterPopover(
-                    statusOption: widget.statusOption,
-                    catalog: widget.catalog,
-                    onPick: widget.onPick,
+                  child: FilterPopoverLook(
+                    flat: widget.flat,
+                    peopleNote: widget.peopleNote,
+                    child: FilterPopover(
+                      statusOption: widget.statusOption,
+                      catalog: widget.catalog,
+                      onPick: widget.onPick,
+                    ),
                   ),
                 ),
               ),

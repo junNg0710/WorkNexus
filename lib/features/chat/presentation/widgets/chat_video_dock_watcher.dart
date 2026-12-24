@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/chat_video_playback.dart';
+import 'messages_behind_input.dart';
 
 /// Watches a chat video's frame in its scrolling list: once less than a
 /// third of it shows while it plays, the video floats over the chat (the
@@ -59,11 +60,9 @@ class _ChatVideoDockWatcherState extends ConsumerState<ChatVideoDockWatcher> {
       return;
     }
     final box = context.findRenderObject();
-    final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
-    if (box is! RenderBox || viewport is! RenderBox) return;
-    if (!box.attached || !viewport.attached) return;
+    final view = CoveredListBottom.visibleListOf(context);
+    if (box is! RenderBox || !box.attached || view == null) return;
     final frame = box.localToGlobal(Offset.zero) & box.size;
-    final view = viewport.localToGlobal(Offset.zero) & viewport.size;
     final shown = frame.intersect(view);
     final visible = shown.isEmpty || frame.height <= 0
         ? 0.0

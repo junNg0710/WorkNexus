@@ -19,9 +19,16 @@ import '../providers/board_sort_provider.dart';
 /// its direction; a menu of [fields] to pick another, or the same one again
 /// to flip the direction.
 class BoardSortButton extends ConsumerStatefulWidget {
-  const BoardSortButton({super.key, this.fields = boardSortFields});
+  const BoardSortButton({
+    super.key,
+    this.fields = boardSortFields,
+    this.flat = false,
+  });
 
   final List<TicketSortField> fields;
+
+  /// The 2.0 look: an outline on the page, the label in full ink.
+  final bool flat;
 
   @override
   ConsumerState<BoardSortButton> createState() => _BoardSortButtonState();
@@ -33,8 +40,10 @@ class _BoardSortButtonState extends ConsumerState<BoardSortButton> {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
-    final sort = ref.watch(boardSortProvider);
     final fields = widget.fields;
+    // A board shows the order it keeps: a list's order by status is not one.
+    final shared = ref.watch(boardSortProvider);
+    final sort = fields.contains(shared.field) ? shared : boardSortOf(shared);
     return MenuAnchor(
       controller: _menu,
       style: appMenuAnchorStyle,
@@ -59,6 +68,7 @@ class _BoardSortButtonState extends ConsumerState<BoardSortButton> {
         child: _BoardSortFace(
           sort: sort,
           label: boardSortLabel(l, sort.field),
+          flat: widget.flat,
           onTap: () => menu.isOpen ? menu.close() : menu.open(),
         ),
       ),
@@ -75,8 +85,9 @@ String boardSortLabel(AppL10n l, TicketSortField field) => switch (field) {
   TicketSortField.status => l.status,
   TicketSortField.assignee => l.assignedTo,
   TicketSortField.estimate => l.estimate,
-  TicketSortField.left => l.tableColumnLeft,
+  TicketSortField.left => l.boardSortHoursLeft,
   TicketSortField.resolution => l.resolution,
+  TicketSortField.due => l.boardSortDue,
   TicketSortField.updated => l.updated,
 };
 
@@ -85,25 +96,27 @@ class _BoardSortFace extends StatelessWidget {
     required this.sort,
     required this.label,
     required this.onTap,
+    required this.flat,
   });
 
   final TicketSort sort;
   final String label;
   final VoidCallback onTap;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = context.spacing;
     final changed = sort != boardDefaultSort;
-    final color = changed ? c.accent : c.textSecondary;
+    final color = changed ? c.accent : (flat ? c.textPrimary : c.textSecondary);
     return HoverSurface(
       onTap: onTap,
       height: context.sizes.controlMd,
       padding: EdgeInsets.symmetric(horizontal: s.lg),
-      color: changed ? c.selectionFill : c.surface,
+      color: changed ? c.selectionFill : (flat ? null : c.surface),
       borderRadius: BorderRadius.circular(context.radii.md),
-      border: context.cardBorder,
+      border: flat ? Border.all(color: c.borderStrong) : context.cardBorder,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -118,10 +131,8 @@ class _BoardSortFace extends StatelessWidget {
           Text(
             label,
             maxLines: 1,
-            style: context.typography.bodySm.copyWith(
-              fontWeight: FontWeight.w500,
-              color: color,
-            ),
+            style: (flat ? context.typography.body : context.typography.bodySm)
+                .copyWith(fontWeight: FontWeight.w500, color: color),
           ),
         ],
       ),

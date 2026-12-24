@@ -164,14 +164,14 @@ final chatReplySuggestionsProvider = NotifierProvider.autoDispose
     .family<
       ChatReplySuggestionsController,
       AsyncValue<List<String>>?,
-      ChatComposerKey
+      ChatThreadKey
     >(ChatReplySuggestionsController.new);
 
 class ChatReplySuggestionsController
     extends Notifier<AsyncValue<List<String>>?> {
-  ChatReplySuggestionsController(this.composer);
+  ChatReplySuggestionsController(this.thread);
 
-  final ChatComposerKey composer;
+  final ChatThreadKey thread;
   var _run = 0;
   var _busy = false;
   var _auto = false;
@@ -180,8 +180,7 @@ class ChatReplySuggestionsController
   /// the user.
   bool get auto => _auto;
 
-  String get _key =>
-      'chat-replies:${composer.chat.accountId}:${composer.chat.chatGid}';
+  String get _key => 'chat-replies:${thread.accountId}:${thread.chatGid}';
 
   @override
   AsyncValue<List<String>>? build() {
@@ -206,7 +205,7 @@ class ChatReplySuggestionsController
     _busy = true;
     _auto = auto;
     state = const AsyncLoading();
-    final messages = await _latest(ref, composer.chat, contextMessages);
+    final messages = await _latest(ref, thread, contextMessages);
     final result = await getIt<SuggestChatReplies>()(
       messages,
       key: _key,
@@ -235,17 +234,16 @@ class ChatReplySuggestionsController
 
 /// A rewrite of a composer's draft in progress (true) or not.
 final chatDraftRewriteProvider = NotifierProvider.autoDispose
-    .family<ChatDraftRewriteController, bool, ChatComposerKey>(
+    .family<ChatDraftRewriteController, bool, ChatThreadKey>(
       ChatDraftRewriteController.new,
     );
 
 class ChatDraftRewriteController extends Notifier<bool> {
-  ChatDraftRewriteController(this.composer);
+  ChatDraftRewriteController(this.thread);
 
-  final ChatComposerKey composer;
+  final ChatThreadKey thread;
 
-  String get _key =>
-      'chat-rewrite:${composer.chat.accountId}:${composer.chat.chatGid}';
+  String get _key => 'chat-rewrite:${thread.accountId}:${thread.chatGid}';
 
   var _busy = false;
 
@@ -264,7 +262,7 @@ class ChatDraftRewriteController extends Notifier<bool> {
     required ChatAiPeople people,
   }) async {
     state = _busy = true;
-    final context = await _latest(ref, composer.chat, _kReplyContextMessages);
+    final context = await _latest(ref, thread, _kReplyContextMessages);
     final result = await getIt<RewriteChatDraft>()(
       draft,
       tone: tone,

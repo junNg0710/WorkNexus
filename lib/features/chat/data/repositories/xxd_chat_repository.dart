@@ -305,9 +305,8 @@ class XxdChatRepository implements ChatRepository {
   // ---- reads -------------------------------------------------------------------
   //
   // Drift re-runs a watch on every write to its tables, changed or not (a
-  // read marker, a presence ping, a message in another chat); `distinct`
-  // keeps an unchanged list from re-rendering every consumer. The entities
-  // compare by value.
+  // presence ping, a message in another chat); `distinct` keeps an unchanged
+  // list from re-rendering every consumer. The entities compare by value.
 
   @override
   Stream<List<ChatConversation>> watchConversations(String accountId) =>
@@ -345,27 +344,28 @@ class XxdChatRepository implements ChatRepository {
 
   @override
   Stream<List<ChatMessage>> watchReplies(String accountId, String chatGid) =>
-      withSelfUserId(
-        _local.watchSelfUserId(accountId),
-        _local.watchReplies(accountId, chatGid),
-        (rows, self) => [
-          for (final r in rows) _rows.message(r, selfUserId: self),
-        ],
-      ).distinct(const ListEquality<ChatMessage>().equals);
+      _messages(accountId, _local.watchReplies(accountId, chatGid));
 
   @override
   Stream<Map<int, List<MessageReaction>>> watchReactions(String a, String c) =>
       const ChatReactionsWatcher()(watchReplies(a, c));
 
   @override
-  Stream<List<ChatMessage>> watchAttachments(
+  Stream<List<ChatMessage>> watchAttachments(String a, String c) =>
+      _messages(a, _local.watchAttachments(a, c));
+
+  @override
+  Stream<List<ChatMessage>> watchLinkMessages(String a, String c) =>
+      _messages(a, _local.timeline.watchLinkMessages(a, c));
+
+  Stream<List<ChatMessage>> _messages(
     String accountId,
-    String chatGid,
+    Stream<List<ChatMessageRow>> rows,
   ) => withSelfUserId(
     _local.watchSelfUserId(accountId),
-    _local.watchAttachments(accountId, chatGid),
+    rows,
     (rows, self) => [for (final r in rows) _rows.message(r, selfUserId: self)],
-  );
+  ).distinct(const ListEquality<ChatMessage>().equals);
 
   @override
   Stream<List<ChatUser>> watchUsers(String accountId) => _local

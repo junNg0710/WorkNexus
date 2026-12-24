@@ -106,4 +106,48 @@ void main() {
     expect(find.text('Internal note'), findsNothing);
     expect(find.text('Post to provider'), findsNothing);
   });
+
+  testWidgets('what is being written stays with its ticket', (tester) async {
+    // A related ticket opens in the same panel, in place of this one.
+    final other = ticket.copyWith(id: 'zt:2', externalKey: '2');
+    final shown = ValueNotifier(ticket);
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          for (final t in [ticket, other]) ...[
+            commentsProvider(
+              t.id,
+            ).overrideWith((ref) => Stream.value(const <Comment>[])),
+            activityProvider(
+              t.id,
+            ).overrideWith((ref) => Stream.value(const <ActivityEvent>[])),
+          ],
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(
+            variant: AppThemeVariant.dark,
+            surface: SurfaceStyle.outline,
+            density: AppDensity.comfortable,
+          ),
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          supportedLocales: AppL10n.supportedLocales,
+          home: Scaffold(
+            body: ValueListenableBuilder(
+              valueListenable: shown,
+              builder: (_, t, _) => CommentsSection(
+                ticket: t,
+                imageFallback: ImageFallback.forTicket(t, null),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'about ticket 1');
+    shown.value = other;
+    await tester.pumpAndSettle();
+    expect(find.text('about ticket 1'), findsNothing);
+  });
 }

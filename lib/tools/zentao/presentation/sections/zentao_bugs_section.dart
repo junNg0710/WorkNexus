@@ -4,19 +4,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/domain/entities/account.dart';
 import '../../../../core/navigation/navigation_providers.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/tools/tool_module.dart';
-import '../../../../core/widgets/app_segmented_tabs.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/board/domain/value_objects/saved_view.dart';
-import '../../../../shared/board/presentation/providers/board_providers.dart';
 import '../../domain/value_objects/zentao_bug_browse_type.dart';
+import '../list/zentao_list_view.dart';
 import '../providers/zentao_board_providers.dart';
-import '../providers/zentao_scope_title_provider.dart';
 import '../util/keep_bug_board_product.dart';
+import '../util/zentao_quick_scope.dart';
 import '../widgets/zentao_board_toolbar.dart';
 import '../widgets/zentao_bug_board_view.dart';
 import '../widgets/zentao_bug_section_header.dart';
-import '../widgets/zentao_bug_table_view.dart';
 
 /// The L5 Viewport section for ZenTao Bugs, formatted after slide 02 (specs.md §5.1, §5.2).
 /// Displays Viewport Header (Scope dot, name, count, + New bug), View Mode Tabs,
@@ -46,14 +43,13 @@ class ZentaoBugsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppL10n.of(context);
     final viewMode =
         location.viewModes[location.section] ??
         ref.watch(rememberedViewModeProvider(location.section)) ??
         const ViewModeId('board');
 
-    final filter = ref.watch(filterStateProvider);
-    final isRelated = filter.savedView == SavedView.related;
+    final scope = watchZenTaoQuickScope(ref, bugs: true);
+    final isRelated = scope == ZenTaoQuickScope.related;
     // The chip lives in the per-board filter (a first visit defaults to
     // "related to me"); the bug views that load follow it, or it would be
     // shown over the unclosed views' first pages only.
@@ -75,64 +71,35 @@ class ZentaoBugsSection extends ConsumerWidget {
 
     keepBugBoardProduct(context, ref, account, location);
 
-    final Widget body;
-    switch (viewMode.value) {
-      case 'list':
-        body = const ZenTaoBugTableView();
-      case 'board':
-      default:
-        body = const ZenTaoBugBoardView();
-    }
+    final list = viewMode.value == 'list';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // S5.1 Header Row: Scope dot, name, Bugs · count caption, + New bug button
-        ZentaoBugSectionHeader(account: account, location: location),
-
-        ZenTaoBoardToolbar(
-          bugs: true,
-          searchScope: ref.watch(
-            zentaoScopeTitleProvider((
-              accountId: account.id,
-              scopeId: location.scopeId,
+    // One page fill under the header, the toolbar and the board; the page's
+    // width decides which of the list's columns show.
+    return ColoredBox(
+      color: context.chatColors.canvas,
+      child: LayoutBuilder(
+        builder: (context, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ZentaoBugSectionHeader(account: account, location: location),
+            ZenTaoBoardToolbar(
               bugs: true,
-            )),
-          ),
-          modes: modes,
-          viewMode: viewMode,
-          // Related to me is a filter of its own: no Filters there, only
-          // the module picked in the side panel.
-          filtering: !isRelated,
-          scopes: [
-            AppSegmentedTab(
-              label: l.viewAll,
-              active: !isRelated,
-              onTap: () {
-                ref.read(filterStateProvider.notifier).leaveOwnView();
-                ref
-                    .read(zentaoBugTabProvider.notifier)
-                    .set(ZenTaoBugBrowseType.unclosed);
-              },
+              modes: modes,
+              viewMode: viewMode,
+              room: box.maxWidth,
+              // Related to me is a filter of its own: no Filters there, only
+              // the module picked in the side panel.
+              filtering: !isRelated,
+              scopes: zenTaoQuickScopeTabs(context, ref, scope, bugs: true),
             ),
-            AppSegmentedTab(
-              label: l.relatedToMe,
-              active: isRelated,
-              onTap: () {
-                ref
-                    .read(filterStateProvider.notifier)
-                    .enterOwnView(SavedView.related);
-                ref
-                    .read(zentaoBugTabProvider.notifier)
-                    .set(ZenTaoBugBrowseType.relatedToMe);
-              },
+            Expanded(
+              child: list
+                  ? ZenTaoListView(bugs: true, room: box.maxWidth)
+                  : const ZenTaoBugBoardView(),
             ),
           ],
         ),
-
-        // Section Body (Board or Table)
-        Expanded(child: body),
-      ],
+      ),
     );
   }
 }

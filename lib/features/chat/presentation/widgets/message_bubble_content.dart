@@ -4,12 +4,11 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/chat_message.dart';
 import 'chat_privacy_mask.dart';
 import 'message_body.dart';
-import 'message_fit_cards.dart';
-import 'message_link_previews.dart';
 import 'message_translation_view.dart';
 
-/// What sits inside a text-like bubble: sender name, reply quote, the body,
-/// its translation and link previews, then the time on a row of its own.
+/// What sits inside a text-like bubble: sender name, reply quote, the body
+/// and its translation, then the time on a row of its own. Previews of its
+/// links hang under the bubble (`MessagePreviews`).
 ///
 /// With [timeAtEnd] that row is at the bubble's end side, as in Telegram: an
 /// invisible copy of [footer] keeps the row's room and the visible one is
@@ -64,24 +63,14 @@ class MessageBubbleContent extends StatelessWidget {
               child: pinned ? _Ghost(footer) : footer,
             ),
           );
-    // Compact previews of the links, under the text, as wide as the bubble:
-    // it is sized to its widest content, and they then take that width.
-    final sized = messageHasLinkPreviews(message)
-        ? MessageFitCards(
-            content: _column(content),
-            cards: MessageLinkPreviews(message: message),
-            footer: footerRow,
-          )
-        : _column([...content, ?footerRow]);
+    final sized = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [...content, ?footerRow],
+    );
     final whole = pinned ? _Pinned(footer: words(footer), child: sized) : sized;
     return picture ? whole : ChatPrivacyFade(child: whole);
   }
-
-  static Widget _column(List<Widget> children) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: children,
-  );
 }
 
 /// [child] with [footer] pinned to its bottom-end corner.

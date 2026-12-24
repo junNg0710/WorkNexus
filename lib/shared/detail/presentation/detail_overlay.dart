@@ -5,15 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/navigation/navigation_providers.dart';
-import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_sizes.dart';
 import 'detail_panel.dart';
+import 'detail_placement.dart';
 import 'detail_providers.dart';
 
 /// Hosts the animated right slide-over. Always present in the tree; shows/hides
-/// based on [openTicketIdProvider].
+/// based on [openTicketIdProvider]. Pinned ([DetailPlacement]), it sits beside
+/// the view instead of dimming it, in the room [PinnedDetailSpace] leaves.
 ///
 /// Each place (the chat, an account's Bugs / Tasks / Docs…) keeps its own
 /// slide-over: going elsewhere hides it at once (built, so its scroll and tab
@@ -62,6 +63,37 @@ class _DetailOverlayState extends ConsumerState<DetailOverlay>
       defaultTargetPlatform == TargetPlatform.macOS
       ? const SingleActivator(LogicalKeyboardKey.bracketLeft, meta: true)
       : const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true);
+
+  /// J / K step to the next / previous ticket of the list, unless they are
+  /// being typed into a field.
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    final by = switch (event.logicalKey) {
+      LogicalKeyboardKey.keyJ => 1,
+      LogicalKeyboardKey.keyK => -1,
+      _ => 0,
+    };
+    final keyboard = HardwareKeyboard.instance;
+    if (by == 0 ||
+        event is KeyUpEvent ||
+        keyboard.isMetaPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        _typing) {
+      return KeyEventResult.ignored;
+    }
+    ref.read(appNavProvider.notifier).stepTicket(by);
+    return KeyEventResult.handled;
+  }
+
+  /// Whether a text field (plain or rich) holds the keyboard focus.
+  static bool get _typing {
+    var typing = false;
+    FocusManager.instance.primaryFocus?.context?.visitAncestorElements((e) {
+      typing = e is StatefulElement && e.state is TextInputClient;
+      return !typing;
+    });
+    return typing;
+  }
 
   static Map<String, String> _tops(AppNavState nav) => {
     for (final e in nav.ticketHistories.entries) e.key: e.value.last,
@@ -113,43 +145,38 @@ class _DetailOverlayState extends ConsumerState<DetailOverlay>
     if (_shown.isEmpty) return const SizedBox.shrink();
     final here = ref.watch(appNavProvider.select((s) => s.detailPlace));
 
-    // Two-pane needs room for the content column plus the metadata sidebar, so
-    // the slide-over opens wider than the single-column document layout.
-    final layout = ref.watch(appSettingsProvider.select((s) => s.detailLayout));
-    final railWidth = context.sizes.railWidth;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final twoPane = layout == DetailLayout.twoPane;
-    final width = (screenWidth * (twoPane ? 0.64 : 0.52))
-        .clamp(twoPane ? 680.0 : 460.0, twoPane ? 1000.0 : 760.0)
-        .clamp(0.0, (screenWidth - railWidth).clamp(0.0, screenWidth));
+    final placement = DetailPlacement.watch(context, ref);
     final curve = CurvedAnimation(parent: _c, curve: AppMotion.enter);
 
     return AnimatedBuilder(
       animation: _c,
       builder: (context, _) => Stack(
         children: [
-          Positioned(
-            top: 0,
-            bottom: 0,
-            left: railWidth,
-            right: 0,
-            child: IgnorePointer(
-              ignoring: _c.value < 0.05,
-              child: GestureDetector(
-                onTap: _close,
-                child: ColoredBox(
-                  color: context.colors.scrim.withValues(alpha: 0.5 * _c.value),
+          if (!placement.pinned)
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: context.sizes.railWidth,
+              right: 0,
+              child: IgnorePointer(
+                ignoring: _c.value < 0.05,
+                child: GestureDetector(
+                  onTap: _close,
+                  child: ColoredBox(
+                    color: context.colors.scrim.withValues(
+                      alpha: 0.5 * _c.value,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
           for (final MapEntry(key: place, value: id) in _shown.entries)
             Positioned(
               key: ValueKey(place),
               top: 0,
               bottom: 0,
               right: 0,
-              width: width,
+              width: placement.width,
               // Another place's, or set aside: out of the way of focus and
               // hit tests, its state kept.
               child: Offstage(
@@ -171,7 +198,14 @@ class _DetailOverlayState extends ConsumerState<DetailOverlay>
                           place,
                           () => FocusNode(debugLabel: 'detail-panel'),
                         ),
-                        child: DetailPanel(ticketId: id, onClose: _close),
+                        onKeyEvent: _onKey,
+                        // Keyed by ticket: stepping to the next one must not
+                        // carry over a half-written comment or loaded commits.
+                        child: DetailPanel(
+                          key: ValueKey(id),
+                          ticketId: id,
+                          onClose: _close,
+                        ),
                       ),
                     ),
                   ),

@@ -1,4 +1,5 @@
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/domain/usecases/describe_ticket_flow.dart';
 import '../../../../core/domain/value_objects/zentao_module_of.dart';
 import '../../../../core/usecase/usecase.dart';
 
@@ -53,17 +54,25 @@ class ZenTaoModuleTreeInput {
 /// A ZenTao board's module tree, like the one beside ZenTao's own bug and
 /// task lists:
 /// each module named by the last part of its path, indented under its
-/// parents, with the count of tickets the board would show on picking it.
+/// parents, with the count of open tickets the board would show on picking
+/// it.
 /// Hiding empty modules keeps a parent whose sub-modules have tickets, so a busy
 /// sub-module never loses its place. ZenTao's "no module" ('0') is not listed.
 class BuildZenTaoModuleTree
     extends UseCase<ZenTaoModuleTree, ZenTaoModuleTreeInput> {
-  const BuildZenTaoModuleTree();
+  const BuildZenTaoModuleTree({this.describe = const DescribeTicketFlow()});
+
+  final DescribeTicketFlow describe;
 
   @override
   ZenTaoModuleTree call(ZenTaoModuleTreeInput input) {
+    // A module counts what still needs someone, as the page header does.
+    final open = [
+      for (final t in input.tickets)
+        if (describe(t)?.open ?? false) t,
+    ];
     final counts = <String, int>{};
-    for (final ticket in input.tickets) {
+    for (final ticket in open) {
       if (zentaoModuleOf(ticket) case final module?) {
         counts[module] = (counts[module] ?? 0) + 1;
       }
@@ -81,7 +90,7 @@ class BuildZenTaoModuleTree
       }
     }
     return ZenTaoModuleTree(
-      total: input.tickets.length,
+      total: open.length,
       nodes: [
         for (final m in modules)
           if (!input.hideEmpty || busyPaths.contains(m.parts.join('/')))

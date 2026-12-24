@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_count_badge.dart';
@@ -112,12 +113,15 @@ class _GitLabColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BoardColumnFrame(
-      dot: BoardColumnDot(data.color),
-      label: data.label,
-      badge: AppCountBadge(data.tickets.length),
-      itemCount: data.tickets.length,
-      itemBuilder: (context, i) => GitLabTicketCard(data.tickets[i]),
+    return TicketSequence(
+      ids: [for (final t in data.tickets) t.id],
+      child: BoardColumnFrame(
+        dot: BoardColumnDot(data.color),
+        label: data.label,
+        badge: AppCountBadge(data.tickets.length),
+        itemCount: data.tickets.length,
+        itemBuilder: (context, i) => GitLabTicketCard(data.tickets[i]),
+      ),
     );
   }
 }

@@ -7,8 +7,13 @@ import 'package:work_nexus/shared/detail/presentation/widgets/detail_region_card
 import 'package:work_nexus/shared/detail/presentation/widgets/detail_scroll_body.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, DetailLayout layout) async {
-    tester.view.physicalSize = const Size(1200, 900);
+  Future<void> pump(
+    WidgetTester tester,
+    DetailLayout layout, {
+    double width = 1200,
+    Widget activity = const Text('activity-thread'),
+  }) async {
+    tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -25,7 +30,8 @@ void main() {
             layout: layout,
             content: const Text('content-body'),
             sidebar: const Text('sidebar-meta'),
-            activity: const Text('activity-thread'),
+            panels: const [Text('merge-panel')],
+            activity: activity,
           ),
         ),
       ),
@@ -102,6 +108,36 @@ void main() {
           .first,
     );
     expect(column.width, lessThanOrEqualTo(kDetailDocMaxWidth));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a panel sits between the content and the activity', (
+    tester,
+  ) async {
+    await pump(tester, DetailLayout.twoPane);
+    final panel = tester.getRect(find.text('merge-panel'));
+    expect(
+      panel.top,
+      greaterThan(tester.getRect(find.text('content-body')).bottom),
+    );
+    expect(
+      panel.bottom,
+      lessThan(tester.getRect(find.text('activity-thread')).top),
+    );
+  });
+
+  testWidgets('a narrow two pane stacks, keeping a half-written comment', (
+    tester,
+  ) async {
+    const field = Material(child: TextField());
+    await pump(tester, DetailLayout.twoPane, activity: field);
+    await tester.enterText(find.byType(TextField), 'draft');
+
+    await pump(tester, DetailLayout.twoPane, width: 600, activity: field);
+    final content = tester.getRect(find.text('content-body'));
+    final sidebar = tester.getRect(find.text('sidebar-meta'));
+    expect(sidebar.top, greaterThan(content.bottom));
+    expect(find.text('draft'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

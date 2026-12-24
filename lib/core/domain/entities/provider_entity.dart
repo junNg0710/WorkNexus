@@ -138,6 +138,9 @@ sealed class TicketProviderEntity with _$TicketProviderEntity {
     // The assignees' usernames: [assignees] are display names, and an
     // account knows its user by username.
     @Default(<String>[]) List<String> assigneeLogins,
+    // The reviewers' usernames, likewise ([reviewers] are display names).
+    // Empty in items stored before they were kept.
+    @Default(<String>[]) List<String> reviewerLogins,
     @Default(<String, String>{}) Map<String, String> userAvatarUrls,
     // Provider label colors (label name → `#RRGGBB`) so chips match GitLab's
     // configured palette; empty when the fetch didn't request label details.

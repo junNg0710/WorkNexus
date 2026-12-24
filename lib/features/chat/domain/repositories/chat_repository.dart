@@ -234,24 +234,21 @@ abstract class ChatRepository implements ChatRuntimeSettings {
   /// The last copy of an attachment the user saved, while it still exists.
   Future<String?> savedAttachmentCopy(String accountId, MessageContent content);
 
-  /// The server's role names by role code (`dev` → its name, and roles an
-  /// admin added), as the official client shows them.
+  /// The server's role names by role code, those an admin added included.
   Future<Result<Map<String, String>>> roleNames(String accountId);
 
   /// Stops downloading an attachment; [attachmentFile] then fails with a
   /// `CancelledFailure`.
   void cancelDownload(String accountId, MessageContent content);
 
-  /// A still frame of a video attachment (downloads small videos to make
-  /// it). Fails when the video is too large to fetch just for a preview or no
-  /// frame can be extracted.
-  /// Length of a video that is already downloaded (it is not downloaded
-  /// just for this).
+  /// Length of a video already downloaded (it is not downloaded for this).
   Future<Result<Duration>> videoDuration(
     String accountId,
     MessageContent video,
   );
 
+  /// A still frame of a video attachment (small ones are downloaded for it);
+  /// fails when the video is too large or no frame can be extracted.
   Future<Result<Uint8List>> videoThumbnail(
     String accountId,
     MessageContent video,
@@ -356,6 +353,9 @@ abstract class ChatRepository implements ChatRuntimeSettings {
 
   /// A chat's image and file messages stored locally, newest first.
   Stream<List<ChatMessage>> watchAttachments(String accountId, String chatGid);
+
+  /// The timeline's stored messages carrying a web address, oldest first.
+  Stream<List<ChatMessage>> watchLinkMessages(String accountId, String chatGid);
 
   /// Disk space used by downloaded attachments, per chat.
   Future<Result<ChatCacheUsage>> cacheUsage();

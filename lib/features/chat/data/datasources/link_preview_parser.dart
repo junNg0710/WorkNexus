@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../domain/entities/link_preview.dart';
+import '../../domain/value_objects/web_links.dart';
 
 /// Reads OpenGraph / Twitter-card / `<title>` metadata from an HTML page.
 /// Returns null when the page has no title.
@@ -49,7 +50,7 @@ LinkPreview? parseOEmbed(String json, String url) {
   if (data is! Map || data['title'] is! String) return null;
   return LinkPreview(
     url: url,
-    siteName: data['provider_name'] as String? ?? 'YouTube',
+    siteName: data['provider_name'] as String? ?? kYouTubeName,
     title: data['title'] as String,
     description: data['author_name'] as String?,
     imageUrl: data['thumbnail_url'] as String?,

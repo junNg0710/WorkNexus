@@ -10,6 +10,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/util/labels.dart';
 import '../../../../core/widgets/label_chips.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/detail/presentation/widgets/detail_sidebar_card.dart';
 import '../../../../shared/detail/presentation/widgets/detail_sidebar_section.dart';
 import '../../../../shared/detail/presentation/widgets/provider_user_avatar.dart';
 
@@ -60,76 +61,85 @@ class GitLabMrSidebar extends StatelessWidget {
       if (spent != null && spent.isNotEmpty) l.spentSummary(spent),
     ].join(' · ');
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DetailSidebarSection(
-          title: l.assignee,
-          action: l.edit,
-          editorTitle: l.assignee,
-          editorBuilder: assigneeEditorBuilder,
-          child: assignees.isEmpty
-              ? _MutedText(l.none)
-              : _NameList(
-                  assignees,
-                  avatarUrls: avatarUrls,
-                  avatarLoader: avatarLoader,
-                ),
+        DetailSidebarCard(
+          sections: [
+            DetailSidebarSection(
+              title: l.assignee,
+              action: l.edit,
+              editorTitle: l.assignee,
+              editorBuilder: assigneeEditorBuilder,
+              child: assignees.isEmpty
+                  ? _MutedText(l.none)
+                  : _NameList(
+                      assignees,
+                      avatarUrls: avatarUrls,
+                      avatarLoader: avatarLoader,
+                    ),
+            ),
+            DetailSidebarSection(
+              title: l.reviewersTitle(entity.reviewers.length),
+              action: l.edit,
+              editorTitle: l.reviewers,
+              editorBuilder: reviewersEditorBuilder,
+              child: entity.reviewers.isEmpty
+                  ? _MutedText(l.noReviewersAssignYourself)
+                  : _NameList(
+                      entity.reviewers,
+                      avatarUrls: avatarUrls,
+                      avatarLoader: avatarLoader,
+                      approved: entity.approvedBy.toSet(),
+                    ),
+            ),
+            DetailSidebarSection(
+              title:
+                  '${participants.length} '
+                  '${participants.length == 1 ? l.participant : l.participants}',
+              child: participants.isEmpty
+                  ? _MutedText(l.none)
+                  : _AvatarRow(
+                      participants,
+                      avatarUrls: avatarUrls,
+                      avatarLoader: avatarLoader,
+                    ),
+            ),
+          ],
         ),
-        DetailSidebarSection(
-          title: l.reviewersTitle(entity.reviewers.length),
-          action: l.edit,
-          editorTitle: l.reviewers,
-          editorBuilder: reviewersEditorBuilder,
-          child: entity.reviewers.isEmpty
-              ? _MutedText(l.noReviewersAssignYourself)
-              : _NameList(
-                  entity.reviewers,
-                  avatarUrls: avatarUrls,
-                  avatarLoader: avatarLoader,
-                  approved: entity.approvedBy.toSet(),
-                ),
-        ),
-        DetailSidebarSection(
-          title: l.labels,
-          action: l.edit,
-          editorTitle: l.labels,
-          editorBuilder: labelsEditorBuilder,
-          child: labels.isEmpty
-              ? _MutedText(l.none)
-              : LabelChips(
-                  labels: labels,
-                  colors: entity.labelColors,
-                  textColors: entity.labelTextColors,
-                ),
-        ),
-        DetailSidebarSection(
-          title: l.milestone,
-          action: l.edit,
-          editorTitle: l.milestone,
-          editorBuilder: milestoneEditorBuilder,
-          child: _MutedText(entity.milestoneTitle ?? l.none),
-        ),
-        DetailSidebarSection(
-          title: l.timeTracking,
-          trailingIcon: LucideIcons.plus300,
-          actionTooltip: l.editTimeTracking,
-          editorTitle: l.timeTracking,
-          editorBuilder: timeTrackingEditorBuilder,
-          child: _MutedText(
-            timeSummary.isEmpty ? l.noEstimateOrTimeSpent : timeSummary,
-          ),
-        ),
-        DetailSidebarSection(
-          title:
-              '${participants.length} '
-              '${participants.length == 1 ? l.participant : l.participants}',
-          child: participants.isEmpty
-              ? _MutedText(l.none)
-              : _AvatarRow(
-                  participants,
-                  avatarUrls: avatarUrls,
-                  avatarLoader: avatarLoader,
-                ),
+        SizedBox(height: context.spacing.xl),
+        DetailSidebarCard(
+          sections: [
+            DetailSidebarSection(
+              title: l.labels,
+              action: l.edit,
+              editorTitle: l.labels,
+              editorBuilder: labelsEditorBuilder,
+              child: labels.isEmpty
+                  ? _MutedText(l.none)
+                  : LabelChips(
+                      labels: labels,
+                      colors: entity.labelColors,
+                      textColors: entity.labelTextColors,
+                    ),
+            ),
+            DetailSidebarSection(
+              title: l.milestone,
+              action: l.edit,
+              editorTitle: l.milestone,
+              editorBuilder: milestoneEditorBuilder,
+              child: _MutedText(entity.milestoneTitle ?? l.none),
+            ),
+            DetailSidebarSection(
+              title: l.timeTracking,
+              trailingIcon: LucideIcons.plus300,
+              actionTooltip: l.editTimeTracking,
+              editorTitle: l.timeTracking,
+              editorBuilder: timeTrackingEditorBuilder,
+              child: _MutedText(
+                timeSummary.isEmpty ? l.noEstimateOrTimeSpent : timeSummary,
+              ),
+            ),
+          ],
         ),
       ],
     );

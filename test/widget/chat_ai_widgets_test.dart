@@ -5,8 +5,10 @@ import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/features/chat/domain/entities/chat_summary.dart';
 import 'package:work_nexus/features/chat/presentation/providers/chat_ai_providers.dart';
-import 'package:work_nexus/features/chat/presentation/widgets/chat_ai_catch_up_banner.dart';
-import 'package:work_nexus/features/chat/presentation/widgets/chat_assistant_panel.dart';
+import 'package:work_nexus/features/chat/presentation/providers/chat_older_providers.dart';
+import 'package:work_nexus/features/chat/presentation/providers/chat_work_providers.dart';
+import 'package:work_nexus/features/chat/presentation/widgets/chat_header_offers.dart';
+import 'package:work_nexus/features/chat/presentation/widgets/chat_summary_panel.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/chat_summary_view.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 import 'package:work_nexus/l10n/app_localizations_en.dart';
@@ -26,6 +28,8 @@ const _summary = ChatSummary(
 
 Widget _app(Widget child) => ProviderScope(
   overrides: [
+    chatWorkLinksProvider(_thread).overrideWithValue(const AsyncData([])),
+    chatHasOlderProvider(_thread).overrideWithValue(true),
     chatAiPeopleProvider.overrideWith(
       (ref, accountId) => (selfName: 'An', nameOf: (id) => 'User $id'),
     ),
@@ -48,7 +52,14 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _app(
-        const SingleChildScrollView(child: ChatSummaryView(summary: _summary)),
+        const SingleChildScrollView(
+          child: Column(
+            children: [
+              ChatSummaryView(summary: _summary),
+              ChatSummaryNote(summary: _summary),
+            ],
+          ),
+        ),
       ),
     );
 
@@ -58,7 +69,7 @@ void main() {
     expect(find.text('Action items'), findsOneWidget);
     // No open questions came back, so the section is left out.
     expect(find.text('Open questions'), findsNothing);
-    expect(find.text('42 messages · gemini-flash'), findsOneWidget);
+    expect(find.textContaining('42 messages · gemini-flash'), findsOneWidget);
   });
 
   test('a summary copies as plain text, section by section', () {
@@ -71,35 +82,58 @@ void main() {
     );
   });
 
-  testWidgets('the catch-up banner offers a summary until dismissed', (
+  testWidgets('the header offers a summary of what is new until dismissed', (
     tester,
   ) async {
-    await tester.pumpWidget(_app(const ChatAiCatchUpBanner(thread: _thread)));
+    await tester.pumpWidget(
+      _app(const ChatHeaderOffers(thread: _thread, room: 900)),
+    );
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(ChatAiCatchUpBanner)),
+      tester.element(find.byType(ChatHeaderOffers)),
     );
 
     // Few unread messages: nothing to offer.
     container.read(chatUnreadOnOpenProvider(_thread).notifier).state = 5;
     await tester.pump();
-    expect(find.text('Summarize'), findsNothing);
+    expect(find.textContaining('Summarize'), findsNothing);
 
     container.read(chatUnreadOnOpenProvider(_thread).notifier).state = 35;
     await tester.pump();
-    expect(find.text('35 new messages since you last looked'), findsOneWidget);
-    expect(find.text('Summarize'), findsOneWidget);
+    expect(find.text('Summarize 35 new'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Dismiss'));
     await tester.pump();
-    expect(find.text('Summarize'), findsNothing);
+    expect(find.textContaining('Summarize'), findsNothing);
+  });
+
+  testWidgets('a narrower chat says less of its news', (tester) async {
+    Future<void> at(double room) async {
+      await tester.pumpWidget(
+        _app(ChatHeaderOffers(thread: _thread, room: room)),
+      );
+      ProviderScope.containerOf(
+        tester.element(find.byType(ChatHeaderOffers)),
+      ).read(chatUnreadOnOpenProvider(_thread).notifier).state = 35;
+      await tester.pump();
+    }
+
+    await at(800);
+    expect(find.text('Summarize 35 new'), findsOneWidget);
+    await at(600);
+    expect(find.text('Summarize'), findsOneWidget);
+    await at(500);
+    expect(find.textContaining('Summarize'), findsNothing);
+    expect(find.byTooltip('Dismiss'), findsOneWidget);
+    await at(400);
+    expect(find.byTooltip('Dismiss'), findsNothing);
   });
 
   testWidgets('summaries follow the app language until another is picked', (
     tester,
   ) async {
-    await tester.pumpWidget(_app(const ChatAssistantPanel(thread: _thread)));
+    await tester.pumpWidget(_app(const ChatSummaryPanel(thread: _thread)));
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(ChatAssistantPanel)),
+      tester.element(find.byType(ChatSummaryPanel)),
     );
 
     expect(find.text('Summary language'), findsOneWidget);

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -8,6 +7,7 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/util/dropped_files.dart';
 import '../../../../core/widgets/app_icon_button.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -15,132 +15,53 @@ import '../providers/chat_providers.dart';
 import '../providers/chat_staged_files_provider.dart';
 import 'chat_labels.dart';
 
-/// Stands in for the composer's text input while files dropped on it wait:
-/// their thumbnails, each removable, and the send button. Enter sends, Esc
-/// removes them all; no text can be typed meanwhile.
-class ChatStagedFiles extends ConsumerStatefulWidget {
+/// Files waiting in the composer, over its input: thumbnails, each
+/// removable, and what Enter and Esc do with them. Nothing while none wait.
+class ChatStagedFiles extends ConsumerWidget {
   const ChatStagedFiles({
     super.key,
-    required this.draftKey,
-    required this.onSend,
-    required this.onCleared,
+    required this.thread,
+    required this.onRemoved,
   });
 
-  final ChatComposerKey draftKey;
+  final ChatThreadKey thread;
 
-  /// Sends the files, which have already left the input.
-  final ValueChanged<List<DroppedFile>> onSend;
-  final VoidCallback onCleared;
-
-  @override
-  ConsumerState<ChatStagedFiles> createState() => _ChatStagedFilesState();
-}
-
-class _ChatStagedFilesState extends ConsumerState<ChatStagedFiles> {
-  final _focus = FocusNode(debugLabel: 'chat staged files');
+  /// After a file is taken out (by its button, which took the focus).
+  final VoidCallback onRemoved;
 
   @override
-  void initState() {
-    super.initState();
-    // Takes the keys over from the text input this replaces. `autofocus`
-    // alone is not enough: when the input leaves, focus falls back to what
-    // had it before (another field), and Enter would go there.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focus.requestFocus();
-    });
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final draftKey = widget.draftKey;
-    final onSend = widget.onSend;
-    final onCleared = widget.onCleared;
-    final c = context.colors;
-    final s = context.spacing;
-    final l = AppL10n.of(context);
-    final staged = chatStagedFilesProvider(draftKey);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final staged = chatStagedFilesProvider(thread);
     final files = ref.watch(staged);
-    void send() {
-      final out = ref.read(staged);
-      ref.read(staged.notifier).state = const [];
-      if (out.isNotEmpty) onSend(out);
-    }
-
-    void clear() {
-      ref.read(staged.notifier).state = const [];
-      onCleared();
-    }
-
+    if (files.isEmpty) return const SizedBox.shrink();
+    final s = context.spacing;
     void remove(int i) {
-      final left = [...files]..removeAt(i);
-      ref.read(staged.notifier).state = left;
-      if (left.isEmpty) onCleared();
+      ref.read(staged.notifier).state = [...files]..removeAt(i);
+      onRemoved();
     }
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.enter): send,
-        const SingleActivator(LogicalKeyboardKey.numpadEnter): send,
-        const SingleActivator(LogicalKeyboardKey.escape): clear,
-      },
-      child: Focus(
-        focusNode: _focus,
-        autofocus: true,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(s.xl3, s.md, s.lg, s.md),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(s.lg, s.lg, s.lg, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        spacing: s.sm,
+        children: [
+          Wrap(
+            spacing: s.md,
+            runSpacing: s.md,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: s.sm,
-                  children: [
-                    Wrap(
-                      spacing: s.md,
-                      runSpacing: s.md,
-                      children: [
-                        for (var i = 0; i < files.length; i++)
-                          _StagedFile(
-                            file: files[i],
-                            onRemove: () => remove(i),
-                          ),
-                      ],
-                    ),
-                    Text(
-                      l.chatStagedFilesHint,
-                      style: context.typography.caption.copyWith(
-                        color: c.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: s.md),
-              IconButton(
-                tooltip: '${l.chatSend} · ${l.chatSendHint}',
-                onPressed: send,
-                padding: EdgeInsets.zero,
-                constraints: BoxConstraints.tightFor(
-                  width: context.sizes.controlLg,
-                  height: context.sizes.controlLg,
-                ),
-                style: IconButton.styleFrom(
-                  backgroundColor: c.accent,
-                  foregroundColor: c.onAccent,
-                ),
-                icon: Icon(LucideIcons.send500, size: context.sizes.iconLg),
-              ),
+              for (final (i, file) in files.indexed)
+                _StagedFile(file: file, onRemove: () => remove(i)),
             ],
           ),
-        ),
+          Text(
+            AppL10n.of(context).chatStagedFilesHint,
+            style: context.typography.meta.copyWith(
+              color: context.colors.textTertiary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -158,7 +79,7 @@ class _StagedFile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = context.spacing;
-    final side = context.sizes.attachmentThumb;
+    final side = context.sizes.chatAttachmentThumb;
     final decode = (side * MediaQuery.devicePixelRatioOf(context)).round();
     final image = isImageAttachment(file.name);
     return Tooltip(
@@ -171,7 +92,7 @@ class _StagedFile extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(context.radii.md),
               child: ColoredBox(
-                color: c.surfaceSubtle,
+                color: context.chatColors.inset,
                 child: image
                     ? Image.memory(
                         file.bytes,
@@ -197,7 +118,7 @@ class _StagedFile extends StatelessWidget {
                               file.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: context.typography.caption.copyWith(
+                              style: context.typography.meta.copyWith(
                                 color: c.textSecondary,
                               ),
                             ),

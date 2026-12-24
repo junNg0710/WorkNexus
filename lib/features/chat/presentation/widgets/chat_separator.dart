@@ -10,9 +10,9 @@ import 'chat_style.dart';
 import 'chat_wallpaper.dart';
 
 /// A centered date or time separator in the chat style's look: a pill
-/// (Telegram, Zalo), plain text (ZenTao, WeChat) or text between hairlines.
-/// Over a picture background (pattern or image) plain and hairline
-/// separators become a dark translucent pill, or they would not read.
+/// (Telegram, Zalo) or plain text (the default, ZenTao, WeChat). Over a
+/// picture background (pattern or image) a plain one becomes a dark
+/// translucent pill, or it would not read.
 class ChatSeparator extends ConsumerWidget {
   const ChatSeparator({super.key, required this.style, required this.label});
 
@@ -29,7 +29,7 @@ class ChatSeparator extends ConsumerWidget {
     final scrimPill = onPicture && !ownPill;
     final text = Text(
       label,
-      style: context.typography.captionStrong.copyWith(
+      style: context.typography.bodySmStrong.copyWith(
         color: scrimPill ? context.colors.onScrim : p.separatorText,
       ),
     );
@@ -37,33 +37,23 @@ class ChatSeparator extends ConsumerWidget {
       _ when ownPill || scrimPill => DecoratedBox(
         decoration: BoxDecoration(
           color: scrimPill
-              ? context.colors.scrim.withValues(alpha: 0.45)
+              ? context.colors.scrim.withValues(alpha: 0.55)
               : p.separatorFill,
           borderRadius: BorderRadius.circular(context.radii.pill),
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: context.spacing.xl,
-            vertical: context.spacing.xs,
+            vertical: context.spacing.xxs,
           ),
           child: text,
         ),
       ),
       ChatSeparatorStyle.plain || ChatSeparatorStyle.pill => text,
-      ChatSeparatorStyle.hairline => Row(
-        children: [
-          Expanded(child: Divider(color: context.colors.border, height: 1)),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: context.spacing.xl),
-            child: text,
-          ),
-          Expanded(child: Divider(color: context.colors.border, height: 1)),
-        ],
-      ),
     };
     return Padding(
       padding: EdgeInsets.only(
-        top: context.spacing.xl4,
+        top: context.spacing.xl3,
         bottom: context.spacing.xs,
       ),
       child: Center(child: child),

@@ -16,6 +16,7 @@ import '../../domain/usecases/derive_board_facets.dart';
 import '../providers/board_providers.dart';
 import 'filter_facet_groups.dart';
 import 'filter_generic_groups.dart';
+import 'filter_popover_look.dart';
 import 'saved_filters_section.dart';
 
 /// The advanced-filter dropdown. Saved presets sit on top, then the board's own
@@ -50,12 +51,18 @@ class FilterPopover extends ConsumerWidget {
         section == 'zentao.bugs' ||
         section == 'zentao.tasks' ||
         ref.watch(usesFacetFiltersProvider);
+    final flat = FilterPopoverLook.flatOf(context);
     return _PopoverShell(
+      flat: flat,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _PopoverHeader(),
-          SizedBox(height: context.spacing.lg),
+          // The 2.0 popover opens on its saved filters, the reset beside
+          // their heading.
+          if (!flat) ...[
+            const _PopoverHeader(),
+            SizedBox(height: context.spacing.lg),
+          ],
           const SavedFiltersSection(),
           if (usesFacetFilters)
             FacetFilterGroups(
@@ -114,8 +121,9 @@ const _kMinHeight = 320.0;
 const _kWindowReserve = 160.0;
 
 class _PopoverShell extends StatelessWidget {
-  const _PopoverShell({required this.child});
+  const _PopoverShell({required this.child, required this.flat});
   final Widget child;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -131,9 +139,9 @@ class _PopoverShell extends StatelessWidget {
       width: _kWidth,
       constraints: BoxConstraints(maxHeight: math.max(maxHeight, _kMinHeight)),
       decoration: BoxDecoration(
-        color: c.surface,
+        color: flat ? c.card : c.surface,
         borderRadius: radius,
-        border: Border.all(color: c.borderStrong),
+        border: Border.all(color: flat ? c.border : c.borderStrong),
         boxShadow: [
           BoxShadow(
             color: c.scrim.withValues(alpha: 0.22),
@@ -148,12 +156,14 @@ class _PopoverShell extends StatelessWidget {
       child: ClipRRect(
         borderRadius: radius,
         child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            context.spacing.xl2,
-            context.spacing.xl,
-            context.spacing.xl2,
-            context.spacing.xl2,
-          ),
+          padding: flat
+              ? EdgeInsets.all(context.spacing.xl2)
+              : EdgeInsets.fromLTRB(
+                  context.spacing.xl2,
+                  context.spacing.xl,
+                  context.spacing.xl2,
+                  context.spacing.xl2,
+                ),
           child: child,
         ),
       ),

@@ -34,7 +34,7 @@ class MessageRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.spacing;
-    final gap = s.md;
+    final gap = s.lg;
     final avatar = this.avatar;
     final row = Row(
       mainAxisAlignment: alignEnd

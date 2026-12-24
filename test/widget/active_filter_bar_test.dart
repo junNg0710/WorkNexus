@@ -99,7 +99,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Live stream'), findsOneWidget);
-    expect(find.text('Critical'), findsOneWidget);
+    expect(find.text('S1'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Remove filter').first);
     await tester.pumpAndSettle();
@@ -120,7 +120,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Live stream'), findsOneWidget);
-    expect(find.text('Critical'), findsNothing);
+    expect(find.text('S1'), findsNothing);
     expect(container.read(filterStateProvider).severities, isEmpty);
 
     // Back on All, the filters set aside come back; a module picked on
@@ -148,7 +148,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('MyTeam'), findsOneWidget);
     // Its severity is the saved filter's own: no chip of its own.
-    expect(find.text('Critical'), findsNothing);
+    expect(find.text('S1'), findsNothing);
 
     // A module picked on top keeps the saved filter and adds its chip.
     filters.selectModule('12');

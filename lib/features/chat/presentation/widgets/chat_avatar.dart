@@ -1,17 +1,16 @@
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/contrast.dart';
 import '../../domain/value_objects/chat_presence.dart';
+import 'chat_avatar_picture.dart';
 import 'chat_labels.dart';
-import 'chat_verified_legend.dart';
+import 'chat_verified_check.dart';
 
 /// Avatar sizes used by chat.
 enum ChatAvatarSize { small, medium, large }
@@ -19,8 +18,18 @@ enum ChatAvatarSize { small, medium, large }
 /// The "verified" check of a leading role: its colour and the role.
 typedef ChatVerifiedBadge = ({Color color, String role});
 
-/// Avatar outline: round, or a rounded square (WeChat).
-enum ChatAvatarShape { circle, roundedSquare }
+/// Avatar outline: round, a rounded square (WeChat), or the softer square that
+/// tells a group from a person.
+enum ChatAvatarShape {
+  circle(0.5),
+  roundedSquare(0.12),
+  group(0.3);
+
+  const ChatAvatarShape(this.corner);
+
+  /// Corner radius as a share of the side.
+  final double corner;
+}
 
 /// A round avatar: the user's ZenTao picture when they have one (served by
 /// ZenTao itself, publicly), else their initials.
@@ -90,28 +99,15 @@ class ChatAvatar extends StatelessWidget {
     final picture = SizedBox.square(
       dimension: diameter,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(
-          shape == ChatAvatarShape.circle ? diameter / 2 : diameter * 0.12,
-        ),
+        borderRadius: BorderRadius.circular(diameter * shape.corner),
         child: masked
             ? _Placeholder(icon: icon, diameter: diameter)
             : url == null || url.isEmpty
             ? initials
-            // A GIF avatar plays: each of its frames repaints only itself,
-            // not everything up to the screen's own boundary (a header's
-            // avatar repainted the whole window ~30 times a second).
-            : RepaintBoundary(
-                child: CachedNetworkImage(
-                  imageUrl: url,
-                  fit: BoxFit.cover,
-                  // Decoded at the drawn size: the source is a full photo,
-                  // and a chat shows dozens of these at 32 px.
-                  memCacheWidth:
-                      (diameter * MediaQuery.devicePixelRatioOf(context))
-                          .round(),
-                  placeholder: (_, _) => initials,
-                  errorWidget: (_, _, _) => initials,
-                ),
+            : ChatAvatarPicture(
+                url: url,
+                diameter: diameter,
+                fallback: initials,
               ),
       ),
     );
@@ -128,37 +124,7 @@ class ChatAvatar extends StatelessWidget {
           Positioned(
             right: -checkSize * 0.15,
             top: -checkSize * 0.15,
-            // The glyph's check is a cut-out: a small white dot inside the
-            // badge (not a ring around it) makes it read white on any photo.
-            child: Tooltip(
-              richMessage: WidgetSpan(child: ChatVerifiedLegend(role: role)),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(context.radii.md),
-                border: Border.all(color: c.border),
-                boxShadow: [
-                  BoxShadow(
-                    color: c.scrim.withValues(alpha: 0.18),
-                    blurRadius: s.xl4,
-                  ),
-                ],
-              ),
-              padding: EdgeInsets.all(s.lg),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    width: checkSize * 0.5,
-                    height: checkSize * 0.5,
-                    decoration: BoxDecoration(
-                      color: c.onScrim,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  Icon(Icons.verified_rounded, size: checkSize, color: color),
-                ],
-              ),
-            ),
+            child: ChatVerifiedCheck(color: color, role: role, size: checkSize),
           ),
         if (dot != null)
           Positioned(
@@ -272,7 +238,11 @@ class _Initials extends StatelessWidget {
           style: base.copyWith(
             color: ink,
             fontWeight: FontWeight.w600,
-            fontSize: math.min(base.fontSize ?? fitted, fitted),
+            // Grows with a big picture (the chat info's).
+            fontSize: math.max(
+              math.min(base.fontSize ?? fitted, fitted),
+              diameter * 0.28,
+            ),
           ),
         ),
       ),

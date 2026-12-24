@@ -20,10 +20,13 @@ import 'package:work_nexus/core/navigation/send_to_chat.dart';
 import 'package:work_nexus/core/navigation/ticket_editor_route.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
+import 'package:work_nexus/core/tools/tool_registry_provider.dart';
 import 'package:work_nexus/core/widgets/app_button.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 import 'package:work_nexus/shared/detail/presentation/widgets/action_dialog_scaffold.dart';
+import 'package:work_nexus/shared/detail/presentation/widgets/detail_header_more_button.dart';
 import 'package:work_nexus/tools/zentao/presentation/detail/zentao_ticket_actions.dart';
+import 'package:work_nexus/tools/zentao/zentao_module.dart';
 
 class _MockWorkflow extends Mock implements ZenTaoWorkflowService {}
 
@@ -74,6 +77,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          toolRegistryProvider.overrideWithValue(const {
+            ProviderType.zentao: ZentaoModule(),
+          }),
           sendToChatProvider.overrideWithValue(sendToChat),
           zenTaoWorkflowServiceProvider.overrideWithValue(workflow),
           providerUsersProvider.overrideWith(
@@ -92,7 +98,14 @@ void main() {
             FlutterQuillLocalizations.delegate,
           ],
           supportedLocales: AppL10n.supportedLocales,
-          home: Scaffold(body: ZenTaoActions(ticket: ticket)),
+          home: Scaffold(
+            body: Column(
+              children: [
+                DetailHeaderMoreButton(ticket: ticket),
+                ZenTaoActions(ticket: ticket),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -308,7 +321,9 @@ void main() {
 
   testWidgets('a story offers no delete', (tester) async {
     await pump(tester, _ticket('Story', 'active'));
-    expect(find.byTooltip('More'), findsNothing);
+    await openMore(tester);
+    expect(find.text('Refresh'), findsOneWidget);
+    expect(find.text('Delete'), findsNothing);
   });
 
   testWidgets('a bug is copied in its product', (tester) async {
@@ -322,7 +337,7 @@ void main() {
     );
 
     await openMore(tester);
-    await tester.tap(find.text('Copy'));
+    await tester.tap(find.text('Clone bug'));
     await tester.pumpAndSettle();
 
     final container = ProviderScope.containerOf(

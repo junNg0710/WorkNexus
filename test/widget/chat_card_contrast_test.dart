@@ -6,9 +6,12 @@ import 'package:work_nexus/core/settings/chat_appearance.dart';
 import 'package:work_nexus/core/theme/app_colors.dart';
 import 'package:work_nexus/core/theme/app_palette.dart';
 import 'package:work_nexus/core/theme/app_theme.dart';
+import 'package:work_nexus/core/theme/chat_preview_colors.dart';
 import 'package:work_nexus/core/theme/contrast.dart';
 import 'package:work_nexus/core/theme/semantic.dart';
+import 'package:work_nexus/core/widgets/ticket_kind_icon.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/chat_style.dart';
+import 'package:work_nexus/features/chat/presentation/widgets/preview_ink.dart';
 
 /// Link cards and quotes sit on a tint inside the bubble; their text and
 /// the app's state colours (merged, open, +/−, priority) must read on it in
@@ -57,6 +60,36 @@ void main() {
                         : p.background;
                     if (contrastRatio(p.separatorText, separatorBack) < 4.5) {
                       failures.add('${appearance.name}: separator');
+                    }
+                    // The cards under a message, and their headers.
+                    final card = PreviewInk.forStyle(context, style);
+                    final on = '${appearance.name} preview';
+                    for (final (what, ink) in [
+                      ('text', card.text),
+                      ('meta', card.meta),
+                    ]) {
+                      if (contrastRatio(ink, card.fill) < 4.5) {
+                        failures.add('$on: $what');
+                      }
+                      for (final kind in ['bug', 'task', null, 'page']) {
+                        final tint = kind == 'page'
+                            ? card.meta
+                            : ticketKindColor(c, kind);
+                        final header = Color.alphaBlend(
+                          tint.withValues(
+                            alpha: ChatPreviewColors.headerShare(
+                              Theme.of(context).brightness,
+                            ),
+                          ),
+                          card.fill,
+                        );
+                        if (contrastRatio(ink, header) < 4.5) {
+                          failures.add(
+                            '$on: $what on $kind '
+                            '${contrastRatio(ink, header)}',
+                          );
+                        }
+                      }
                     }
                     for (final mine in [false, true]) {
                       final ink = style.ink(mine: mine);

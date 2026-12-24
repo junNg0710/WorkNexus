@@ -1,27 +1,27 @@
 import '../../../../core/domain/entities/account.dart';
 import '../../../../core/domain/entities/provider_entity.dart';
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/domain/value_objects/priority.dart';
 import '../../../../core/domain/value_objects/provider_type.dart';
 import '../../../../core/domain/value_objects/unified_status.dart';
+import '../../../../core/util/priority_labels.dart';
+import '../../../../shared/board/domain/usecases/is_assigned_to_me.dart';
 import '../entities/assigned_work_item.dart';
 
 class ListAssignedWorkInput {
-  const ListAssignedWorkInput({
-    required this.tickets,
-    required this.accounts,
-    this.now,
-  });
+  const ListAssignedWorkInput({required this.tickets, required this.accounts});
 
   final Iterable<Ticket> tickets;
   final Iterable<Account> accounts;
-  final DateTime? now;
 }
 
-/// Pure use case: (tickets, accounts of the active workspace, now) → sorted open items.
-/// Assigned  = ticket.assignee equals the owning account's handle (case-insensitive)
-/// Reviewer  = handle ∈ providerEntity.reviewers (PR/MR only)
+/// Pure use case: (tickets, accounts of the active workspace) → sorted open items.
+/// Assigned  = the ticket is the owning account's own ([IsAssignedToMe])
+/// Reviewer  = the account's user is asked to review (PR/MR only) and has not
+///             approved yet
 /// Open      = status not in {done, closed} (and raw status not in finished statuses)
-/// Sort      = overdue first → due asc → updatedAt desc
+/// Sort      = due asc (so overdue first, undated last) → in progress →
+///             priority → updatedAt desc
 class ListAssignedWork {
   const ListAssignedWork();
 
@@ -63,7 +63,9 @@ class ListAssignedWork {
   }
 
   static DateTime? extractDue(Ticket t) {
-    if (t.providerEntity case ZenTaoBugEntity(:final deadline?)) {
+    if (t.providerEntity
+        case ZenTaoBugEntity(:final deadline?) ||
+            ZenTaoTaskEntity(:final deadline?)) {
       if (_parseDue(deadline) case final due?) return due;
     }
     for (final l in t.labels) {
@@ -94,99 +96,93 @@ class ListAssignedWork {
     ).subtract(const Duration(seconds: 1));
   }
 
+  /// Whether [t] waits for a review by [account]'s user. Matched on logins,
+  /// as the account knows its user; items stored before they were kept only
+  /// have the reviewers' display names.
+  static bool _awaitsReviewBy(Ticket t, Account account) {
+    final reviewers = switch (t.providerEntity) {
+      // Approved already: nothing left for them to do.
+      GitLabItemEntity(userHasApproved: true) => const <String>[],
+      GitLabItemEntity(:final reviewerLogins, :final reviewers) ||
+      GitHubItemEntity(
+        :final reviewerLogins,
+        :final reviewers,
+      ) => reviewerLogins.isNotEmpty ? reviewerLogins : reviewers,
+      _ => const <String>[],
+    };
+    return reviewers.any((r) => IsAssignedToMe.isHandleOf(r, account));
+  }
+
   List<AssignedWorkItem> call(ListAssignedWorkInput input) {
     final accountMap = {for (final a in input.accounts) a.id: a};
-    final now = input.now ?? DateTime.now();
     final items = <AssignedWorkItem>[];
 
     for (final ticket in input.tickets) {
-      if (!isOpen(ticket)) continue;
-
       final account = accountMap[ticket.accountId];
-      if (account == null) continue;
+      if (account == null || !isOpen(ticket)) continue;
 
-      final handle = account.handle.trim().toLowerCase();
-      if (handle.isEmpty) continue;
+      final AssignedReason reason;
+      if (const IsAssignedToMe()(ticket, account)) {
+        reason = AssignedReason.assignee;
+      } else if (_awaitsReviewBy(ticket, account)) {
+        reason = AssignedReason.reviewer;
+      } else {
+        continue;
+      }
 
-      final isAssignee = ticket.assignee?.trim().toLowerCase() == handle;
-
-      final isReviewer = switch (ticket.providerEntity) {
-        // Logins, as the account knows its user; items stored before they
-        // were kept only have the reviewers' display names.
-        final GitHubItemEntity gh =>
-          (gh.reviewerLogins.isNotEmpty ? gh.reviewerLogins : gh.reviewers).any(
-            (r) => r.trim().toLowerCase() == handle,
-          ),
-        final GitLabItemEntity gl => gl.reviewers.any(
-          (r) => r.trim().toLowerCase() == handle,
-        ),
-        _ => false,
+      final (author, additions, deletions) = switch (ticket.providerEntity) {
+        GitLabItemEntity(:final author, :final additions, :final deletions) ||
+        GitHubItemEntity(
+          :final author,
+          :final additions,
+          :final deletions,
+        ) => (author, additions, deletions),
+        _ => (null, null, null),
       };
-
-      if (!isAssignee && !isReviewer) continue;
-
-      final reason = isAssignee
-          ? AssignedReason.assignee
-          : AssignedReason.reviewer;
-      final due = extractDue(ticket);
-
       items.add(
         AssignedWorkItem(
           ticketId: ticket.id,
           provider: ticket.providerType,
+          externalType: ticket.externalType,
           displayKey: formatDisplayKey(ticket),
           title: ticket.title,
           status: ticket.status,
           statusLabel: ticket.providerStatus,
           reason: reason,
-          due: due,
+          priority: hasExplicitPriority(ticket) ? ticket.priority : null,
+          author: author,
+          additions: additions,
+          deletions: deletions,
+          due: extractDue(ticket),
           updatedAt: ticket.updatedAt,
         ),
       );
     }
 
-    items.sort((a, b) => _compare(a, b, now));
-    return items;
+    return items..sort(_compare);
   }
 
-  static int _compare(AssignedWorkItem a, AssignedWorkItem b, DateTime now) {
-    final aOverdue = a.due != null && a.due!.isBefore(now);
-    final bOverdue = b.due != null && b.due!.isBefore(now);
-
-    if (aOverdue != bOverdue) {
-      return aOverdue ? -1 : 1;
+  static int _compare(AssignedWorkItem a, AssignedWorkItem b) {
+    final (aDue, bDue) = (a.due, b.due);
+    if (aDue != null && bDue != null) {
+      final byDue = aDue.compareTo(bDue);
+      if (byDue != 0) return byDue;
+    } else if (aDue != null || bDue != null) {
+      return aDue != null ? -1 : 1;
     }
-
-    if (aOverdue && bOverdue) {
-      final dueCmp = a.due!.compareTo(b.due!);
-      if (dueCmp != 0) return dueCmp;
-      return _compareUpdated(a, b);
-    }
-
-    // Neither is overdue
-    if (a.due != null && b.due != null) {
-      final dueCmp = a.due!.compareTo(b.due!);
-      if (dueCmp != 0) return dueCmp;
-      return _compareUpdated(a, b);
-    }
-
-    if (a.due != null) return -1;
-    if (b.due != null) return 1;
-
-    return _compareUpdated(a, b);
+    final byProgress = _progress(a) - _progress(b);
+    if (byProgress != 0) return byProgress;
+    final byPriority = _level(a) - _level(b);
+    if (byPriority != 0) return byPriority;
+    // Newest first; an item without a date goes last.
+    final epoch = DateTime(0);
+    final byUpdated = (b.updatedAt ?? epoch).compareTo(a.updatedAt ?? epoch);
+    return byUpdated != 0 ? byUpdated : a.ticketId.compareTo(b.ticketId);
   }
 
-  static int _compareUpdated(AssignedWorkItem a, AssignedWorkItem b) {
-    final aUp = a.updatedAt;
-    final bUp = b.updatedAt;
-    if (aUp != null && bUp != null) {
-      final cmp = bUp.compareTo(aUp);
-      if (cmp != 0) return cmp;
-    } else if (aUp != null) {
-      return -1;
-    } else if (bUp != null) {
-      return 1;
-    }
-    return a.ticketId.compareTo(b.ticketId);
-  }
+  static int _progress(AssignedWorkItem i) =>
+      i.status == UnifiedStatus.inprogress ? 0 : 1;
+
+  static int _level(AssignedWorkItem i) =>
+      (i.priority ?? Priority.medium).level;
 }

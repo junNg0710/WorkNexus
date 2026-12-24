@@ -194,6 +194,66 @@ void main() {
     });
   });
 
+  group('stepping through a list', () {
+    const list = ['t1', 't2', 't3'];
+
+    test('moves along the list it was opened from, stopping at the ends', () {
+      nav().openTicket('t2', among: list);
+      expect(state().ticketPosition, 1);
+
+      nav().stepTicket(1);
+      expect(state().openTicketId, 't3');
+      nav().stepTicket(1);
+      expect(state().openTicketId, 't3');
+
+      nav()
+        ..stepTicket(-1)
+        ..stepTicket(-1)
+        ..stepTicket(-1);
+      expect(state().openTicketId, 't1');
+      // Walking a list is not a trail to go back along.
+      expect(state().canGoBack, isFalse);
+    });
+
+    test('another row of the list replaces the ticket shown', () {
+      nav()
+        ..openTicket('t1', among: list)
+        ..openTicket('t3', among: list);
+      expect(state().ticketHistory, ['t3']);
+    });
+
+    test('a ticket opened from the detail is off the list until back', () {
+      nav()
+        ..openTicket('t1', among: list)
+        ..openTicket('parent');
+      expect(state().ticketPosition, -1);
+      nav().stepTicket(1);
+      expect(state().openTicketId, 'parent');
+
+      nav().back();
+      expect(state().ticketPosition, 0);
+    });
+
+    test('closing forgets the list', () {
+      nav()
+        ..openTicket('t1', among: list)
+        ..closeTicket()
+        ..openTicket('t1');
+      expect(state().ticketSequence, isEmpty);
+    });
+
+    test('each place keeps its own list', () {
+      nav()
+        ..selectAccount('zentao')
+        ..openTicket('t1', among: list)
+        ..selectChat()
+        ..openTicket('t9');
+      expect(state().ticketSequence, isEmpty);
+      nav().selectAccount('zentao');
+      expect(state().ticketSequence, list);
+    });
+  });
+
   group('ticket history', () {
     test('the detail waits on its place while the rail is elsewhere', () {
       nav()

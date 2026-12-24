@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_borders.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radii.dart';
 import '../theme/app_sizes.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../theme/chat_colors.dart';
 import 'hover_surface.dart';
 
 /// A place on the left rail with its name under the glyph: the workspace, an
@@ -41,7 +41,9 @@ class AppRailLabeledButton extends StatelessWidget {
     final c = context.colors;
     final s = context.spacing;
     final r = context.radii;
-    final ink = selected ? c.accent : c.textSecondary;
+    final chat = context.chatColors;
+    // The 2.0 tile: the accent's quiet fill with its ink, no edge mark.
+    final ink = selected ? chat.ink : c.textSecondary;
     final badge = this.badge;
 
     return Semantics(
@@ -60,7 +62,7 @@ class AppRailLabeledButton extends StatelessWidget {
                 onTap: onTap,
                 selected: selected,
                 borderRadius: BorderRadius.circular(r.md),
-                color: selected ? c.selectionFill : Colors.transparent,
+                color: selected ? chat.selected : Colors.transparent,
                 padding: EdgeInsets.all(s.xs),
                 child: SizedBox(
                   width: context.sizes.railWidth - s.xl,
@@ -109,20 +111,6 @@ class AppRailLabeledButton extends StatelessWidget {
                   ),
                 ),
               ),
-              if (selected)
-                Positioned(
-                  left: 0,
-                  child: Container(
-                    width: context.borders.accent,
-                    height: context.sizes.iconXl,
-                    decoration: BoxDecoration(
-                      color: c.accent,
-                      borderRadius: BorderRadius.horizontal(
-                        right: Radius.circular(r.xs),
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
         ),

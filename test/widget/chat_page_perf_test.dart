@@ -16,6 +16,7 @@ import 'package:work_nexus/features/chat/domain/entities/message_reaction.dart';
 import 'package:work_nexus/features/chat/domain/repositories/chat_group_repository.dart';
 import 'package:work_nexus/features/chat/domain/repositories/chat_repository.dart';
 import 'package:work_nexus/features/chat/domain/value_objects/chat_connection_status.dart';
+import 'package:work_nexus/features/chat/domain/value_objects/chat_timeline_extent.dart';
 import 'package:work_nexus/features/chat/domain/value_objects/chat_typing_signal.dart';
 import 'package:work_nexus/features/chat/domain/value_objects/message_content.dart';
 import 'package:work_nexus/features/chat/presentation/pages/chat_page.dart';
@@ -105,6 +106,14 @@ class _Repo extends Fake implements ChatRepository, ChatGroupRepository {
   @override
   Stream<List<ChatMessage>> watchAttachments(String a, String c) =>
       Stream.value(const []);
+
+  @override
+  Stream<List<ChatMessage>> watchLinkMessages(String a, String c) =>
+      Stream.value(const []);
+
+  @override
+  Future<Result<ChatTimelineExtent>> timelineExtent(String a, String c) async =>
+      const Ok(ChatTimelineExtent(count: 0));
 
   @override
   Stream<ChatMessage?> watchMessage(String a, String c, int id) =>

@@ -6,6 +6,9 @@ import '../../../../core/error/result.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_sizes.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/hover_surface.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
 import 'attachment_download.dart';
@@ -14,7 +17,7 @@ import 'chat_image_viewer.dart';
 
 /// One square tile of the chat's media grid: an image's thumbnail or a
 /// video's preview frame; a tap opens the viewer (browsing [images]) or
-/// plays the video.
+/// plays the video. Pointed at, it offers [onView].
 class ChatMediaGridThumb extends ConsumerWidget {
   const ChatMediaGridThumb({
     super.key,
@@ -22,12 +25,16 @@ class ChatMediaGridThumb extends ConsumerWidget {
     required this.chatGid,
     required this.content,
     required this.images,
+    required this.onView,
   });
 
   final String accountId;
   final String chatGid;
   final MessageContent content;
   final List<ImageContent> images;
+
+  /// Goes to its message; null when there is none to go to.
+  final VoidCallback? onView;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,7 +52,7 @@ class ChatMediaGridThumb extends ConsumerWidget {
       ),
     }.value;
     final video = content is FileContent;
-    return Material(
+    final tile = Material(
       color: c.skeleton,
       borderRadius: BorderRadius.circular(context.radii.sm),
       clipBehavior: Clip.antiAlias,
@@ -99,6 +106,53 @@ class ChatMediaGridThumb extends ConsumerWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+    final view = onView;
+    if (view == null) return tile;
+    return HoverRegion(
+      child: tile,
+      builder: (context, hovered, tile) => Stack(
+        fit: StackFit.expand,
+        children: [
+          ?tile,
+          if (hovered)
+            Positioned(
+              top: context.spacing.xs,
+              right: context.spacing.xs,
+              child: _View(onTap: view),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "View in chat" over a picture, readable on any of them.
+class _View extends StatelessWidget {
+  const _View({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final side = context.sizes.controlSm;
+    return Tooltip(
+      message: AppL10n.of(context).chatViewInChat,
+      child: HoverSurface(
+        onTap: onTap,
+        width: side,
+        height: side,
+        color: c.scrim.withValues(alpha: 0.7),
+        hoverColor: c.scrim,
+        borderRadius: BorderRadius.circular(context.radii.sm),
+        alignment: Alignment.center,
+        child: Icon(
+          LucideIcons.messageSquareShare300,
+          size: context.sizes.iconSm,
+          color: c.onScrim,
         ),
       ),
     );

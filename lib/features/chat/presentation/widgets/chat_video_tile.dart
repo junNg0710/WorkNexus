@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/error/result.dart';
-import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_snack.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -11,6 +10,7 @@ import '../../domain/value_objects/message_content.dart';
 import '../providers/chat_providers.dart';
 import '../providers/chat_video_playback.dart';
 import 'attachment_download.dart';
+import 'chat_media_frame.dart';
 import 'chat_snack.dart';
 import 'chat_video_dialog.dart';
 import 'chat_video_dock_watcher.dart';
@@ -192,8 +192,7 @@ class _ChatVideoTileState extends ConsumerState<ChatVideoTile> {
             _ => null,
           };
 
-    final clip = ClipRRect(
-      borderRadius: BorderRadius.circular(context.radii.lg),
+    final clip = ChatMediaFrame(
       child: AspectRatio(
         aspectRatio: 16 / 9,
         child: Stack(

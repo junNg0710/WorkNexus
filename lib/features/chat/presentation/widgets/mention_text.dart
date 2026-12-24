@@ -3,14 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_typography.dart';
+import '../../domain/value_objects/ticket_reference.dart';
 import 'chat_bubble_theme.dart';
+import 'chat_group_scope.dart';
 import 'chat_labels.dart';
 import 'chat_links.dart';
+import 'chat_search_marks.dart';
+import 'chat_style.dart';
 import 'chat_user_profile_dialog.dart';
 import 'message_text_selection.dart';
 
-/// Plain message text: `[@Name](@#id)` mentions as highlighted `@Name`, and
-/// web addresses as tappable links. Colours and size follow the bubble.
+/// Plain message text: `[@Name](@#id)` mentions as highlighted `@Name` (and,
+/// in a group, `@all`, which opens nothing), web addresses and named tickets
+/// ("Bug 1092") as tappable links. Colours and size follow the bubble.
 class MentionText extends ConsumerStatefulWidget {
   const MentionText(this.text, {super.key, required this.accountId});
 
@@ -45,7 +50,7 @@ class _MentionTextState extends ConsumerState<MentionText> {
     final ink = ChatBubbleTheme.of(context);
     final base = context.typography.body.copyWith(
       fontSize: ink.fontSize,
-      height: 1.45,
+      height: kChatLineHeight,
       color: ink.text,
     );
     final mention = base.copyWith(color: ink.link, fontWeight: FontWeight.w600);
@@ -55,6 +60,7 @@ class _MentionTextState extends ConsumerState<MentionText> {
       decorationColor: ink.link,
     );
     final text = widget.text;
+    final group = ChatGroupScope.of(context);
     final spans = <TextSpan>[];
     var at = 0;
     for (final m in chatTokenPattern.allMatches(text)) {
@@ -64,7 +70,9 @@ class _MentionTextState extends ConsumerState<MentionText> {
         spans.add(const TextSpan(text: ' '));
       }
       final name = m.namedGroup('mention');
-      if (name != null) {
+      if (m.namedGroup('all') case final all?) {
+        spans.add(TextSpan(text: all, style: group ? mention : null));
+      } else if (name != null) {
         final userId = int.parse(m.namedGroup('mentionId')!);
         final recognizer = TapGestureRecognizer()
           ..onTap = () => ChatUserProfileDialog.show(
@@ -77,11 +85,19 @@ class _MentionTextState extends ConsumerState<MentionText> {
           TextSpan(text: '@$name', style: mention, recognizer: recognizer),
         );
       } else {
-        final url = m[0]!;
+        final target = m[0]!;
+        final ticket = ticketReferenceOf(m);
         final recognizer = TapGestureRecognizer()
-          ..onTap = () => openChatLink(ref, url);
+          ..onTap = () => ticket == null
+              ? openChatLink(ref, target)
+              : openChatTicket(
+                  context,
+                  ref,
+                  accountId: widget.accountId,
+                  ticket: ticket,
+                );
         _recognizers.add(recognizer);
-        spans.add(TextSpan(text: url, style: link, recognizer: recognizer));
+        spans.add(TextSpan(text: target, style: link, recognizer: recognizer));
       }
       at = m.end;
     }
@@ -90,7 +106,12 @@ class _MentionTextState extends ConsumerState<MentionText> {
     // message can be copied; a right-click opens the message's menu (see
     // `MessageHoverActions`), and the span taps work as on plain text.
     return MessageTextSelection(
-      child: Text.rich(TextSpan(style: base, children: spans)),
+      child: Text.rich(
+        TextSpan(
+          style: base,
+          children: ChatSearchMarks.of(context)?.on(spans) ?? spans,
+        ),
+      ),
     );
   }
 }

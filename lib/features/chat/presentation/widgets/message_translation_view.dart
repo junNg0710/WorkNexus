@@ -73,7 +73,9 @@ class MessageTranslationView extends ConsumerWidget {
         decoration: BoxDecoration(
           color: ink.meta.withValues(alpha: 0.1),
           border: Border.all(color: ink.meta.withValues(alpha: 0.3)),
-          borderRadius: BorderRadius.circular(context.radii.md),
+          borderRadius: BorderRadius.circular(
+            ink.blockRadius ?? context.radii.md,
+          ),
         ),
         child: Padding(
           padding: EdgeInsets.all(s.lg),

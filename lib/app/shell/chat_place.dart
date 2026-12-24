@@ -6,6 +6,7 @@ import '../../features/chat/presentation/pages/chat_page.dart';
 import '../../features/chat/presentation/providers/chat_providers.dart';
 import '../../features/chat/presentation/widgets/chat_layout.dart';
 import '../../features/chat/presentation/widgets/conversation_list_pane.dart';
+import '../../shared/detail/presentation/detail_placement.dart';
 import '../../shared/shell_pane/tool_pane_scaffold.dart';
 
 /// The chat's column beside the rail: its conversations. In a window too
@@ -19,7 +20,8 @@ class ChatToolPane extends ConsumerWidget {
     final compact =
         MediaQuery.sizeOf(context).width -
             sizes.railWidth -
-            sizes.toolPaneWidth <
+            sizes.toolPaneWidth -
+            PinnedDetailSpace.watch(context, ref) <
         kChatMessagesMinWidth;
     final accountId = ref.watch(selectedChatAccountIdProvider);
     return ToolPaneScaffold(

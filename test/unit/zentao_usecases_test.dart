@@ -7,58 +7,62 @@ import 'package:work_nexus/core/domain/value_objects/provider_type.dart';
 import 'package:work_nexus/core/domain/value_objects/unified_status.dart';
 import 'package:work_nexus/tools/zentao/domain/usecases/compute_zentao_metrics.dart';
 import 'package:work_nexus/tools/zentao/domain/usecases/is_due_this_week.dart';
+import 'package:work_nexus/tools/zentao/domain/usecases/is_late.dart';
 
 void main() {
-  group('IsDueThisWeek (ISO-8601 week boundary)', () {
+  group('IsDueThisWeek (by the end of this week, still open)', () {
     const isDue = IsDueThisWeek();
+    const isLate = IsLate();
+    final wednesday = DateTime(2026, 10, 14, 15, 30);
 
-    test('correctly identifies days within Wednesday current week', () {
-      final now = DateTime(2026, 10, 14, 15, 30); // Wednesday
+    Ticket task(String deadline, {String status = 'doing'}) => Ticket(
+      id: 't-$deadline-$status',
+      accountId: 'a',
+      projectId: 'p1',
+      providerType: ProviderType.zentao,
+      externalKey: '1',
+      title: 'Write the report',
+      body: '',
+      priority: Priority.high,
+      status: UnifiedStatus.inprogress,
+      providerStatus: status,
+      sourceHash: 'hash',
+      externalType: 'task',
+      providerEntity: ZenTaoTaskEntity(deadline: deadline),
+    );
 
-      // Monday of this week
-      expect(isDue(DateTime(2026, 10, 12), now: now), isTrue);
-      // Wednesday of this week
-      expect(isDue(DateTime(2026, 10, 14, 23, 59), now: now), isTrue);
-      // Sunday end of this week
-      expect(isDue(DateTime(2026, 10, 18, 23, 59, 59, 999), now: now), isTrue);
-
-      // Previous Sunday (one second before Monday)
-      expect(isDue(DateTime(2026, 10, 11, 23, 59, 59), now: now), isFalse);
-      // Next Monday (one second after Sunday)
-      expect(isDue(DateTime(2026, 10, 19), now: now), isFalse);
+    test('due any day up to Sunday counts, late ones too', () {
+      expect(isDue(task('2026-10-12'), now: wednesday), isTrue);
+      expect(isDue(task('2026-10-18'), now: wednesday), isTrue);
+      expect(isDue(task('2026-09-30'), now: wednesday), isTrue);
+      expect(isDue(task('2026-10-19'), now: wednesday), isFalse);
     });
 
-    test(
-      'Sunday boundary: Sunday is part of current week; Monday next week is not',
-      () {
-        final sundayNight = DateTime(2026, 10, 18, 23, 30); // Sunday
+    test('on a Sunday only that day is left; Monday starts a new week', () {
+      final sunday = DateTime(2026, 10, 18, 23, 30);
+      expect(isDue(task('2026-10-18'), now: sunday), isTrue);
+      expect(isDue(task('2026-10-19'), now: sunday), isFalse);
+      final monday = DateTime(2026, 10, 19, 6);
+      expect(isDue(task('2026-10-25'), now: monday), isTrue);
+      expect(isDue(task('2026-10-26'), now: monday), isFalse);
+    });
 
-        expect(isDue(DateTime(2026, 10, 12, 8), now: sundayNight), isTrue);
-        expect(isDue(DateTime(2026, 10, 18, 23, 59), now: sundayNight), isTrue);
-        expect(
-          isDue(DateTime(2026, 10, 19, 0, 0, 1), now: sundayNight),
-          isFalse,
-        );
-      },
-    );
+    test('a done task or one with no deadline does not count', () {
+      expect(
+        isDue(task('2026-10-13', status: 'done'), now: wednesday),
+        isFalse,
+      );
+      expect(isDue(task('0000-00-00'), now: wednesday), isFalse);
+    });
 
-    test(
-      'Monday boundary: Monday starts new week; previous Sunday is not included',
-      () {
-        final mondayMorning = DateTime(2026, 10, 19, 6); // Monday
-
-        expect(
-          isDue(DateTime(2026, 10, 18, 23, 59, 59), now: mondayMorning),
-          isFalse,
-        );
-        expect(isDue(DateTime(2026, 10, 19), now: mondayMorning), isTrue);
-        expect(
-          isDue(DateTime(2026, 10, 25, 23, 59), now: mondayMorning),
-          isTrue,
-        );
-        expect(isDue(DateTime(2026, 10, 26), now: mondayMorning), isFalse);
-      },
-    );
+    test('late is past its day and still open', () {
+      expect(isLate(task('2026-10-13'), now: wednesday), isTrue);
+      expect(isLate(task('2026-10-14'), now: wednesday), isFalse);
+      expect(
+        isLate(task('2026-10-13', status: 'closed'), now: wednesday),
+        isFalse,
+      );
+    });
   });
 
   group('ComputeZentaoMetrics', () {

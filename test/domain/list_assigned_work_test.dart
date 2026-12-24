@@ -48,6 +48,7 @@ Ticket _makeTicket({
   String providerStatus = 'wait',
   DateTime? updatedAt,
   List<String> labels = const [],
+  Priority priority = Priority.medium,
   TicketProviderEntity? providerEntity,
 }) {
   return Ticket(
@@ -59,7 +60,7 @@ Ticket _makeTicket({
     externalType: externalType,
     title: title,
     body: 'Body',
-    priority: Priority.medium,
+    priority: priority,
     status: status,
     providerStatus: providerStatus,
     sourceHash: 'h_$id',
@@ -78,18 +79,14 @@ void main() {
     test('returns empty when no accounts provided', () {
       final t = _makeTicket(id: 't1');
       final result = useCase(
-        ListAssignedWorkInput(tickets: [t], accounts: const [], now: now),
+        ListAssignedWorkInput(tickets: [t], accounts: const []),
       );
       expect(result, isEmpty);
     });
 
     test('returns empty when tickets list is empty', () {
       final result = useCase(
-        ListAssignedWorkInput(
-          tickets: const [],
-          accounts: const [_accZenTao],
-          now: now,
-        ),
+        const ListAssignedWorkInput(tickets: [], accounts: [_accZenTao]),
       );
       expect(result, isEmpty);
     });
@@ -97,11 +94,7 @@ void main() {
     test('skips ticket with null assignee and no reviewers', () {
       final t = _makeTicket(id: 't1', assignee: null);
       final result = useCase(
-        ListAssignedWorkInput(
-          tickets: [t],
-          accounts: const [_accZenTao],
-          now: now,
-        ),
+        ListAssignedWorkInput(tickets: [t], accounts: const [_accZenTao]),
       );
       expect(result, isEmpty);
     });
@@ -120,11 +113,7 @@ void main() {
         externalKey: '11',
       );
       final result = useCase(
-        ListAssignedWorkInput(
-          tickets: [t1, t2],
-          accounts: const [_accZenTao],
-          now: now,
-        ),
+        ListAssignedWorkInput(tickets: [t1, t2], accounts: const [_accZenTao]),
       );
       expect(result.length, 2);
       expect(result[0].title, 'Task Alpha');
@@ -160,7 +149,6 @@ void main() {
             ghMerged,
           ],
           accounts: const [_accZenTao, _accGh1],
-          now: now,
         ),
       );
 
@@ -196,7 +184,6 @@ void main() {
         ListAssignedWorkInput(
           tickets: [ghPr, glMr],
           accounts: const [_accGh1, _accGl],
-          now: now,
         ),
       );
 
@@ -222,11 +209,7 @@ void main() {
       );
 
       final result = useCase(
-        ListAssignedWorkInput(
-          tickets: [pr],
-          accounts: const [_accGh1],
-          now: now,
-        ),
+        ListAssignedWorkInput(tickets: [pr], accounts: const [_accGh1]),
       );
 
       expect(result.single.reason, AssignedReason.assignee);
@@ -259,7 +242,6 @@ void main() {
         ListAssignedWorkInput(
           tickets: [t1, t2, t3],
           accounts: const [_accGh1, _accGh2],
-          now: now,
         ),
       );
 
@@ -306,7 +288,6 @@ void main() {
         ListAssignedWorkInput(
           tickets: [bug, task, story, glMr, glIssue, ghIssue],
           accounts: const [_accZenTao, _accGl, _accGh1],
-          now: now,
         ),
       );
 
@@ -324,7 +305,7 @@ void main() {
       expect(result.firstWhere((i) => i.ticketId == '6').displayKey, '#301');
     });
 
-    test('sorts by overdue first -> due asc -> updatedAt desc', () {
+    test('sorts by due asc (overdue first), then updatedAt desc', () {
       final overdueEarlier = _makeTicket(
         id: 'overdue-1',
         title: 'Overdue Earlier',
@@ -367,7 +348,6 @@ void main() {
             upcomingEarlier,
           ],
           accounts: const [_accZenTao],
-          now: now,
         ),
       );
 
@@ -388,25 +368,40 @@ void main() {
       );
 
       final result = useCase(
-        ListAssignedWorkInput(
-          tickets: [bug],
-          accounts: const [_accZenTao],
-          now: now,
-        ),
+        ListAssignedWorkInput(tickets: [bug], accounts: const [_accZenTao]),
       );
 
       expect(result.single.due, isNull);
+    });
+
+    test("a ZenTao task's own deadline ranks it like a bug's", () {
+      final late = _makeTicket(
+        id: 'late-task',
+        providerEntity: const ZenTaoTaskEntity(deadline: '2026-10-12'),
+      );
+      final soon = _makeTicket(
+        id: 'soon-bug',
+        externalType: 'Bug',
+        providerEntity: const ZenTaoBugEntity(deadline: '2026-10-15'),
+      );
+      final fresh = _makeTicket(id: 'fresh', updatedAt: now);
+
+      final result = useCase(
+        ListAssignedWorkInput(
+          tickets: [fresh, soon, late],
+          accounts: const [_accZenTao],
+        ),
+      );
+      expect(result.map((i) => i.ticketId), ['late-task', 'soon-bug', 'fresh']);
+      expect(result.first.due!.isBefore(now), isTrue);
+      expect(result.map((i) => i.externalType), ['Task', 'Bug', 'Task']);
     });
 
     test('a date-only due date is not overdue during that day', () {
       final today = _makeTicket(id: 'today', labels: ['due:2026-10-14']);
 
       final result = useCase(
-        ListAssignedWorkInput(
-          tickets: [today],
-          accounts: const [_accZenTao],
-          now: now,
-        ),
+        ListAssignedWorkInput(tickets: [today], accounts: const [_accZenTao]),
       );
 
       expect(result.single.due!.isAfter(now), isTrue);
@@ -425,14 +420,135 @@ void main() {
       );
 
       final result = useCase(
-        ListAssignedWorkInput(
-          tickets: [pr],
-          accounts: const [_accGh1],
-          now: now,
-        ),
+        ListAssignedWorkInput(tickets: [pr], accounts: const [_accGh1]),
       );
 
       expect(result.single.reason, AssignedReason.reviewer);
+    });
+
+    test('a GitLab review request and assignment are matched on usernames', () {
+      Ticket mr(String id, GitLabItemEntity entity) => _makeTicket(
+        id: id,
+        accountId: 'acc-gl',
+        provider: ProviderType.gitlab,
+        externalType: 'MergeRequest',
+        assignee: entity.assignees.firstOrNull,
+        providerStatus: 'opened',
+        providerEntity: entity,
+      );
+
+      final result = useCase(
+        ListAssignedWorkInput(
+          tickets: [
+            mr(
+              'review',
+              const GitLabItemEntity(
+                author: 'Dyno',
+                additions: 124,
+                deletions: 38,
+                reviewers: ['Tanuki Nguyen'],
+                reviewerLogins: ['tanuki'],
+              ),
+            ),
+            mr(
+              'mine',
+              const GitLabItemEntity(
+                assignees: ['Tanuki Nguyen'],
+                assigneeLogins: ['tanuki'],
+              ),
+            ),
+            mr(
+              'other',
+              const GitLabItemEntity(
+                reviewers: ['tanuki'],
+                reviewerLogins: ['someone'],
+              ),
+            ),
+          ],
+          accounts: const [_accGl],
+        ),
+      );
+
+      final byId = {for (final i in result) i.ticketId: i};
+      expect(byId.keys, unorderedEquals(['review', 'mine']));
+      expect(byId['mine']!.reason, AssignedReason.assignee);
+      final review = byId['review']!;
+      expect(review.reason, AssignedReason.reviewer);
+      expect(
+        (review.author, review.additions, review.deletions),
+        ('Dyno', 124, 38),
+      );
+    });
+
+    test('an MR the user already approved no longer waits for them', () {
+      final approved = _makeTicket(
+        id: 'approved',
+        accountId: 'acc-gl',
+        provider: ProviderType.gitlab,
+        externalType: 'MergeRequest',
+        assignee: null,
+        providerStatus: 'opened',
+        providerEntity: const GitLabItemEntity(
+          reviewerLogins: ['tanuki'],
+          userHasApproved: true,
+        ),
+      );
+
+      final result = useCase(
+        ListAssignedWorkInput(tickets: [approved], accounts: const [_accGl]),
+      );
+
+      expect(result, isEmpty);
+    });
+
+    test('undated work: in progress first, then by priority', () {
+      Ticket task(String id, UnifiedStatus status, Priority priority) =>
+          _makeTicket(
+            id: id,
+            status: status,
+            priority: priority,
+            updatedAt: now,
+          );
+
+      final result = useCase(
+        ListAssignedWorkInput(
+          tickets: [
+            task('low', UnifiedStatus.todo, Priority.low),
+            task('urgent', UnifiedStatus.todo, Priority.urgent),
+            task('doing', UnifiedStatus.inprogress, Priority.low),
+          ],
+          accounts: const [_accZenTao],
+        ),
+      );
+
+      expect(result.map((i) => i.ticketId), ['doing', 'urgent', 'low']);
+    });
+
+    test('a priority is given only where the provider has one', () {
+      Ticket mr(String id, List<String> labels) => _makeTicket(
+        id: id,
+        accountId: 'acc-gl',
+        provider: ProviderType.gitlab,
+        assignee: 'tanuki',
+        labels: labels,
+        priority: Priority.high,
+      );
+
+      final result = useCase(
+        ListAssignedWorkInput(
+          tickets: [
+            _makeTicket(id: 'task'),
+            mr('plain', const []),
+            mr('labelled', const ['priority::high']),
+          ],
+          accounts: const [_accZenTao, _accGl],
+        ),
+      );
+
+      expect(
+        {for (final i in result) i.ticketId: i.priority},
+        {'task': Priority.medium, 'plain': null, 'labelled': Priority.high},
+      );
     });
   });
 }

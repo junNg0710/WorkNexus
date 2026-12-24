@@ -18,7 +18,6 @@ import 'package:work_nexus/l10n/app_localizations.dart';
 class _MockStickers extends Mock implements StickerController {}
 
 const _thread = (accountId: 'a', chatGid: 'c');
-const _key = (chat: _thread, inThread: false);
 
 const _laugh = ChatSticker(
   id: 'laugh',
@@ -80,7 +79,7 @@ void main() {
         ),
         home: Scaffold(
           body: ChatStickerSuggestionsBar(
-            draftKey: _key,
+            thread: _thread,
             text: text,
             focus: FocusNode(),
           ),
@@ -106,14 +105,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Reply with a sticker'), findsOneWidget);
+    expect(find.byTooltip('Reply with a sticker'), findsOneWidget);
     expect(find.byTooltip('😊'), findsOneWidget);
     expect(find.byTooltip('😂🤣'), findsNothing);
 
     // Closed, it stays closed for that message.
     await tester.tap(find.byTooltip('Hide sticker suggestions'));
     await tester.pump();
-    expect(find.text('Reply with a sticker'), findsNothing);
+    expect(find.byTooltip('Reply with a sticker'), findsNothing);
   });
 
   testWidgets('offers stickers for what is typed; one replaces the draft', (
@@ -126,7 +125,7 @@ void main() {
     text.insertText('haha');
     await tester.pump(const Duration(milliseconds: 250));
     await tester.pump();
-    expect(find.text('Send as a sticker'), findsOneWidget);
+    expect(find.byTooltip('Send as a sticker'), findsOneWidget);
 
     await tester.tap(find.byTooltip('😂🤣'));
     await tester.pump();
@@ -152,11 +151,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Reply with a sticker'), findsNothing);
+    expect(find.byTooltip('Reply with a sticker'), findsNothing);
 
     text.insertText('haha');
     await tester.pump(const Duration(milliseconds: 250));
     await tester.pump();
-    expect(find.text('Send as a sticker'), findsNothing);
+    expect(find.byTooltip('Send as a sticker'), findsNothing);
   });
 }

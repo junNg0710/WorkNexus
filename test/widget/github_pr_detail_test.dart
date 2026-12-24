@@ -77,7 +77,6 @@ void main() {
           entity: ticket.providerEntity! as GitHubItemEntity,
           isSyncing: false,
           onClose: () {},
-          onSync: () {},
           onComment: (_) async => true,
           onCloseItem: () {},
           onReopen: () {},
@@ -95,9 +94,9 @@ void main() {
 
     expect(find.text('feature/dashboard'), findsOneWidget);
     expect(find.text('main'), findsOneWidget);
-    expect(find.text('Assignee'), findsOneWidget);
-    expect(find.text('Reviewers'), findsOneWidget);
-    expect(find.text('Labels'), findsOneWidget);
+    expect(find.text('ASSIGNEE'), findsOneWidget);
+    expect(find.text('REVIEWERS'), findsOneWidget);
+    expect(find.text('LABELS'), findsOneWidget);
     // The synthetic github-repo label is filtered out; the user label shows.
     expect(find.text('frontend'), findsOneWidget);
     expect(find.text('github-repo:acme/web'), findsNothing);
@@ -105,7 +104,7 @@ void main() {
     expect(find.textContaining('out of date'), findsOneWidget);
     expect(find.text('Update branch'), findsOneWidget);
     expect(find.text('Merge'), findsOneWidget);
-    expect(find.text('Activity'), findsOneWidget);
+    expect(find.text('Comments & Activity'), findsOneWidget);
     expect(find.text('Write a comment…'), findsOneWidget);
     // Commits + Changed files now live on their own tabs.
     expect(find.text('Overview'), findsOneWidget);
@@ -135,7 +134,6 @@ void main() {
           entity: ticket.providerEntity! as GitHubItemEntity,
           isSyncing: false,
           onClose: () {},
-          onSync: () {},
           onComment: (_) async => true,
           onCloseItem: () => closeCalls++,
           onReopen: () {},
@@ -178,7 +176,6 @@ void main() {
           entity: ticket.providerEntity! as GitHubItemEntity,
           isSyncing: false,
           onClose: () {},
-          onSync: () {},
           onComment: (_) async => true,
           onCloseItem: () {},
           onReopen: () => reopenCalls++,

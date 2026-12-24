@@ -7,11 +7,14 @@ import 'package:work_nexus/core/theme/app_theme.dart';
 import 'package:work_nexus/features/chat/domain/entities/chat_message.dart';
 import 'package:work_nexus/features/chat/domain/entities/chat_user.dart';
 import 'package:work_nexus/features/chat/domain/value_objects/message_content.dart';
+import 'package:work_nexus/features/chat/presentation/providers/chat_ai_providers.dart';
+import 'package:work_nexus/features/chat/presentation/providers/chat_older_providers.dart';
 import 'package:work_nexus/features/chat/presentation/providers/chat_providers.dart';
+import 'package:work_nexus/features/chat/presentation/providers/chat_work_providers.dart';
 import 'package:work_nexus/features/chat/presentation/widgets/chat_layout.dart';
-import 'package:work_nexus/features/chat/presentation/widgets/chat_message_card.dart';
-import 'package:work_nexus/features/chat/presentation/widgets/pinned_card_preview.dart';
-import 'package:work_nexus/features/chat/presentation/widgets/pinned_message_bar.dart';
+import 'package:work_nexus/features/chat/presentation/widgets/chat_strip.dart';
+import 'package:work_nexus/features/chat/presentation/widgets/chat_strip_frame.dart';
+import 'package:work_nexus/features/chat/presentation/widgets/pinned_message_card.dart';
 import 'package:work_nexus/l10n/app_localizations.dart';
 
 void main() {
@@ -30,7 +33,8 @@ void main() {
     gid: 'msg-$id',
     chatGid: 'g1',
     senderId: 101,
-    sentAt: DateTime(2026, 5, 29, 9, 56),
+    // A past year, so the date shows in full whatever today is.
+    sentAt: DateTime(2024, 5, 29, 9, 56),
     content: MessageContent.text(text),
     isMine: false,
     serverId: id,
@@ -46,6 +50,11 @@ void main() {
               serverId: m.serverId!,
             )).overrideWith((ref) => Stream.value(m)),
           chatCanPinProvider(thread).overrideWith((ref) => false),
+          chatWorkLinksProvider(thread).overrideWithValue(const AsyncData([])),
+          chatHasOlderProvider(thread).overrideWithValue(false),
+          chatAiPeopleProvider.overrideWith(
+            (ref, accountId) => (selfName: 'An', nameOf: (id) => 'User $id'),
+          ),
         ],
         child: MaterialApp(
           localizationsDelegates: AppL10n.localizationsDelegates,
@@ -65,89 +74,90 @@ void main() {
         ),
       );
 
-  testWidgets('the bar shows the latest pin and how many others there are', (
+  testWidgets('the strip shows the latest pin, and a click turns to the next', (
     tester,
   ) async {
-    final messages = [
-      pinned(1, 'first'),
-      pinned(2, 'second'),
-      pinned(3, 'https://www.notion.so/Daily-Report'),
-    ];
     await tester.pumpWidget(
       harness(
-        const PinnedMessageBar(
-          thread: thread,
-          pinnedIds: [1, 2, 3],
-          users: users,
-        ),
-        messages: messages,
+        const ChatStrip(thread: thread, pinnedIds: [1, 2, 3], users: users),
+        messages: [pinned(1, 'first'), pinned(2, 'second'), pinned(3, 'third')],
       ),
     );
     await tester.pumpAndSettle();
-
-    expect(find.text('Message'), findsOneWidget);
-    expect(
-      find.text('Thành: https://www.notion.so/Daily-Report'),
-      findsOneWidget,
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ChatStrip)),
     );
-    expect(find.text('+2 pinned'), findsOneWidget);
+
+    // As the open chat does, which shows the panel.
+    container.listen(chatSidePanelProvider(thread), (_, _) {});
+
+    expect(find.textContaining('Thành third'), findsOneWidget);
+    expect(find.text('3 pins'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Thành third'));
+    await tester.pumpAndSettle();
+    expect(container.read(chatJumpRequestProvider(thread)), 3);
+    expect(find.textContaining('Thành second'), findsOneWidget);
+
+    await tester.tap(find.text('3 pins'));
+    await tester.pumpAndSettle();
+    expect(container.read(chatSidePanelProvider(thread)), ChatSidePanel.pinned);
   });
 
-  testWidgets('a single pin shows no "+N pinned" button', (tester) async {
+  testWidgets('a single pin offers its details, not a count', (tester) async {
     await tester.pumpWidget(
       harness(
-        const PinnedMessageBar(thread: thread, pinnedIds: [1], users: users),
+        const ChatStrip(thread: thread, pinnedIds: [1], users: users),
         messages: [pinned(1, 'only')],
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('pinned'), findsNothing);
+    expect(find.text('Details'), findsOneWidget);
+    expect(find.textContaining('pins'), findsNothing);
+  });
+
+  testWidgets('no pins: no strip', (tester) async {
+    await tester.pumpWidget(
+      harness(const ChatStrip(thread: thread, pinnedIds: [], users: users)),
+    );
+    expect(find.byType(ChatStripFrame), findsNothing);
   });
 
   testWidgets('a card says when the message was sent and links back to it', (
     tester,
   ) async {
-    var opened = 0;
     final message = pinned(7, 'https://meet.google.com/xde');
     await tester.pumpWidget(
       harness(
-        ChatMessageCard(
-          message: message,
-          users: users,
-          label: 'Pinned message',
-          labelIcon: LucideIcons.messageSquareText300,
-          body: PinnedCardPreview(message: message),
-          onViewOriginal: () => opened++,
-        ),
+        PinnedMessageCard(thread: thread, message: message, users: users),
       ),
     );
 
     expect(find.text('Thành'), findsOneWidget);
-    expect(find.text('Pinned message'), findsOneWidget);
     expect(find.text('https://meet.google.com/xde'), findsOneWidget);
-    expect(find.byIcon(LucideIcons.link300), findsOneWidget);
-    expect(find.text('29/05/2026 at 09:56'), findsOneWidget);
+    expect(find.text('May 29, 2024 at 09:56'), findsOneWidget);
+    // Not someone who may pin here.
+    expect(find.byIcon(LucideIcons.pinOff300), findsNothing);
 
-    await tester.tap(find.text('View original message'));
-    expect(opened, 1);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(PinnedMessageCard)),
+    );
+    expect(find.byTooltip('View in chat'), findsOneWidget);
+    // Anywhere on the card, not just the button.
+    await tester.tap(find.text('May 29, 2024 at 09:56'));
+    expect(container.read(chatJumpRequestProvider(thread)), 7);
   });
 
   testWidgets('a card without a server id has no link back', (tester) async {
     final message = pinned(8, 'plain words').copyWith(serverId: null);
     await tester.pumpWidget(
       harness(
-        ChatMessageCard(
-          message: message,
-          users: users,
-          label: 'Pinned message',
-          labelIcon: LucideIcons.messageSquareText300,
-          body: PinnedCardPreview(message: message),
-        ),
+        PinnedMessageCard(thread: thread, message: message, users: users),
       ),
     );
 
-    expect(find.text('View original message'), findsNothing);
-    expect(find.byIcon(LucideIcons.link300), findsNothing);
+    expect(find.text('plain words'), findsOneWidget);
+    expect(find.byTooltip('View in chat'), findsNothing);
   });
 }

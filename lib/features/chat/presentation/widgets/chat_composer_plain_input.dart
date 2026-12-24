@@ -30,6 +30,7 @@ class ChatComposerPlainInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.spacing;
     final body = chatEditorBodyStyle(context);
     final onKey = this.onKey;
     // Sees the field's keys before the text-editing shortcuts above it do.
@@ -52,7 +53,7 @@ class ChatComposerPlainInput extends StatelessWidget {
           border: InputBorder.none,
           hintText: hint ?? AppL10n.of(context).chatComposerHint,
           hintStyle: body.copyWith(color: context.colors.textTertiary),
-          contentPadding: EdgeInsets.symmetric(vertical: context.spacing.lg),
+          contentPadding: EdgeInsets.fromLTRB(s.xl3, s.xl, s.xl3, s.xs),
         ),
       ),
     );

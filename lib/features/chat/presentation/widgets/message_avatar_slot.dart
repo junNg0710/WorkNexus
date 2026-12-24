@@ -20,6 +20,7 @@ class MessageAvatarSlot extends StatelessWidget {
     required this.users,
     required this.style,
     required this.visible,
+    this.instead,
   });
 
   final String accountId;
@@ -28,6 +29,9 @@ class MessageAvatarSlot extends StatelessWidget {
   final Map<int, ChatUser> users;
   final ChatStyle style;
   final bool visible;
+
+  /// What stands in the place of an avatar that is not there.
+  final Widget? instead;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +59,7 @@ class MessageAvatarSlot extends StatelessWidget {
                 ),
               ),
             )
-          : null,
+          : instead,
     );
   }
 }

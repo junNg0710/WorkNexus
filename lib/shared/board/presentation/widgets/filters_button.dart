@@ -15,6 +15,7 @@ import '../../domain/usecases/derive_board_facets.dart';
 import '../providers/board_providers.dart';
 import 'filter_facet_groups.dart';
 import 'filter_popover_anchor.dart';
+import 'filter_popover_look.dart';
 
 /// The toolbar's Filters button with its advanced-filter popover; renders
 /// nothing when the board has nothing to filter by.
@@ -25,10 +26,19 @@ class FiltersButton extends ConsumerWidget {
     this.statusOption,
     this.catalog,
     this.onPick,
+    this.flat = false,
+    this.peopleNote,
   });
 
   /// Leaves the label off (a narrow toolbar).
   final bool compact;
+
+  /// The 2.0 look: an outline on the page, the label in full ink, and the
+  /// popover's own 2.0 look (see [FilterPopoverLook]).
+  final bool flat;
+
+  /// See [FilterPopoverLook.peopleNote].
+  final String? peopleNote;
 
   /// How a facet status option is drawn (see [FacetFilterGroups.statusOption]).
   final FacetStatusOption? statusOption;
@@ -51,9 +61,12 @@ class FiltersButton extends ConsumerWidget {
       statusOption: statusOption,
       catalog: catalog,
       onPick: onPick,
+      flat: flat,
+      peopleNote: peopleNote,
       child: _FiltersButtonFace(
         count: count,
         compact: compact,
+        flat: flat,
         onTap: () => ref.read(advFilterOpenProvider.notifier).update((v) => !v),
       ),
     );
@@ -65,11 +78,13 @@ class _FiltersButtonFace extends StatelessWidget {
     required this.count,
     required this.onTap,
     required this.compact,
+    required this.flat,
   });
 
   final int count;
   final VoidCallback onTap;
   final bool compact;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -77,14 +92,14 @@ class _FiltersButtonFace extends StatelessWidget {
     final s = context.spacing;
     final l = AppL10n.of(context);
     final active = count > 0;
-    final color = active ? c.accent : c.textSecondary;
+    final color = active ? c.accent : (flat ? c.textPrimary : c.textSecondary);
     return HoverSurface(
       onTap: onTap,
       height: context.sizes.controlMd,
       padding: EdgeInsets.symmetric(horizontal: compact ? s.md : s.lg),
-      color: active ? c.selectionFill : c.surface,
+      color: active ? c.selectionFill : (flat ? null : c.surface),
       borderRadius: BorderRadius.circular(context.radii.md),
-      border: context.cardBorder,
+      border: flat ? Border.all(color: c.borderStrong) : context.cardBorder,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -97,10 +112,9 @@ class _FiltersButtonFace extends StatelessWidget {
             SizedBox(width: s.sm),
             Text(
               l.filters,
-              style: context.typography.bodySm.copyWith(
-                fontWeight: FontWeight.w500,
-                color: color,
-              ),
+              style:
+                  (flat ? context.typography.body : context.typography.bodySm)
+                      .copyWith(fontWeight: FontWeight.w500, color: color),
             ),
           ],
           if (active) ...[

@@ -143,6 +143,7 @@ dependencies:
   webview_all_linux: 1.4.4
   webview_platform_interface: 1.4.4
   url_launcher: 6.3.3
+  qr: 4.0.1
 
 dev_dependencies:
   flutter_test:

@@ -55,7 +55,6 @@ class GitLabMrDetail extends ConsumerWidget {
       comments: comments,
       activity: activity,
       onClose: onClose,
-      onSync: () => ref.invalidate(ticketDetailSyncProvider(ticket.id)),
       onComment: (body) => _postComment(context, postComment, ticket, body),
       commands: GitLabMrCommands(
         approve: () => _run(context, approve(ticket), l.gitlabMrApproved(key)),

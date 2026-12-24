@@ -7,6 +7,7 @@ import '../theme/fonts.dart';
 import '../util/translation_languages.dart';
 import 'chat_appearance.dart';
 import 'chat_privacy.dart';
+import 'link_preview_mode.dart';
 import 'pinned_execution.dart';
 
 /// How the ticket detail panel arranges its body.
@@ -72,6 +73,7 @@ class AppSettings {
     this.chatLocalApi = false,
     this.chatReactions = false,
     this.chatStickerSuggestions = true,
+    this.chatLinkPreviews = LinkPreviewMode.full,
     this.chatCacheLimitMb = 2048,
     this.chatAutoDownloadVideos = true,
     this.chatAutoDownloadVideoMb = 20,
@@ -178,6 +180,9 @@ class AppSettings {
   /// answer someone else's newest message while nothing is typed.
   final bool chatStickerSuggestions;
 
+  /// What the chat shows under a message for its links.
+  final LinkPreviewMode chatLinkPreviews;
+
   /// Most disk space downloaded chat attachments may use, in MB.
   final int chatCacheLimitMb;
 
@@ -230,6 +235,7 @@ class AppSettings {
     bool? chatLocalApi,
     bool? chatReactions,
     bool? chatStickerSuggestions,
+    LinkPreviewMode? chatLinkPreviews,
     int? chatCacheLimitMb,
     bool? chatAutoDownloadVideos,
     int? chatAutoDownloadVideoMb,
@@ -274,6 +280,7 @@ class AppSettings {
       chatReactions: chatReactions ?? this.chatReactions,
       chatStickerSuggestions:
           chatStickerSuggestions ?? this.chatStickerSuggestions,
+      chatLinkPreviews: chatLinkPreviews ?? this.chatLinkPreviews,
       chatCacheLimitMb: chatCacheLimitMb ?? this.chatCacheLimitMb,
       chatAutoDownloadVideos:
           chatAutoDownloadVideos ?? this.chatAutoDownloadVideos,
@@ -380,6 +387,8 @@ class AppSettingsController extends Notifier<AppSettings> {
   void setChatReactions(bool on) => _set(state.copyWith(chatReactions: on));
   void setChatStickerSuggestions(bool on) =>
       _set(state.copyWith(chatStickerSuggestions: on));
+  void setChatLinkPreviews(LinkPreviewMode mode) =>
+      _set(state.copyWith(chatLinkPreviews: mode));
   void setChatCacheLimitMb(int mb) =>
       _set(state.copyWith(chatCacheLimitMb: mb));
   void setChatAutoDownloadVideos(bool on) =>

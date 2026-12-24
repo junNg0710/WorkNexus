@@ -41,9 +41,13 @@ String _resolutionLabel(AppL10n l, String code) => switch (code) {
 };
 
 /// Resolves a ZenTao bug: resolution code, build, optional assignee + note.
+/// Pops whether it was resolved.
 class ResolveDialog extends ConsumerStatefulWidget {
-  const ResolveDialog({super.key, required this.ticket});
+  const ResolveDialog({super.key, required this.ticket, this.extra});
   final Ticket ticket;
+
+  /// Shown under the form (see `ToolTicketAction.run`).
+  final Widget? extra;
 
   @override
   ConsumerState<ResolveDialog> createState() => _ResolveDialogState();
@@ -90,7 +94,7 @@ class _ResolveDialogState extends ConsumerState<ResolveDialog> {
             ),
       isError: !res.isOk,
     );
-    navigator.pop();
+    navigator.pop(res.isOk);
   }
 
   @override
@@ -104,6 +108,7 @@ class _ResolveDialogState extends ConsumerState<ResolveDialog> {
       busy: _busy,
       canSubmit: _resolution != null,
       onSubmit: _submit,
+      extra: widget.extra,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

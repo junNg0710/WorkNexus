@@ -11,8 +11,9 @@ import 'chat_avatar.dart';
 import 'chat_labels.dart';
 import 'chat_snack.dart';
 
-/// The menu under your own avatar: open your profile, or switch your
-/// presence (busy / in meeting / away / online), the current one checked.
+/// The menu under your own avatar: open your profile or My Cloud (the chat
+/// with yourself, created on first use), or switch your presence
+///  (busy / in meeting / away / online), the current one checked.
 Future<void> showChatSelfMenu(
   BuildContext context,
   WidgetRef ref, {
@@ -20,6 +21,7 @@ Future<void> showChatSelfMenu(
   required ChatPresence? current,
   required Offset at,
   required VoidCallback onOpenProfile,
+  required VoidCallback onOpenMyCloud,
 }) async {
   final l = AppL10n.of(context);
   const presences = ChatPresence.selectable;
@@ -28,6 +30,7 @@ Future<void> showChatSelfMenu(
     at: at,
     entries: [
       AppMenuEntry(icon: LucideIcons.userRound, label: l.chatMyProfile),
+      AppMenuEntry(icon: LucideIcons.cloud300, label: l.chatMyCloud),
       for (final (i, p) in presences.indexed)
         AppMenuEntry(
           icon: _icon(p),
@@ -40,7 +43,8 @@ Future<void> showChatSelfMenu(
   );
   if (picked == null || !context.mounted) return;
   if (picked == 0) return onOpenProfile();
-  final presence = presences[picked - 1];
+  if (picked == 1) return onOpenMyCloud();
+  final presence = presences[picked - 2];
   if (presence == current) return;
   final result = await ref
       .read(chatControllerProvider)

@@ -19,11 +19,19 @@ import 'subtask_row.dart';
 /// that subtask in the detail panel (fetched from ZenTao first when not
 /// synced).
 class SubtaskList extends ConsumerStatefulWidget {
-  const SubtaskList({super.key, required this.ticket, required this.subtasks});
+  const SubtaskList({
+    super.key,
+    required this.ticket,
+    required this.subtasks,
+    this.bare = false,
+  });
 
   /// The parent task.
   final Ticket ticket;
   final List<TicketSubtask> subtasks;
+
+  /// Just the rows, for a card that heads and frames them itself.
+  final bool bare;
 
   @override
   ConsumerState<SubtaskList> createState() => _SubtaskListState();
@@ -91,6 +99,26 @@ class _SubtaskListState extends ConsumerState<SubtaskList> {
         ? l.subtaskCountNested(direct, tree.total)
         : '$direct';
     final rows = _visible(tree.roots, 0).toList();
+    final list = Column(
+      children: [
+        for (final (i, (node, depth)) in rows.indexed) ...[
+          if (i > 0) Divider(height: 1, color: c.border),
+          SubtaskRow(
+            key: ValueKey(node.subtask.id),
+            task: node.subtask,
+            depth: depth,
+            showToggle: tree.isNested,
+            expanded: node.hasChildren
+                ? _expanded.contains(node.subtask.id)
+                : null,
+            onToggle: () => _toggle(node.subtask.id),
+            opening: _opening == node.subtask.id,
+            onTap: _opening == null ? () => _open(node.subtask.id) : null,
+          ),
+        ],
+      ],
+    );
+    if (widget.bare) return list;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -101,25 +129,7 @@ class _SubtaskListState extends ConsumerState<SubtaskList> {
             borderRadius: BorderRadius.circular(context.radii.md),
             border: Border.all(color: c.border),
           ),
-          child: Column(
-            children: [
-              for (final (i, (node, depth)) in rows.indexed) ...[
-                if (i > 0) Divider(height: 1, color: c.border),
-                SubtaskRow(
-                  key: ValueKey(node.subtask.id),
-                  task: node.subtask,
-                  depth: depth,
-                  showToggle: tree.isNested,
-                  expanded: node.hasChildren
-                      ? _expanded.contains(node.subtask.id)
-                      : null,
-                  onToggle: () => _toggle(node.subtask.id),
-                  opening: _opening == node.subtask.id,
-                  onTap: _opening == null ? () => _open(node.subtask.id) : null,
-                ),
-              ],
-            ],
-          ),
+          child: list,
         ),
       ],
     );

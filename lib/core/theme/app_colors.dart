@@ -27,12 +27,21 @@ const (Color, Color, Color) kChartDark = (
   Color(0xFF199E70),
 );
 
+/// A task's own blue, by brightness: not the accent, which the user picks.
+const Color kTaskLight = Color(0xFF0F6CBD);
+const Color kTaskDark = Color(0xFF5BB0F5);
+
+/// A CI build's colour, the same in every theme.
+const Color kCi = Color(0xFF2F9FB3);
+
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
     required this.background,
     required this.surface,
     required this.surfaceSubtle,
+    required this.inset,
+    required this.tile,
     required this.card,
     required this.titleBar,
     required this.textPrimary,
@@ -57,6 +66,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onScrim,
     required this.onColorInk,
     required this.workspaceFallback,
+    required this.task,
+    required this.ci,
     required this.chart1,
     required this.chart2,
     required this.chart3,
@@ -70,6 +81,8 @@ class AppColors extends ThemeExtension<AppColors> {
     background: p.bg,
     surface: p.panel,
     surfaceSubtle: p.panel2,
+    inset: p.inset,
+    tile: p.tile,
     card: p.card,
     titleBar: p.titlebar,
     textPrimary: p.tx,
@@ -98,6 +111,8 @@ class AppColors extends ThemeExtension<AppColors> {
     onScrim: p.onScrim,
     onColorInk: p.onColorInk,
     workspaceFallback: p.workspaceFallback,
+    task: p.brightness == Brightness.dark ? kTaskDark : kTaskLight,
+    ci: kCi,
     chart1: (p.brightness == Brightness.dark ? kChartDark : kChartLight).$1,
     chart2: (p.brightness == Brightness.dark ? kChartDark : kChartLight).$2,
     chart3: (p.brightness == Brightness.dark ? kChartDark : kChartLight).$3,
@@ -107,6 +122,13 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color background; // window background
   final Color surface; // sidebar / column background
   final Color surfaceSubtle; // insets, chips, inputs
+
+  /// A ticket board's columns: a step off the page, under the cards.
+  final Color inset;
+
+  /// Cards that stand on [inset]: board tickets (the page's own fill in the
+  /// dark themes, white in light).
+  final Color tile;
   final Color card; // ticket card / elevated panel surface
   final Color titleBar; // custom window title bar
 
@@ -145,6 +167,13 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color
   workspaceFallback; // neutral fallback when a workspace has no color
 
+  // ---- Ticket kinds ----
+  /// A task, beside a bug ([error]) and a merge request ([info]).
+  final Color task;
+
+  /// A CI build.
+  final Color ci;
+
   // ---- Charts ----
   /// Categorical series, in this fixed order (never cycled): a fourth kind
   /// folds into a neutral "other".
@@ -167,6 +196,16 @@ class AppColors extends ThemeExtension<AppColors> {
   /// `color-mix(in srgb, [c] pct%, [over])` with both opaque → sRGB lerp.
   Color mix(Color over, Color c, double pct) => Color.lerp(over, c, pct)!;
 
+  /// A 2.0 card's fill: [tile], lightly tinted toward the workspace colour
+  /// when [enabled], in the selection tint when [selected].
+  Color tileFill(
+    Color wsColor, {
+    required bool enabled,
+    bool selected = false,
+  }) => selected
+      ? Color.alphaBlend(selectionFill, tile)
+      : (enabled ? Color.lerp(tile, wsColor, 0.08)! : tile);
+
   /// Company-tint: [card] lightly tinted toward the workspace color.
   Color tintedCard(Color wsColor, {required bool enabled}) =>
       enabled ? Color.lerp(card, wsColor, 0.08)! : card;
@@ -176,6 +215,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? background,
     Color? surface,
     Color? surfaceSubtle,
+    Color? inset,
+    Color? tile,
     Color? card,
     Color? titleBar,
     Color? textPrimary,
@@ -200,6 +241,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? onScrim,
     Color? onColorInk,
     Color? workspaceFallback,
+    Color? task,
+    Color? ci,
     Color? chart1,
     Color? chart2,
     Color? chart3,
@@ -211,6 +254,8 @@ class AppColors extends ThemeExtension<AppColors> {
       background: background ?? this.background,
       surface: surface ?? this.surface,
       surfaceSubtle: surfaceSubtle ?? this.surfaceSubtle,
+      inset: inset ?? this.inset,
+      tile: tile ?? this.tile,
       card: card ?? this.card,
       titleBar: titleBar ?? this.titleBar,
       textPrimary: textPrimary ?? this.textPrimary,
@@ -235,6 +280,8 @@ class AppColors extends ThemeExtension<AppColors> {
       onScrim: onScrim ?? this.onScrim,
       onColorInk: onColorInk ?? this.onColorInk,
       workspaceFallback: workspaceFallback ?? this.workspaceFallback,
+      task: task ?? this.task,
+      ci: ci ?? this.ci,
       chart1: chart1 ?? this.chart1,
       chart2: chart2 ?? this.chart2,
       chart3: chart3 ?? this.chart3,
@@ -252,6 +299,8 @@ class AppColors extends ThemeExtension<AppColors> {
       background: c(background, other.background),
       surface: c(surface, other.surface),
       surfaceSubtle: c(surfaceSubtle, other.surfaceSubtle),
+      inset: c(inset, other.inset),
+      tile: c(tile, other.tile),
       card: c(card, other.card),
       titleBar: c(titleBar, other.titleBar),
       textPrimary: c(textPrimary, other.textPrimary),
@@ -276,6 +325,8 @@ class AppColors extends ThemeExtension<AppColors> {
       onScrim: c(onScrim, other.onScrim),
       onColorInk: c(onColorInk, other.onColorInk),
       workspaceFallback: c(workspaceFallback, other.workspaceFallback),
+      task: c(task, other.task),
+      ci: c(ci, other.ci),
       chart1: c(chart1, other.chart1),
       chart2: c(chart2, other.chart2),
       chart3: c(chart3, other.chart3),

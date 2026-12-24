@@ -61,6 +61,11 @@ abstract class AppNavState with _$AppNavState {
     @Default(<String, List<String>>{})
     Map<String, List<String>> ticketHistories,
 
+    /// The list each place's detail was opened from: its tickets in the order
+    /// shown, to step through. None for a ticket opened any other way.
+    @Default(<String, List<String>>{})
+    Map<String, List<String>> ticketSequences,
+
     /// Whether the user explicitly navigated to the Workspace section.
     @Default(false) bool userSelectedWorkspace,
 
@@ -86,6 +91,15 @@ abstract class AppNavState with _$AppNavState {
   /// The ticket the detail slide-over shows; null when it is closed or the
   /// editor covers it.
   String? get openTicketId => editor == null ? ticketHistory.lastOrNull : null;
+
+  /// The list the detail on screen was opened from (empty: none).
+  List<String> get ticketSequence => ticketSequences[detailPlace] ?? const [];
+
+  /// Where the open ticket is in [ticketSequence]; -1 when it is not in it.
+  int get ticketPosition => switch (openTicketId) {
+    final id? => ticketSequence.indexOf(id),
+    null => -1,
+  };
 
   /// Whether the detail slide-over has an earlier ticket to go back to.
   bool get canGoBack => openTicketId != null && ticketHistory.length > 1;

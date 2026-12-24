@@ -9,6 +9,7 @@ import 'app_radii.dart';
 import 'app_sizes.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
+import 'chat_colors.dart';
 import 'fonts.dart';
 import 'google_font_families.dart';
 
@@ -210,6 +211,7 @@ ThemeData buildAppTheme({
     ),
     extensions: [
       colors,
+      ChatColors.of(p, accent: accent),
       const AppTypography(),
       spacing,
       radii,

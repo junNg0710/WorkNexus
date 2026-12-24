@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_section_header.dart';
 import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/hover_surface.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'chat_side_panel_frame.dart';
 
 /// One titled block of the profile popup: an uppercase label over a softly
 /// filled card of rows.
@@ -19,8 +20,11 @@ class ChatProfileSection extends StatelessWidget {
     required this.title,
     required this.children,
     this.count,
+    this.carded = false,
   });
 
+  /// Draws it as a card of the side panel, the title inside.
+  final bool carded;
   final String title;
   final int? count;
   final List<Widget> children;
@@ -29,6 +33,27 @@ class ChatProfileSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final s = context.spacing;
+    if (carded) {
+      return ChatPanelCard(
+        padding: EdgeInsets.only(top: s.xl, bottom: s.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(s.xl, 0, s.xl, s.xs),
+              child: Text(
+                count == null ? title : '$title $count',
+                style: context.typography.body.copyWith(
+                  color: c.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            ...children,
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: EdgeInsets.only(top: s.xl3),
       child: Column(

@@ -5,6 +5,7 @@ import 'dart:io';
 import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
 import '../../domain/entities/link_preview.dart';
+import '../../domain/value_objects/web_links.dart';
 import 'link_preview_parser.dart';
 
 /// Fetches link previews over HTTPS: YouTube via its oEmbed endpoint, any
@@ -32,7 +33,7 @@ class LinkPreviewHttpDatasource {
           'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
           '(KHTML, like Gecko) Chrome/124.0 Safari/537.36 WorkNexus';
     try {
-      if (_isYouTube(uri)) {
+      if (isYouTubeLink(uri)) {
         final oembed = Uri.https('www.youtube.com', '/oembed', {
           'url': url,
           'format': 'json',
@@ -76,12 +77,5 @@ class LinkPreviewHttpDatasource {
         ? uri
         : uri.resolveUri(response.redirects.last.location);
     return (text: utf8.decode(bytes, allowMalformed: true), url: finalUrl);
-  }
-
-  static bool _isYouTube(Uri uri) {
-    final host = uri.host.toLowerCase();
-    return host == 'youtu.be' ||
-        host == 'youtube.com' ||
-        host.endsWith('.youtube.com');
   }
 }

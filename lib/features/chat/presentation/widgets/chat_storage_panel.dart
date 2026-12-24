@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_dropdown.dart';
 import '../../../../core/widgets/inline_status.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/chat_providers.dart';
+import '../providers/chat_storage_providers.dart';
 import 'chat_snack.dart';
 import 'chat_storage_meter.dart';
 import 'chat_storage_rows.dart';

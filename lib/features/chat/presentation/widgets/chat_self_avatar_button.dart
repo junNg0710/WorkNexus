@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/navigation/open_account_profile.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/chat_providers.dart';
 import 'chat_avatar.dart';
 import 'chat_labels.dart';
+import 'chat_panels.dart';
 import 'chat_self_menu.dart';
 import 'chat_user_profile_dialog.dart';
 
 /// The signed-in user's own avatar at the top of the chat list: opens a menu
-/// to switch their presence or open their profile (where the ZenTao picture
-/// is changed).
+/// to switch their presence, open My Cloud or their profile (where the ZenTao
+/// picture is changed).
 class ChatSelfAvatarButton extends ConsumerWidget {
   const ChatSelfAvatarButton({
     super.key,
@@ -28,7 +29,7 @@ class ChatSelfAvatarButton extends ConsumerWidget {
     final self = ref.watch(chatSelfUserIdProvider(accountId)).value;
     if (self == null) return const SizedBox.shrink();
     final users = ref.watch(chatUsersProvider(accountId)).value ?? {};
-    final size = context.spacing.xl6 * 0.8;
+    final size = context.sizes.controlMd;
     final presence = chatPresenceOf(users, self);
     return Tooltip(
       message: AppL10n.of(context).chatMyProfile,
@@ -45,6 +46,12 @@ class ChatSelfAvatarButton extends ConsumerWidget {
             at:
                 box?.localToGlobal(box.size.bottomLeft(Offset.zero)) ??
                 Offset.zero,
+            onOpenMyCloud: () => openDirectChatWith(
+              context,
+              ref,
+              accountId: accountId,
+              userId: self,
+            ),
             onOpenProfile: () => ChatUserProfileDialog.show(
               context,
               accountId: accountId,

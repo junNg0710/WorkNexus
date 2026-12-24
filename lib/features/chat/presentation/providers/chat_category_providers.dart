@@ -8,6 +8,7 @@ import '../../domain/usecases/list_chat_categories.dart';
 import '../../domain/usecases/rename_chat_category.dart';
 import '../../domain/usecases/set_chat_category.dart';
 import '../../domain/value_objects/chat_list_filter.dart';
+import '../../domain/value_objects/chat_list_tab.dart';
 import 'chat_group_providers.dart';
 import 'chat_providers.dart';
 
@@ -46,16 +47,18 @@ final chatCategoryControllerProvider = Provider<ChatCategoryController>(
 /// The categories the chat list is narrowed to (none: any).
 final chatListCategoriesProvider = StateProvider<Set<String>>((ref) => {});
 
-/// Whether the chat list shows only chats with unread messages.
-final chatListUnreadOnlyProvider = StateProvider<bool>((ref) => false);
-
-/// The chat list's filter: the tab, unread only, and the picked categories
-/// that still have chats (one emptied since drops out).
+/// The chat list's filter: the tab and the picked categories that still have
+/// chats (one emptied since drops out).
 final chatListFilterProvider = Provider.autoDispose<ChatListFilter>((ref) {
   final known = ref.watch(chatCategoriesProvider);
+  final tab = ref.watch(chatListTabProvider);
+  final accountId = ref.watch(selectedChatAccountIdProvider);
   return ChatListFilter(
-    tab: ref.watch(chatListTabProvider),
-    unreadOnly: ref.watch(chatListUnreadOnlyProvider),
+    tab: tab,
+    // Only the unread tab cares: elsewhere opening a chat leaves the list be.
+    openGid: tab == ChatListTab.unread && accountId != null
+        ? ref.watch(selectedChatGidProvider(accountId))
+        : null,
     categories: ref
         .watch(chatListCategoriesProvider)
         .where(known.containsKey)

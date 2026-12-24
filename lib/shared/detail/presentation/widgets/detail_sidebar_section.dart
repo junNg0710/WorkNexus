@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_icon_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'section_label.dart';
 
 part 'detail_sidebar_section_overlay.dart';
 
@@ -95,10 +95,8 @@ class _DetailSidebarSectionState extends State<DetailSidebarSection> {
       ),
       child: CompositedTransformTarget(
         link: _link,
-        child: Container(
+        child: SizedBox(
           width: double.infinity,
-          padding: EdgeInsets.symmetric(vertical: context.spacing.lg),
-          decoration: BoxDecoration(border: Border(top: context.hairlineSide)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -143,14 +141,7 @@ class _SectionHeader extends StatelessWidget {
     final actionColor = isOpen ? c.accent : c.textSecondary;
     return Row(
       children: [
-        Expanded(
-          child: Text(
-            title,
-            style: context.typography.secondaryStrong.copyWith(
-              color: c.textPrimary,
-            ),
-          ),
-        ),
+        Expanded(child: SectionLabel(title)),
         if (action != null)
           Tooltip(
             message: actionTooltip ?? action!,

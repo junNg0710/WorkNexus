@@ -16,22 +16,14 @@ import '../providers/zentao_link_providers.dart';
 import 'chat_link_card_frame.dart';
 import 'chat_links.dart';
 
-/// A ZenTao bug / task / story linked in a message, as a compact quote-like
-/// card: `Bug #123 · Status`, the title, then `Pri 2 · assignee`. The bar
+/// The ZenTao bug / task / story a bot's notice is about, in its bubble, as a
+/// compact quote-like card: `Bug #123 · Status`, the title, then `Pri 2 · assignee`. The bar
 /// takes the status colour. A ticket the board has not synced is fetched
 /// through the connected ZenTao account; a tap opens it beside the chat.
 class ZenTaoTicketCard extends ConsumerWidget {
-  const ZenTaoTicketCard({
-    super.key,
-    required this.url,
-    this.fallbackTitle,
-    this.fillWidth = false,
-  });
+  const ZenTaoTicketCard({super.key, required this.url, this.fallbackTitle});
 
   final String url;
-
-  /// Fills the width of the bubble it is in.
-  final bool fillWidth;
 
   /// Shown until the ticket is loaded, or when it cannot be (e.g. a bot
   /// notification already names the item).
@@ -59,7 +51,6 @@ class ZenTaoTicketCard extends ConsumerWidget {
       _ => null,
     };
     return ChatLinkCardFrame(
-      fillWidth: fillWidth,
       bar: status,
       onTap: () => openChatLink(ref, url),
       child: Column(

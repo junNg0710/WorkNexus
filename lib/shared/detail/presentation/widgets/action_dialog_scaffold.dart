@@ -39,6 +39,7 @@ class ActionScaffold extends StatelessWidget {
     required this.busy,
     this.canSubmit = true,
     this.icon,
+    this.extra,
   });
 
   final String title;
@@ -50,6 +51,9 @@ class ActionScaffold extends StatelessWidget {
 
   /// The action's glyph, shown before the title.
   final IconData? icon;
+
+  /// After the form: a question of whoever opened the dialog.
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +77,17 @@ class ActionScaffold extends StatelessWidget {
       ],
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(s.xl3, s.xs, s.xl3, s.xl3),
-        child: child,
+        child: extra == null
+            ? child
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  child,
+                  SizedBox(height: s.xl2),
+                  ?extra,
+                ],
+              ),
       ),
     );
   }

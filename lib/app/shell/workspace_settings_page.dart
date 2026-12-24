@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../core/widgets/app_expandable_card.dart';
 import '../../core/widgets/app_page.dart';
 import '../../features/app_update/presentation/widgets/update_settings_card.dart';
+import '../../features/ci/presentation/widgets/ci_server_settings_card.dart';
 import '../../features/connections/presentation/widgets/local_cache_card.dart';
 import '../../features/mini_apps/presentation/widgets/mini_app_settings_card.dart';
 import '../../features/panic_switch/presentation/widgets/panic_switch_settings_card.dart';
@@ -37,6 +38,11 @@ class SettingsCardPage extends StatelessWidget {
   static Widget miniApps(BuildContext context) => SettingsCardPage(
     title: AppL10n.of(context).miniAppSettingsTitle,
     card: const MiniAppSettingsCard(),
+  );
+
+  static Widget ci(BuildContext context) => SettingsCardPage(
+    title: AppL10n.of(context).ciSettingsTitle,
+    card: const CiServerSettingsCard(),
   );
 
   static Widget panicSwitch(BuildContext context) => SettingsCardPage(

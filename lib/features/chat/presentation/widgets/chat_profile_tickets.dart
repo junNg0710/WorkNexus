@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/navigation/navigation_providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/semantic.dart';
 import '../../../../core/util/labels.dart';
 import '../../../../core/widgets/hover_surface.dart';
+import '../../../../core/widgets/ticket_kind_icon.dart';
 import '../../../../core/widgets/tinted_pill.dart';
-import '../../../../core/widgets/zentao_kind_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/chat_person_providers.dart';
 import 'chat_profile_section.dart';
@@ -22,12 +23,17 @@ class ChatProfileTickets extends ConsumerWidget {
     super.key,
     required this.accountId,
     required this.handle,
+    this.carded = false,
   });
 
   final String accountId;
 
   /// Their ZenTao login.
   final String handle;
+
+  /// In the chat's side panel, not the profile popup (which closes as a
+  /// ticket opens).
+  final bool carded;
 
   /// Rows shown per group before "+N more".
   static const _shown = 4;
@@ -44,11 +50,12 @@ class ChatProfileTickets extends ConsumerWidget {
         _GroupLabel('$label · ${tickets.length}'),
         ChatProfileExpandableRows(
           shown: _shown,
-          rows: [for (final t in tickets) _TicketRow(t)],
+          rows: [for (final t in tickets) _TicketRow(t, closes: !carded)],
         ),
       ],
     ];
     return ChatProfileSection(
+      carded: carded,
       title: l.chatProfileOpenWork,
       count: assigned.length + reported.length,
       children: [
@@ -80,9 +87,12 @@ class _GroupLabel extends StatelessWidget {
 }
 
 class _TicketRow extends ConsumerWidget {
-  const _TicketRow(this.ticket);
+  const _TicketRow(this.ticket, {required this.closes});
 
   final Ticket ticket;
+
+  /// Closes the popup it is in.
+  final bool closes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -93,12 +103,12 @@ class _TicketRow extends ConsumerWidget {
       semanticLabel: ticket.title,
       onTap: () {
         ref.read(appNavProvider.notifier).openTicket(ticket.id);
-        Navigator.of(context).pop();
+        if (closes) Navigator.of(context).pop();
       },
       padding: EdgeInsets.symmetric(horizontal: s.xl, vertical: s.sm),
       child: Row(
         children: [
-          ZenTaoKindIcon(ticket.externalType),
+          TicketKindIcon(ticket.externalType, size: context.sizes.iconMd),
           SizedBox(width: s.lg),
           Expanded(
             child: Text.rich(

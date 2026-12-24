@@ -139,30 +139,23 @@ void main() {
       expect(out.map((t) => t.id), ['b']);
     });
 
-    test('search matches title, key, and labels case-insensitively', () {
+    test('search matches a title or an ID, nothing else', () {
       final tickets = [
         _t(id: 'a', title: 'Fix websocket reconnect'),
         _t(id: 'b', title: 'Add shortcuts', labels: ['enhancement']),
         _t(id: 'c', key: 'SILVER-142', title: 'Payments'),
+        _t(id: 'd', key: '88', title: 'Lỗi đăng nhập'),
       ];
-      expect(
-        filter(
-          _q(tickets, const FilterState(search: 'WEBSOCKET')),
-        ).map((t) => t.id),
-        ['a'],
-      );
-      expect(
-        filter(
-          _q(tickets, const FilterState(search: 'enhancement')),
-        ).map((t) => t.id),
-        ['b'],
-      );
-      expect(
-        filter(
-          _q(tickets, const FilterState(search: 'silver-142')),
-        ).map((t) => t.id),
-        ['c'],
-      );
+      List<String> hits(String search) => filter(
+        _q(tickets, FilterState(search: search)),
+      ).map((t) => t.id).toList();
+      expect(hits('WEBSOCKET'), ['a']);
+      expect(hits('silver-142'), ['c']);
+      expect(hits('#88'), ['d']);
+      // Without its accents, as typed on a keyboard without them.
+      expect(hits('loi dang'), ['d']);
+      // A label is not the title.
+      expect(hits('enhancement'), isEmpty);
     });
 
     test('severity filter keeps only matching severities', () {

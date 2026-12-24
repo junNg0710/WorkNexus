@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/widgets/app_icon_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/chat_message.dart';
@@ -14,28 +15,28 @@ import '../providers/chat_providers.dart';
 import 'chat_labels.dart';
 import 'reply_media_thumb.dart';
 
-/// Above the composer input while composer [draftKey] is replying: which
+/// On top of the composer's box while [thread] is being replied in: which
 /// message — sender and a one-line preview — with a button to cancel.
 class ReplyDraftBanner extends ConsumerWidget {
   const ReplyDraftBanner({
     super.key,
-    required this.draftKey,
+    required this.thread,
     required this.onCancel,
   });
 
-  final ChatComposerKey draftKey;
+  final ChatThreadKey thread;
   final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final message = ref.watch(chatReplyDraftProvider(draftKey));
+    final message = ref.watch(chatReplyDraftProvider(thread));
     if (message == null) return const SizedBox.shrink();
     final s = context.spacing;
     return Padding(
-      padding: EdgeInsets.fromLTRB(s.xl, s.md, s.xl, 0),
+      padding: EdgeInsets.fromLTRB(s.md, s.md, s.md, 0),
       child: _ReplyDraftCard(
         message: message,
-        accountId: draftKey.chat.accountId,
+        accountId: thread.accountId,
         onCancel: onCancel,
       ),
     );
@@ -64,19 +65,15 @@ class _ReplyDraftCard extends ConsumerWidget {
     final name = message.isMine && !users.containsKey(message.senderId)
         ? l.chatYou
         : chatUserName(context, users, message.senderId);
-    final caption = context.typography.caption.copyWith(color: c.textSecondary);
+    final style = context.typography.secondary;
     return Container(
-      margin: EdgeInsets.fromLTRB(s.xs, s.xs, s.xs, 0),
-      padding: EdgeInsets.fromLTRB(s.lg, s.sm, s.xs, s.sm),
+      padding: EdgeInsets.fromLTRB(s.xl, s.sm, s.sm, s.sm),
       decoration: BoxDecoration(
-        color: c.background,
+        color: context.chatColors.inset,
         borderRadius: BorderRadius.circular(context.radii.md),
-        border: Border(left: BorderSide(color: c.accent, width: 3)),
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.quote300, size: s.xl2, color: c.accent),
-          SizedBox(width: s.sm),
           if (!message.deleted && ReplyMediaThumb.shows(message.content)) ...[
             ReplyMediaThumb(accountId: accountId, content: message.content),
             SizedBox(width: s.sm),
@@ -85,21 +82,14 @@ class _ReplyDraftCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text.rich(
-                  TextSpan(
-                    text: '${l.chatReplyingTo} ',
-                    children: [
-                      TextSpan(
-                        text: name,
-                        style: context.typography.captionStrong.copyWith(
-                          color: c.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
+                Text(
+                  '${l.chatReplyingTo} $name',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: caption,
+                  style: style.copyWith(
+                    color: context.chatColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 Text(
                   message.deleted
@@ -107,9 +97,7 @@ class _ReplyDraftCard extends ConsumerWidget {
                       : chatPreview(context, message),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.typography.bodySm.copyWith(
-                    color: c.textPrimary,
-                  ),
+                  style: style.copyWith(color: c.textSecondary),
                 ),
               ],
             ),

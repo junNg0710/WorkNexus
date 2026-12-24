@@ -1,164 +1,108 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/di/providers.dart';
+import '../../../../core/domain/value_objects/provider_type.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
+import '../../../../core/theme/app_borders.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_state_view.dart';
+import '../../../../core/widgets/badges.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../domain/entities/assigned_work_item.dart';
+import '../providers/dashboard_providers.dart';
 import '../providers/overview_providers.dart';
-import 'assigned_work_row.dart';
+import 'assigned_work_group.dart';
 
-/// The "Assigned to you (from all tools)" section on the Workspace Overview
-/// (design §5, specs S6.1). Shows open items sorted by urgency, capped at 20
-/// with a "Show all {n}" toggle.
-class AssignedWorkList extends ConsumerStatefulWidget {
-  const AssignedWorkList({super.key, this.items});
+/// Everything that waits for the user, from every tool of the workspace, in
+/// one card: overdue, due today, waiting for their review, then the rest.
+class AssignedWorkList extends ConsumerWidget {
+  const AssignedWorkList({super.key});
 
-  final List<AssignedWorkItem>? items;
-
-  @override
-  ConsumerState<AssignedWorkList> createState() => _AssignedWorkListState();
-}
-
-class _AssignedWorkListState extends ConsumerState<AssignedWorkList> {
-  static const int _kInitialCap = 20;
-  bool _expanded = false;
+  /// Below this width a row keeps its title and deadline only.
+  static const double _fullRowWidth = 640;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final s = context.spacing;
-    final r = context.radii;
-    final l = AppL10n.of(context);
-
-    final List<AssignedWorkItem> workItems =
-        widget.items ?? ref.watch(assignedWorkProvider);
-    final totalCount = workItems.length;
-    final hasOverflow = totalCount > _kInitialCap;
-    final displayItems = _expanded || !hasOverflow
-        ? workItems
-        : workItems.take(_kInitialCap).toList();
-
+    final groups = ref.watch(assignedWorkGroupsProvider);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(r.lg),
-        border: Border.all(color: c.border),
+        borderRadius: BorderRadius.circular(context.radii.lg),
+        border: Border.fromBorderSide(context.hairlineSide),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _ListHeader(count: totalCount),
-          Divider(height: 1, color: c.border),
-          if (workItems.isEmpty)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: s.xl, vertical: s.xl3),
-              child: Center(
-                child: Text(
-                  l.noAssignedWork,
-                  style: context.typography.bodySm.copyWith(
-                    color: c.textTertiary,
-                  ),
-                ),
-              ),
-            )
-          else ...[
-            Padding(
-              padding: EdgeInsets.all(s.sm),
-              child: Column(
-                children: [
-                  for (var i = 0; i < displayItems.length; i++) ...[
-                    if (i > 0) Divider(height: 1, color: c.border),
-                    AssignedWorkRow(item: displayItems[i]),
+      child: groups.isEmpty
+          ? const _NothingAssigned()
+          : TicketSequence(
+              ids: [
+                for (final g in groups)
+                  for (final item in g.items) item.ticketId,
+              ],
+              child: LayoutBuilder(
+                builder: (context, box) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, group) in groups.indexed) ...[
+                      if (i > 0) Divider(height: 1, color: c.border),
+                      AssignedWorkGroupSection(
+                        key: ValueKey(group.urgency),
+                        group: group,
+                        compact: box.maxWidth < _fullRowWidth,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-            if (hasOverflow) ...[
-              Divider(height: 1, color: c.border),
-              Padding(
-                padding: EdgeInsets.all(s.md),
-                child: Center(
-                  child: AppButton.text(
-                    onPressed: () => setState(() => _expanded = !_expanded),
-                    child: Text(
-                      _expanded ? l.viewList : l.showAllWithCount(totalCount),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ],
-      ),
     );
   }
 }
 
-class _ListHeader extends StatelessWidget {
-  const _ListHeader({required this.count});
-
-  final int count;
+/// No rows: the first load is still running, it failed, or there is indeed
+/// nothing to do.
+class _NothingAssigned extends ConsumerWidget {
+  const _NothingAssigned();
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = context.spacing;
-    final l = AppL10n.of(context);
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: s.xl, vertical: s.lg),
-      child: Row(
-        children: [
-          // The hint gives way first when the header is narrow.
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    l.assignedToYou,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.typography.bodyStrong.copyWith(
-                      color: c.textPrimary,
-                    ),
-                  ),
-                ),
-                SizedBox(width: s.sm),
-                Flexible(
-                  child: Text(
-                    l.fromAllTools,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.typography.captionSm.copyWith(
-                      color: c.textTertiary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(width: s.sm),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: s.sm, vertical: s.xxs),
-            decoration: BoxDecoration(
-              color: c.surfaceSubtle,
-              borderRadius: BorderRadius.circular(context.radii.pill),
-            ),
-            child: Text(
-              '$count',
-              style: context.typography.captionSm.copyWith(
-                color: c.textSecondary,
-                fontWeight: FontWeight.w600,
+    final zentao = [
+      for (final a in ref.watch(workspaceAccountsProvider))
+        if (a.providerType == ProviderType.zentao) a.id,
+    ];
+    final syncs = [for (final id in zentao) ref.watch(myWorkSyncProvider(id))];
+    if (ref.watch(ticketsProvider).isLoading ||
+        syncs.any((sync) => sync.isLoading)) {
+      return Padding(
+        padding: EdgeInsets.all(s.xl),
+        child: Column(
+          children: [
+            for (var i = 0; i < 3; i++)
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: s.xs),
+                child: SkeletonBox(height: s.xl6),
               ),
-            ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      );
+    }
+    if (syncs.any((sync) => sync.hasError)) {
+      return AppStateView.error(
+        compact: true,
+        onRetry: () {
+          for (final id in zentao) {
+            ref.read(myWorkSyncProvider(id).notifier).refresh();
+          }
+        },
+      );
+    }
+    return AppStateView.empty(
+      compact: true,
+      icon: LucideIcons.circleCheck300,
+      title: AppL10n.of(context).noAssignedWork,
     );
   }
 }

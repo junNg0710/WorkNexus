@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/platform/open_external.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_sizes.dart';
@@ -16,8 +15,9 @@ import '../providers/update_state.dart';
 /// Integrations: hidden until the background check finds a newer release;
 /// while it downloads, a ring round the icon fills with the progress (and
 /// spins while installing); once verified, restarts into it on tap. Watching the
-/// controller here also starts the hourly check with the app. A release
-/// without an in-app build opens its release page.
+/// controller here also starts the hourly check with the app. A failed
+/// download or install is tried again on tap. A release without an in-app
+/// build is not offered: the app links to no release page.
 class UpdateRailButton extends ConsumerWidget {
   const UpdateRailButton({super.key});
 
@@ -47,15 +47,14 @@ class UpdateRailButton extends ConsumerWidget {
             ref.read(updateControllerProvider.notifier).installAndRestart(),
         badge: const _AttentionDot(),
       ),
-      UpdateManual(:final update) ||
       UpdateFailed(:final update) => AppRailButton(
         icon: LucideIcons.circleFadingArrowUp300,
         label: l.updateAvailable(update.latestVersion),
         selected: false,
-        onTap: () => openExternally(update.releaseUrl),
+        onTap: () => ref.read(updateControllerProvider.notifier).check(),
         badge: const _AttentionDot(),
       ),
-      UpdateIdle() => const SizedBox.shrink(),
+      UpdateManual() || UpdateIdle() => const SizedBox.shrink(),
     };
   }
 }

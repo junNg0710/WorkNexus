@@ -1,4 +1,5 @@
 import '../../../../core/domain/entities/ticket.dart';
+import '../../../../core/util/calendar_days.dart';
 import '../../domain/usecases/is_due_this_week.dart';
 
 /// Formatter and extraction utilities for ZenTao tickets and bugs.
@@ -7,14 +8,12 @@ abstract final class ZenTaoFormatters {
   static DateTime? extractDeadline(Ticket ticket) =>
       extractZenTaoDeadline(ticket);
 
-  /// Calculates delay string (e.g. "Delay 45 days") if the deadline has passed.
-  static String? calcDelayText(DateTime? deadline) {
+  /// How many calendar days past its [deadline] a ticket is; null while it is
+  /// not late. The deadline's own day still counts as on time.
+  static int? daysLate(DateTime? deadline, {DateTime? now}) {
     if (deadline == null) return null;
-    final now = DateTime.now();
-    if (!deadline.isBefore(now)) return null;
-    final diff = now.difference(deadline).inDays;
-    final days = diff <= 0 ? 1 : diff;
-    return 'Delay $days ${days == 1 ? "day" : "days"}';
+    final days = calendarDaysUntil(deadline, now ?? DateTime.now());
+    return days < 0 ? -days : null;
   }
 
   /// Splits "[Module] Title" into clean title and module tag.

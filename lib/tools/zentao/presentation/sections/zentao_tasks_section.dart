@@ -4,19 +4,16 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/domain/entities/account.dart';
 import '../../../../core/navigation/navigation_providers.dart';
+import '../../../../core/theme/chat_colors.dart';
 import '../../../../core/tools/tool_module.dart';
-import '../../../../core/widgets/app_segmented_tabs.dart';
 import '../../../../core/widgets/app_state_view.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/board/domain/value_objects/saved_view.dart';
-import '../../../../shared/board/presentation/providers/board_providers.dart';
-import '../providers/zentao_board_providers.dart';
-import '../providers/zentao_scope_title_provider.dart';
+import '../list/zentao_list_view.dart';
 import '../util/keep_task_board_scope.dart';
+import '../util/zentao_quick_scope.dart';
 import '../widgets/zentao_board_toolbar.dart';
 import '../widgets/zentao_task_board_view.dart';
 import '../widgets/zentao_task_section_header.dart';
-import '../widgets/zentao_task_table_view.dart';
 
 /// The L5 Viewport section for ZenTao Tasks, formatted after slide 02 (specs.md §5.1, §5.2).
 /// Displays Viewport Header (Scope dot, name, count, + New task), View Mode Tabs,
@@ -54,77 +51,43 @@ class ZentaoTasksSection extends ConsumerWidget {
         const ViewModeId('board');
     keepTaskBoardScope(context, ref, account, location);
 
-    final Widget body;
-    if (!taskBoardHasExecution(ref, account, location)) {
-      // Until an execution is picked (or none could be): tasks are listed
-      // per execution only.
-      body = AppStateView.empty(
-        icon: LucideIcons.listChecks300,
-        title: l.zentaoPickExecution,
-      );
-    } else {
-      body = viewMode.value == 'list'
-          ? const ZenTaoTaskTableView()
-          : const ZenTaoTaskBoardView();
-    }
+    final list = viewMode.value == 'list';
+    // Until an execution is picked (or none could be): tasks are listed per
+    // execution only.
+    final picked = taskBoardHasExecution(ref, account, location);
 
-    final filter = ref.watch(filterStateProvider);
-    final isRelated = filter.savedView == SavedView.related;
-    final dueThisWeek = ref.watch(zentaoTaskDueThisWeekProvider);
+    final scope = watchZenTaoQuickScope(ref, bugs: false);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // S5.1 Header Row: Scope dot, name, Tasks · count caption, + New task button
-        ZentaoTaskSectionHeader(account: account, location: location),
-
-        ZenTaoBoardToolbar(
-          bugs: false,
-          searchScope: ref.watch(
-            zentaoScopeTitleProvider((
-              accountId: account.id,
-              scopeId: location.scopeId,
+    // One page fill under the header, the toolbar and the board.
+    // The page's width decides which of the list's columns show.
+    return ColoredBox(
+      color: context.chatColors.canvas,
+      child: LayoutBuilder(
+        builder: (context, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ZentaoTaskSectionHeader(account: account, location: location),
+            ZenTaoBoardToolbar(
               bugs: false,
-            )),
-          ),
-          modes: modes,
-          viewMode: viewMode,
-          filtering: !isRelated,
-          scopes: [
-            AppSegmentedTab(
-              label: l.viewAll,
-              active: !isRelated && !dueThisWeek,
-              onTap: () {
-                ref.read(filterStateProvider.notifier).leaveOwnView();
-                ref.read(zentaoTaskDueThisWeekProvider.notifier).set(false);
-              },
+              modes: modes,
+              viewMode: viewMode,
+              room: box.maxWidth,
+              filtering: scope != ZenTaoQuickScope.related,
+              scopes: zenTaoQuickScopeTabs(context, ref, scope, bugs: false),
             ),
-            AppSegmentedTab(
-              label: l.relatedToMe,
-              active: isRelated && !dueThisWeek,
-              onTap: () {
-                // Related to me is a filter of its own: the others are set
-                // aside (All brings them back), the picked module stays.
-                ref
-                    .read(filterStateProvider.notifier)
-                    .enterOwnView(SavedView.related);
-                ref.read(zentaoTaskDueThisWeekProvider.notifier).set(false);
-              },
-            ),
-            AppSegmentedTab(
-              label: l.dueThisWeek,
-              active: dueThisWeek,
-              onTap: () {
-                ref.read(filterStateProvider.notifier).leaveOwnView();
-                ref.read(zentaoTaskDueThisWeekProvider.notifier).set(true);
+            Expanded(
+              child: switch ((picked, list)) {
+                (false, _) => AppStateView.empty(
+                  icon: LucideIcons.listChecks300,
+                  title: l.zentaoPickExecution,
+                ),
+                (true, true) => ZenTaoListView(bugs: false, room: box.maxWidth),
+                (true, false) => const ZenTaoTaskBoardView(),
               },
             ),
           ],
         ),
-
-        // Section Body (Board or Table)
-        Expanded(child: body),
-      ],
+      ),
     );
   }
 }

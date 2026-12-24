@@ -6,6 +6,7 @@ import '../theme/app_radii.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../theme/semantic.dart';
+import '../util/labels.dart';
 import '../util/zentao_labels.dart';
 
 /// A compact tinted pill (optional leading icon + label), tinted from [color].
@@ -18,6 +19,7 @@ class TintedPill extends StatelessWidget {
     this.icon,
     this.pill = false,
     this.large = false,
+    this.bordered = true,
   });
 
   final Color color;
@@ -28,10 +30,15 @@ class TintedPill extends StatelessWidget {
   /// The roomier size for a prominent spot (the detail header).
   final bool large;
 
+  /// Off for the 2.0 chips: the tint alone, a little squarer.
+  final bool bordered;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final style = large ? context.typography.badgeXl : context.typography.badge;
+    final style = large
+        ? context.typography.badgeXl
+        : (bordered ? context.typography.badge : context.typography.chip);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: large ? context.spacing.md : context.spacing.sm,
@@ -40,9 +47,11 @@ class TintedPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.mixT(color, 0.15),
         borderRadius: BorderRadius.circular(
-          pill ? context.radii.pill : context.radii.md,
+          pill
+              ? context.radii.pill
+              : (bordered ? context.radii.md : context.radii.sm),
         ),
-        border: context.borders.showOutline
+        border: bordered && context.borders.showOutline
             ? Border.all(color: c.mixT(color, 0.40))
             : null,
       ),
@@ -75,6 +84,10 @@ class SeverityTag extends StatelessWidget {
     final color = severityColor(c, severity);
     final name = zentaoSeverityLabel(severity);
     if (color == null || name == null) return const SizedBox.shrink();
-    return TintedPill(color: color, label: 'S$severity · $name', large: large);
+    return TintedPill(
+      color: color,
+      label: '${severityCode(severity ?? 0)} · $name',
+      large: large,
+    );
   }
 }

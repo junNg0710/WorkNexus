@@ -178,6 +178,10 @@ class Settings extends Table {
   BoolColumn get chatStickerSuggestions =>
       boolean().withDefault(const Constant(true))();
 
+  /// What a chat shows under a message for its links (`LinkPreviewMode`).
+  TextColumn get chatLinkPreviews =>
+      text().withDefault(const Constant('full'))();
+
   /// Most disk space chat attachments may use, in MB.
   IntColumn get chatCacheLimitMb =>
       integer().withDefault(const Constant(2048))();
@@ -526,6 +530,21 @@ class ChatLinkPreviews extends Table {
   Set<Column> get primaryKey => {url};
 }
 
+/// CI jobs read for their cards in chat, kept as the server sent them, so a
+/// card shows the last known state at once.
+class CachedCiJobs extends Table {
+  /// The CI server's web address, as it was set up.
+  TextColumn get server => text()();
+  TextColumn get id => text()();
+
+  /// The job, as the server's JSON.
+  TextColumn get json => text()();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {server, id};
+}
+
 /// Where the user last saved a copy of a chat attachment ("Save as…"), so
 /// "Show in folder" opens that copy rather than the app's cache.
 @DataClassName('ChatSavedFileRow')
@@ -611,6 +630,7 @@ class MiniAppPermissions extends Table {
     MiniApps,
     MiniAppPermissions,
     ZenTaoDocSnapshots,
+    CachedCiJobs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -633,7 +653,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 66;
+  int get schemaVersion => 68;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -641,7 +661,11 @@ class AppDatabase extends _$AppDatabase {
     // Also on every open: a DB a parallel branch already numbered as current
     // never runs [onUpgrade], yet may lack these tables.
     beforeOpen: (details) async {
-      if (!details.wasCreated) await _ensureMiniAppTables(createMigrator());
+      if (!details.wasCreated) {
+        final m = createMigrator();
+        await _ensureMiniAppTables(m);
+        await _ensureCiJobTable(m);
+      }
     },
     onUpgrade: (m, from, to) async {
       if (from < 33) await m.createTable(zenTaoProfiles);
@@ -999,8 +1023,19 @@ class AppDatabase extends _$AppDatabase {
           !await _hasColumn('comments', 'attachments_json')) {
         await m.addColumn(comments, comments.attachmentsJson);
       }
+      if (from < 67) await _ensureCiJobTable(m);
+      // Guarded: the installed app shares this file and steps it back.
+      if (from < 68 && !await _hasColumn('settings', 'chat_link_previews')) {
+        await m.addColumn(settings, settings.chatLinkPreviews);
+      }
     },
   );
+
+  /// Guarded: the installed app shares this database and may run an older
+  /// schema in between, which leaves the table but steps the version back.
+  Future<void> _ensureCiJobTable(Migrator m) async {
+    if (!await _hasTable('cached_ci_jobs')) await m.createTable(cachedCiJobs);
+  }
 
   /// Versions 50–54 were used on parallel branches too, so a DB can report a
   /// later version while missing the mini-app tables or columns (e.g. a v54

@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/value_objects/all_mention.dart';
+import 'chat_group_scope.dart';
 
 /// A mention in plain text: `@Name` at [start]–[end] of the text, meaning
 /// user [id].
@@ -11,7 +13,8 @@ typedef ChatTextMention = ({int start, int end, int id});
 /// The plain composer's text: a [TextEditingController] that also knows
 /// which `@Name`s are mentions. A mention moves with the text around it,
 /// is deleted whole when a deletion reaches into it, and becomes plain text
-/// when typed into. Mentions are drawn in the accent.
+/// when typed into. Mentions are drawn in the accent, and so is an `@all`
+/// in a group.
 class ChatMentionTextController extends TextEditingController {
   List<ChatTextMention> _mentions = const [];
 
@@ -101,7 +104,23 @@ class ChatMentionTextController extends TextEditingController {
     required bool withComposing,
   }) {
     // The composing underline is drawn by the default span.
-    if (_mentions.isEmpty || withComposing && value.isComposingRangeValid) {
+    if (withComposing && value.isComposingRangeValid) {
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
+    }
+    // In a group, an `@all` the user types calls everyone: drawn like a
+    // mention, though it is plain text.
+    final all = ChatGroupScope.of(context)
+        ? [
+            for (final a in allMentionsIn(text))
+              if (!_mentions.any((m) => a.start < m.end && a.end > m.start))
+                (start: a.start, end: a.end, id: 0),
+          ]
+        : const <ChatTextMention>[];
+    if (_mentions.isEmpty && all.isEmpty) {
       return super.buildTextSpan(
         context: context,
         style: style,
@@ -114,7 +133,10 @@ class ChatMentionTextController extends TextEditingController {
     );
     final children = <TextSpan>[];
     var at = 0;
-    for (final m in _mentions) {
+    for (final m in [
+      ..._mentions,
+      ...all,
+    ]..sort((a, b) => a.start.compareTo(b.start))) {
       if (m.start > at) {
         children.add(TextSpan(text: text.substring(at, m.start)));
       }

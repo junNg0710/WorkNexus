@@ -70,14 +70,14 @@ final autoReplyLedgerProvider = Provider<AutoReplyLedger>(
 /// [ShouldAutoSuggestReplies] allows — waiting for the chat to go quiet,
 /// and stopping when the user types or another message comes.
 final chatAutoReplyProvider = NotifierProvider.autoDispose
-    .family<ChatAutoReplyController, void, ChatComposerKey>(
+    .family<ChatAutoReplyController, void, ChatThreadKey>(
       ChatAutoReplyController.new,
     );
 
 class ChatAutoReplyController extends Notifier<void> {
-  ChatAutoReplyController(this.composer);
+  ChatAutoReplyController(this.thread);
 
-  final ChatComposerKey composer;
+  final ChatThreadKey thread;
   static const _decide = ShouldAutoSuggestReplies();
 
   Timer? _timer;
@@ -87,10 +87,10 @@ class ChatAutoReplyController extends Notifier<void> {
   /// The message the replies on show were asked for automatically.
   String? _shownFor;
 
-  String get _chat => '${composer.chat.accountId}:${composer.chat.chatGid}';
+  String get _chat => '${thread.accountId}:${thread.chatGid}';
 
   ChatReplySuggestionsController get _replies =>
-      ref.read(chatReplySuggestionsProvider(composer).notifier);
+      ref.read(chatReplySuggestionsProvider(thread).notifier);
 
   @override
   void build() {
@@ -98,7 +98,7 @@ class ChatAutoReplyController extends Notifier<void> {
     ref.onDispose(() => _timer?.cancel());
     if (!(ref.watch(chatAutoReplySuggestionsProvider).value ?? false)) return;
     ref.listen<AsyncValue<ChatMessage?>>(
-      chatLatestMessageProvider(composer.chat),
+      chatLatestMessageProvider(thread),
       (_, _) => _evaluate(),
     );
     // After build: evaluating may close the reply tray, another provider.
@@ -111,7 +111,7 @@ class ChatAutoReplyController extends Notifier<void> {
     _draftEmpty = empty;
     if (!empty &&
         _replies.auto &&
-        ref.read(chatReplySuggestionsProvider(composer)) is AsyncLoading) {
+        ref.read(chatReplySuggestionsProvider(thread)) is AsyncLoading) {
       _replies.clear();
       _shownFor = null;
     }
@@ -121,7 +121,7 @@ class ChatAutoReplyController extends Notifier<void> {
   void _evaluate() {
     _timer?.cancel();
     if (!ref.mounted) return;
-    final latest = ref.read(chatLatestMessageProvider(composer.chat)).value;
+    final latest = ref.read(chatLatestMessageProvider(thread)).value;
     // Ideas for an earlier message are stale once another one comes.
     if (_shownFor != null && latest?.gid != _shownFor && _replies.auto) {
       _replies.clear();
@@ -150,7 +150,7 @@ class ChatAutoReplyController extends Notifier<void> {
 
   Future<void> _run(ChatMessage latest) async {
     // Ideas the user asked for stay as they are.
-    if (ref.read(chatReplySuggestionsProvider(composer)) != null) return;
+    if (ref.read(chatReplySuggestionsProvider(thread)) != null) return;
     if (!await _canRun()) {
       // Try again once the window is back in front (or the AI linked).
       if (ref.mounted) _timer = Timer(_decide.policy.quiet, _evaluate);
@@ -158,14 +158,13 @@ class ChatAutoReplyController extends Notifier<void> {
     }
     if (!ref.mounted ||
         !_draftEmpty ||
-        ref.read(chatLatestMessageProvider(composer.chat)).value?.gid !=
-            latest.gid) {
+        ref.read(chatLatestMessageProvider(thread)).value?.gid != latest.gid) {
       return;
     }
     ref.read(autoReplyLedgerProvider).record(_chat, latest.gid, DateTime.now());
     _shownFor = latest.gid;
     await _replies.suggest(
-      ref.read(chatAiPeopleProvider(composer.chat.accountId)),
+      ref.read(chatAiPeopleProvider(thread.accountId)),
       auto: true,
       contextMessages: _decide.policy.contextMessages,
     );

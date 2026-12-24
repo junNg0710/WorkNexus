@@ -7,6 +7,8 @@ import '../../../../core/domain/entities/ticket.dart';
 import '../../../../core/domain/value_objects/zentao_board_status.dart';
 import '../../../../core/domain/value_objects/zentao_bug_column.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/navigation/ticket_sequence.dart';
+import '../../../../core/theme/app_sizes.dart';
 import '../../../../core/widgets/app_snack.dart';
 import '../../../../core/widgets/celebration_overlay.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -28,16 +30,17 @@ class ZenTaoBugColumnCard extends ConsumerStatefulWidget {
   const ZenTaoBugColumnCard({
     super.key,
     required this.column,
-    required this.toggled,
-    required this.onToggleFold,
+    required this.width,
+    required this.folded,
+    required this.onFold,
   });
 
   final ZenTaoBugBoardColumn column;
+  final double width;
 
-  /// Whether the user flipped this column from how it opens by default:
-  /// Closed starts folded, every other column open.
-  final bool toggled;
-  final VoidCallback onToggleFold;
+  /// Shown as a strip, which still takes a dropped card.
+  final bool folded;
+  final VoidCallback onFold;
 
   @override
   ConsumerState<ZenTaoBugColumnCard> createState() =>
@@ -50,10 +53,15 @@ class _ZenTaoBugColumnCardState extends ConsumerState<ZenTaoBugColumnCard> {
   @override
   Widget build(BuildContext context) {
     final col = widget.column;
-    final more = ref.watch(
-      zentaoBugColumnStreamProvider(col.column).select((s) => s.hasMore),
+    // "+" only for what the server said; the footer also while the view can
+    // still load (its first page, by itself) or shows a failure to retry.
+    final (:more, :footer) = ref.watch(
+      zentaoBugColumnStreamProvider(col.column).select(
+        (s) => (more: s.showsMore, footer: s.hasMore || s.failure != null),
+      ),
     );
     final (label, color) = bugColumnVisual(context, col.column);
+    final l = AppL10n.of(context);
     return DragTarget<Ticket>(
       onWillAcceptWithDetails: (details) {
         final accepted = _canDrop(details.data, col.column);
@@ -65,47 +73,53 @@ class _ZenTaoBugColumnCardState extends ConsumerState<ZenTaoBugColumnCard> {
         setState(() => _over = false);
         await _handleDrop(details.data, col.column);
       },
-      builder: (context, _, _) => _folded
+      builder: (context, _, _) => widget.folded
           ? BoardFoldedColumn(
+              flat: true,
               highlighted: _over,
-              dot: BoardColumnDot(color),
+              dot: BoardColumnDot(color, size: context.sizes.boardColumnDot),
               label: label,
-              badge: PagedColumnCount(col.count, more: more),
-              onOpen: widget.onToggleFold,
+              badge: PagedColumnCount(col.count, more: more, plain: true),
+              onOpen: widget.onFold,
             )
-          : BoardColumnFrame(
-              onFold: widget.onToggleFold,
-              highlighted: _over,
-              dot: BoardColumnDot(color),
-              label: label,
-              badge: PagedColumnCount(col.count, more: more),
-              itemCount: col.tickets.length + (more ? 1 : 0),
-              itemBuilder: (context, i) {
-                if (i == col.tickets.length) {
-                  return ZenTaoBugColumnFooter(column: col.column);
-                }
-                final ticket = col.tickets[i];
-                return Draggable<Ticket>(
-                  key: ValueKey(ticket.id),
-                  data: ticket,
-                  feedback: TicketCardDragFeedback(
+          : TicketSequence(
+              ids: [for (final t in col.tickets) t.id],
+              child: BoardColumnFrame(
+                flat: true,
+                width: widget.width,
+                onFold: widget.onFold,
+                side: switch (col.column) {
+                  ZenTaoBugColumn.confirmedToFix => l.boardSideToFix,
+                  ZenTaoBugColumn.resolvedVerify => l.boardSideToVerify,
+                  _ => '',
+                },
+                highlighted: _over,
+                dot: BoardColumnDot(color, size: context.sizes.boardColumnDot),
+                label: label,
+                badge: PagedColumnCount(col.count, more: more, plain: true),
+                itemCount: col.tickets.length + (footer ? 1 : 0),
+                itemBuilder: (context, i) {
+                  if (i == col.tickets.length) {
+                    return ZenTaoBugColumnFooter(column: col.column);
+                  }
+                  final ticket = col.tickets[i];
+                  return Draggable<Ticket>(
+                    key: ValueKey(ticket.id),
+                    data: ticket,
+                    feedback: TicketCardDragFeedback(
+                      child: ZenTaoBoardCard(ticket),
+                    ),
+                    childWhenDragging: Opacity(
+                      opacity: 0.35,
+                      child: ZenTaoBoardCard(ticket),
+                    ),
                     child: ZenTaoBoardCard(ticket),
-                  ),
-                  childWhenDragging: Opacity(
-                    opacity: 0.35,
-                    child: ZenTaoBoardCard(ticket),
-                  ),
-                  child: ZenTaoBoardCard(ticket),
-                );
-              },
+                  );
+                },
+              ),
             ),
     );
   }
-
-  /// Closed starts folded (its bugs are done with); an empty column stays
-  /// open, so the board keeps its shape. Any column folds from its header.
-  bool get _folded =>
-      (widget.column.column == ZenTaoBugColumn.closed) != widget.toggled;
 
   bool _canDrop(Ticket ticket, ZenTaoBugColumn target) {
     final current = zentaoBugColumnFor(ticket);
