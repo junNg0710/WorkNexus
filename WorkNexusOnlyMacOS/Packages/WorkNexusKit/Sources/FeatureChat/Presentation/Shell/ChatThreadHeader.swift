@@ -9,6 +9,7 @@ struct ChatThreadHeader: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.chatShellLayout) private var layout
     @Environment(\.chatPanelVisibility) private var visibility
+    @Environment(\.chatSettings) private var settings
     let model: ChatShellModel
     let session: ChatThreadSession
 
@@ -30,6 +31,12 @@ struct ChatThreadHeader: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).help(shellString("chatInfo", "Chat info"))
+            // What is sent here goes away on its own: said where the user types, and a click shows the switch.
+            if settings.autoRetract(chat) {
+                AppIconButton("timer", help: shellString("chatAutoRetractOn", "Messages you send here are retracted after 1 minute 50 seconds"),
+                              action: showSettings)
+                    .foregroundStyle(theme.colors.amber)
+            }
             AppIconButton("magnifyingglass", help: shellString("chatSearchMessages", "Search in conversation…")) { session.toggleSearch() }
                 .background(session.search.isOpen ? theme.colors.sel : .clear, in: RoundedRectangle(cornerRadius: theme.radii.md))
             ChatMuteToggle(model: model, chat: chat)
@@ -54,6 +61,11 @@ struct ChatThreadHeader: View {
         } else {
             session.state.togglePanel(.info, infoRoom: false)
         }
+    }
+
+    /// Brings the chat's info up, where its settings are, also when its column was folded away.
+    private func showSettings() {
+        if layout.infoFits { visibility.infoHidden = false; session.state.sidePanel = nil } else { session.state.sidePanel = .info }
     }
 
     /// With room the info panel is already beside the chat: clicking only closes whatever else is open.

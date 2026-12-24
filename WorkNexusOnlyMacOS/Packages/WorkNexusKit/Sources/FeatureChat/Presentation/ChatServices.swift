@@ -20,6 +20,9 @@ public struct ChatServices: Sendable {
     /// Sets what a chat translates on its own (nil: nothing); the host saves it in `AppSettings.chatAutoTranslate`. nil
     /// hides the setting.
     public var setAutoTranslate: (@Sendable (_ accountId: String, _ chatGid: String, ChatAutoTranslate?) -> Void)?
+    /// Turns taking the user's messages back on its own on or off for a chat (`ChatAutoRetract`); the host saves it in
+    /// `AppSettings.chatAutoRetract`. nil hides the setting.
+    public var setAutoRetract: (@Sendable (_ accountId: String, _ chatGid: String, Bool) -> Void)?
     /// The AI backend for summaries, reply ideas and draft rewrites (the translation backend, adapted by the host); nil hides
     /// the ✨ AI help. Asked through `ensureAiReady` first (`ensureTranslatorReady` when that is nil).
     public var ai: ChatAiTextGenerator?

@@ -24,6 +24,8 @@ class RepositoryTestCase: XCTestCase {
     let history = Locked<[Int: JSONValue]>([:])
     let nextId = Locked(1000)
     let now = Date(timeIntervalSince1970: 1_791_400_000)
+    /// When the repository takes a message back on its own; a test of that shortens it.
+    var autoRetractTiming: XxdChatRepository.AutoRetractTiming { XxdChatRepository.AutoRetractTiming() }
 
     override func setUp() async throws {
         db = try AppDatabase.inMemory(registrars: [ChatMigrations.registrar])
@@ -71,7 +73,7 @@ class RepositoryTestCase: XCTestCase {
                                  connection: { c in
                                      opened.with { $0.append(c) }
                                      return XxdConnection(credentials: c, http: http, connector: server.connector, pingInterval: 300, requestTimeout: 1, backoff: { _ in 0.01 })
-                                 }, now: { [now] in now })
+                                 }, now: { [now] in now }, autoRetract: autoRetractTiming)
     }
 
     override func tearDown() async throws {

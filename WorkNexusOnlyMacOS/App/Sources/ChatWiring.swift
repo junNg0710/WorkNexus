@@ -29,6 +29,7 @@ final class ChatWiring {
     private var counters: [String: Task<Void, Never>] = [:]
     private var watcher: Task<Void, Never>?
     private var activeObserver: NSObjectProtocol?
+    private var sleepObserver: NSObjectProtocol?
 
     init(db: AppDatabase, services appServices: AppServices, shell: ShellModel, notifier: DesktopNotifier,
          translation: TranslationFeature, live: LiveSettings, todoPrompt: ZentaoTodoPrompt, isDemo: Bool) {
@@ -76,6 +77,15 @@ final class ChatWiring {
         made.translatorReady = { await OpenCodeLinkGate.shared.isLinked() }
         made.setAutoTranslate = { accountId, chatGid, rule in
             Task { @MainActor in shell.updateSettings { $0.chatAutoTranslate[ChatAutoTranslate.key(accountId: accountId, chatGid: chatGid)] = rule } }
+        }
+        // Whether a chat takes back what the user sends to it is kept with the app's settings, like its translating.
+        made.setAutoRetract = { accountId, chatGid, on in
+            Task { @MainActor in
+                shell.updateSettings {
+                    let key = ChatAutoRetract.key(accountId: accountId, chatGid: chatGid)
+                    if on { $0.chatAutoRetract.insert(key) } else { $0.chatAutoRetract.remove(key) }
+                }
+            }
         }
         services = made
         relay.handler = { [weak self] accountId, gid in Task { @MainActor in self?.show(accountId: accountId, chatGid: gid) } }
@@ -126,8 +136,10 @@ final class ChatWiring {
         }
     }
 
-    /// Pushes the chat runtime settings (cache size, video auto-download, reactions) into the repository.
+    /// Pushes the chat runtime settings (cache size, video auto-download, reactions, the chats that take the user's
+    /// messages back) into the repository.
     func apply(_ s: AppSettings) {
+        repository.setAutoRetract(chats: s.chatAutoRetract)
         repository.setCacheLimit(bytes: s.chatCacheLimitMb * 1024 * 1024)
         repository.setVideoAutoDownloadLimit(bytes: s.chatAutoDownloadVideoMb * 1024 * 1024)
         repository.setReactions(s.chatReactions)
@@ -160,12 +172,30 @@ final class ChatWiring {
             guard let self else { return }
             for await payload in notifier.taps { openFromTap(payload) }
         }
+        watchAutoRetract()
         dockBadgeBridge.setChatUnread { [unread] in unread.total }
         // Coming back from System Settings (or any other app) checks the permission again.
         activeObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in await self?.refreshNotificationPermission() }
         }
         await refreshNotificationPermission()
+    }
+
+    /// Messages taken back on their own (`ChatAutoRetract`): one that could not be in time stays in the chat, and the
+    /// user is told whatever the chat's notifications are set to, as they count on it being gone. A Mac going to sleep
+    /// takes back at once what still waits: its turn would come while nothing runs, and after it the server refuses.
+    private func watchAutoRetract() {
+        Task { [repository, notifier] in
+            for await failure in repository.watchAutoRetractFailures() {
+                await notifier.show(id: "retract:\(failure.messageGid)".hashValue & 0x7fffffff,
+                                    title: appString("chatAutoRetractFailedTitle", "A message was not retracted"),
+                                    body: appString("chatAutoRetractFailedBody", "It could not be retracted in time and is still in the chat."),
+                                    payload: "chat:\(failure.accountId):\(failure.chatGid)")
+            }
+        }
+        sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [repository] _ in
+            Task { await repository.flushAutoRetract() }
+        }
     }
 
     private func follow(_ accounts: [Account]) async {

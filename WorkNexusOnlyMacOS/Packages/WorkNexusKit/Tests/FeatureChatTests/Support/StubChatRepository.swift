@@ -10,6 +10,9 @@ class StubChatRepository: ChatRepository, @unchecked Sendable {
     func setCacheLimit(bytes: Int) {}
     func setVideoAutoDownloadLimit(bytes: Int) {}
     func setReactions(_ on: Bool) {}
+    func setAutoRetract(chats: Set<String>) {}
+    func flushAutoRetract() async {}
+    func watchAutoRetractFailures() -> AsyncStream<ChatAutoRetractFailure> { empty() }
     func watchStatus(accountId: String) -> AsyncStream<ChatConnectionStatus> { empty() }
     func connect(accountId: String) async -> Outcome<Void> { unstubbed() }
     func disconnect(accountId: String) async {}

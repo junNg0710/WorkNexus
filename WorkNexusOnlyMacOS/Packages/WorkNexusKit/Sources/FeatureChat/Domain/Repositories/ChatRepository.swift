@@ -7,6 +7,22 @@ public protocol ChatRuntimeSettings: Sendable {
     func setCacheLimit(bytes: Int)
     func setVideoAutoDownloadLimit(bytes: Int)
     func setReactions(_ on: Bool)
+    /// The chats (by `ChatAutoRetract.key`) whose messages sent from here are taken back on their own. In a chat left
+    /// out, the messages still waiting for their turn stay.
+    func setAutoRetract(chats: Set<String>)
+}
+
+/// A message that was to be taken back on its own (`ChatAutoRetract`) and could not be before the server stopped
+/// taking it back: it stays in the chat.
+public struct ChatAutoRetractFailure: Equatable, Sendable {
+    public let accountId: String
+    public let chatGid: String
+    public let messageGid: String
+    public let reason: String
+
+    public init(accountId: String, chatGid: String, messageGid: String, reason: String) {
+        self.accountId = accountId; self.chatGid = chatGid; self.messageGid = messageGid; self.reason = reason
+    }
 }
 
 /// Everything presentation and use cases need from chat; implemented by `XxdChatRepository` (Data). Local-first: reads
@@ -63,6 +79,11 @@ public protocol ChatRepository: ChatRuntimeSettings {
     func cancelUpload(accountId: String, messageGid: String) async -> Outcome<Void>
     func retrySend(accountId: String, messageGid: String) async -> Outcome<Void>
     func retract(accountId: String, messageGid: String) async -> Outcome<Void>
+    /// Takes back now every message still waiting to be taken back on its own, without waiting for its turn: the app
+    /// quits or the Mac goes to sleep, and its turn would come too late.
+    func flushAutoRetract() async
+    /// The messages that could not be taken back on their own in time.
+    func watchAutoRetractFailures() -> AsyncStream<ChatAutoRetractFailure>
     func forwardMessage(accountId: String, messageGid: String, toChatGid: String) async -> Outcome<Void>
     func sendTyping(accountId: String, chatGid: String, typing: Bool) async -> Outcome<Void>
 

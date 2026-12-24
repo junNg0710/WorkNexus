@@ -63,6 +63,7 @@ struct ChatInfoPanel: View {
                         }
                     }
                     ChatAutoTranslateCard(chat: chat)
+                    ChatAutoRetractCard(chat: chat)
                     ChatInfoStorageCard(repository: model.repository, accountId: model.accountId, chatGid: chat.gid,
                                         onManage: model.events.onOpenStorage)
                     ChatInfoFilesSection(model: model, session: session)

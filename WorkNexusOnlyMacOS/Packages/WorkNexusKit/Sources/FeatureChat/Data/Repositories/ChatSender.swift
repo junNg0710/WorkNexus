@@ -12,13 +12,17 @@ final class ChatSender: @unchecked Sendable {
     private let session: @Sendable (String) -> ChatSession?
     private let ingest: Ingest
     private let now: @Sendable () -> Date
+    /// Told each message the server took (account, chat, message gid): what takes messages back on its own starts there.
+    private let delivered: @Sendable (String, String, String) -> Void
     private let pendingUploads = Locked<[String: Pending]>([:])
     private let uploadCancels = Locked<[String: ChatCancelToken]>([:])
     private let progress = Broadcast<(gid: String, sent: Double)>()
 
     init(local: ChatLocalDatasource, attachments: ChatAttachmentLoader, session: @escaping @Sendable (String) -> ChatSession?,
-         ingest: @escaping Ingest, now: @escaping @Sendable () -> Date) {
+         ingest: @escaping Ingest, now: @escaping @Sendable () -> Date,
+         delivered: @escaping @Sendable (String, String, String) -> Void = { _, _, _ in }) {
         self.local = local; self.attachments = attachments; self.session = session; self.ingest = ingest; self.now = now
+        self.delivered = delivered
     }
 
     func pendingBytes(_ gid: String) -> Data? { pendingUploads.current[gid]?.bytes }
@@ -147,6 +151,7 @@ final class ChatSender: @unchecked Sendable {
             // The echo is also ingested as a packet; storing it here as well makes the message "sent" even if that packet is late.
             await session.enqueue { [ingest] in await ingest(accountId, session, reply) }
             try? await local.setSendState(accountId, gid, .sent)
+            delivered(accountId, row.cgid, gid)
             return .success(())
         case .failure(let f):
             try? await local.setSendState(accountId, gid, .failed)

@@ -21230,6 +21230,121 @@
         }
       }
     },
+    "chatAutoRetract": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retract my messages automatically"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự động thu hồi tin nhắn của tôi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动撤回我的消息"
+          }
+        }
+      }
+    },
+    "chatAutoRetractHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages you send to this chat from this Mac are retracted 1 minute 50 seconds after they are sent. Others may have read them by then."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin nhắn bạn gửi vào hội thoại này từ máy Mac này sẽ được thu hồi sau 1 phút 50 giây kể từ lúc gửi. Người khác có thể đã đọc trước đó."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你从这台 Mac 发到此会话的消息会在发送 1 分 50 秒后撤回。在此之前其他人可能已经看到。"
+          }
+        }
+      }
+    },
+    "chatAutoRetractOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages you send here are retracted after 1 minute 50 seconds"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tin nhắn bạn gửi ở đây sẽ được thu hồi sau 1 phút 50 giây"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在这里发送的消息会在 1 分 50 秒后撤回"
+          }
+        }
+      }
+    },
+    "chatAutoRetractFailedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A message was not retracted"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có tin nhắn chưa được thu hồi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一条消息未被撤回"
+          }
+        }
+      }
+    },
+    "chatAutoRetractFailedBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It could not be retracted in time and is still in the chat."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thu hồi kịp thời hạn nên tin nhắn vẫn còn trong hội thoại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能在时限内撤回，该消息仍在会话中。"
+          }
+        }
+      }
+    },
     "chatAutoTranslateHint": {
       "extractionState": "manual",
       "localizations": {

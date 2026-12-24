@@ -82,7 +82,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Quitting waits a moment for the mini apps' session cookies to be copied into the keychain (WebKit forgets them when
-    /// the app quits): the copy is asynchronous, so the answer is "later". Never longer than `quitGrace`.
+    /// the app quits): the copy is asynchronous, so the answer is "later". Never longer than `quitGrace`. Chat messages
+    /// still waiting to be taken back on their own are taken back in that moment too: after the quit nothing would.
     @MainActor func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let root, !root.isDemo else { return .terminateNow }
         var replied = false
@@ -91,7 +92,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             replied = true
             sender.reply(toApplicationShouldTerminate: true)
         }
-        Task { @MainActor in await root.miniApps.stopSessionCookies(); reply() }
+        Task { @MainActor in
+            async let retracted: Void = root.chat.repository.flushAutoRetract()
+            await root.miniApps.stopSessionCookies()
+            await retracted
+            reply()
+        }
         // A run-loop timer, not a task: while the app waits for this answer, a quit asked from main-queue work leaves the
         // main queue blocked, and a timer still fires there. Without it the app hung in "quitting" for good (the update
         // never installed).

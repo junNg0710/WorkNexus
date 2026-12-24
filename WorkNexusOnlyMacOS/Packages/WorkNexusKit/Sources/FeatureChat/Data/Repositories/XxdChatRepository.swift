@@ -7,6 +7,12 @@ import Foundation
 /// Ported from: lib/features/chat/data/repositories/xxd_chat_repository.dart
 public final class XxdChatRepository: ChatRepository, @unchecked Sendable {
     typealias ConnectionFactory = @Sendable (XxdCredentials) -> XxdConnection
+    /// When a message is taken back on its own (`ChatAutoRetract`); tests shorten it.
+    struct AutoRetractTiming {
+        var delay = ChatAutoRetract.delay
+        var lastTry = ChatAutoRetract.lastTry
+        var retryEvery = ChatAutoRetract.retryEvery
+    }
 
     static let pendingTimeout: TimeInterval = 120
 
@@ -31,9 +37,11 @@ public final class XxdChatRepository: ChatRepository, @unchecked Sendable {
     let videoAutoDownloadBytes = Locked(20 * 1024 * 1024)
     private(set) var sender: ChatSender!
     private(set) var typing: ChatTypingChannel!
+    private(set) var autoRetractor: ChatAutoRetractor!
 
     init(db: AppDatabase, credentials: CredentialStore, http: any XxdHttpClient = XxdHttpDatasource(), files: ChatFileCache? = nil,
-         connection: ConnectionFactory? = nil, now: @escaping @Sendable () -> Date = Date.init) {
+         connection: ConnectionFactory? = nil, now: @escaping @Sendable () -> Date = Date.init,
+         autoRetract: AutoRetractTiming = AutoRetractTiming()) {
         local = ChatLocalDatasource(db: db)
         ingestor = ChatPacketIngestor(local: local)
         resolver = ChatCredentialsResolver(local: local, store: credentials)
@@ -46,7 +54,10 @@ public final class XxdChatRepository: ChatRepository, @unchecked Sendable {
         self.http = http; self.now = now
         openConnection = connection ?? { XxdConnection(credentials: $0, http: http) }
         sender = ChatSender(local: local, attachments: attachments, session: { [unowned self] in self.sessions.current[$0] },
-                            ingest: { [unowned self] in await self.ingest($0, $1, $2) }, now: now)
+                            ingest: { [unowned self] in await self.ingest($0, $1, $2) }, now: now,
+                            delivered: { [unowned self] in self.autoRetractor.delivered(accountId: $0, chatGid: $1, messageGid: $2) })
+        autoRetractor = ChatAutoRetractor(delay: autoRetract.delay, lastTry: autoRetract.lastTry, retryEvery: autoRetract.retryEvery,
+                                          retract: { [weak self] in await self?.takeBackOnItsOwn($0, $1) ?? .success(()) })
         typing = ChatTypingChannel(members: { [unowned self] in await self.members(accountId: $0, chatGid: $1) })
     }
 

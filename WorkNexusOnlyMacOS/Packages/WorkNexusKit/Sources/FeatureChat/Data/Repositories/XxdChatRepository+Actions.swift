@@ -28,6 +28,21 @@ extension XxdChatRepository {
     public func cancelUpload(accountId: String, messageGid: String) async -> Outcome<Void> { await sender.cancelUpload(accountId, messageGid) }
     public func retract(accountId: String, messageGid: String) async -> Outcome<Void> { await sender.retract(accountId, messageGid) }
     public func retrySend(accountId: String, messageGid: String) async -> Outcome<Void> { await sender.retrySend(accountId, messageGid) }
+
+    // MARK: taking back on its own
+
+    public func setAutoRetract(chats: Set<String>) { autoRetractor.setChats(chats) }
+    public func flushAutoRetract() async { await autoRetractor.flush() }
+    public func watchAutoRetractFailures() -> AsyncStream<ChatAutoRetractFailure> { autoRetractor.failures }
+
+    /// One try for `ChatAutoRetractor`. A message already taken back (by hand, to change it) or gone leaves nothing to
+    /// do. The answer is not taken at its word: only the stored message turning deleted says it was taken back.
+    func takeBackOnItsOwn(_ accountId: String, _ messageGid: String) async -> Outcome<Void> {
+        guard let row = try? await local.message(accountId, messageGid), !row.deleted else { return .success(()) }
+        if case .failure(let f) = await sender.retract(accountId, messageGid) { return .failure(f) }
+        guard let after = try? await local.message(accountId, messageGid), !after.deleted else { return .success(()) }
+        return .failure(.unexpected("The server did not take the message back"))
+    }
     public func forwardMessage(accountId: String, messageGid: String, toChatGid: String) async -> Outcome<Void> {
         await sender.forward(accountId, messageGid, toChatGid)
     }

@@ -24,6 +24,8 @@ public struct ChatSettings: Equatable, Sendable {
     public var translationModel = ""
     /// The chats that translate their messages on their own, by `ChatAutoTranslate.key`.
     public var autoTranslate: [String: ChatAutoTranslate] = [:]
+    /// The chats whose messages sent from this Mac are taken back on their own, by `ChatAutoRetract.key`.
+    public var autoRetract: Set<String> = []
     /// The privacy mode (hiding chats on screen); the views read what it hides from `\.chatPrivacyHidden`.
     public var privacy = ChatPrivacy()
 
@@ -37,7 +39,12 @@ public struct ChatSettings: Equatable, Sendable {
         stickerSuggestions = s.chatStickerSuggestions
         replyRole = ChatReplyRole(rawValue: s.chatAiReplyRole) ?? .auto
         translationLang = s.translationLang; translationModel = s.translationModel; privacy = s.chatPrivacy
-        autoTranslate = s.chatAutoTranslate
+        autoTranslate = s.chatAutoTranslate; autoRetract = s.chatAutoRetract
+    }
+
+    /// Whether what the user sends to `chat` from this Mac is taken back on its own.
+    public func autoRetract(_ chat: ChatConversation) -> Bool {
+        !autoRetract.isEmpty && autoRetract.contains(ChatAutoRetract.key(accountId: chat.accountId, chatGid: chat.gid))
     }
 
     /// What `chat` translates on its own; nil: nothing.

@@ -55,6 +55,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var chatAiReplyRole = "auto"
     /// The chats that translate their messages on their own, by `ChatAutoTranslate.key` (macOS only).
     public var chatAutoTranslate: [String: ChatAutoTranslate] = [:]
+    /// The chats whose messages sent from this Mac are taken back on their own, by `ChatAutoRetract.key` (macOS only).
+    public var chatAutoRetract: Set<String> = []
     /// Whether local AI tools (the bundled MCP server) may use chat through the loopback chat API: send messages, load older
     /// history, download attachments. Off by default.
     public var chatLocalApi = false
@@ -125,6 +127,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         s.keepPlacesBehindChat = v(.keepPlacesBehindChat, s.keepPlacesBehindChat)
         s.chatStickerSuggestions = v(.chatStickerSuggestions, s.chatStickerSuggestions); s.chatAiReplyRole = v(.chatAiReplyRole, s.chatAiReplyRole); s.miniAppLiveLimit = v(.miniAppLiveLimit, s.miniAppLiveLimit)
         s.chatAutoTranslate = v(.chatAutoTranslate, s.chatAutoTranslate)
+        s.chatAutoRetract = v(.chatAutoRetract, s.chatAutoRetract)
         s.miniAppNotifyInBackground = v(.miniAppNotifyInBackground, s.miniAppNotifyInBackground)
         s.miniAppBarsCollapsed = v(.miniAppBarsCollapsed, s.miniAppBarsCollapsed)
         s.accentColorValue = try? c.decodeIfPresent(Int.self, forKey: .accentColorValue)
