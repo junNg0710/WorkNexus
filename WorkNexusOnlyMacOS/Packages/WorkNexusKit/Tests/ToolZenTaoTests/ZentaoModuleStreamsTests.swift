@@ -245,12 +245,95 @@ final class ZentaoModuleStreamsTests: XCTestCase {
 
         XCTAssertEqual(shown(env), ["901", "902", "903"], "tasks the execution's first page never reached")
         XCTAssertEqual(env.state.taskModule, "7")
-        // Each status view is asked for the module, from its first page.
+        // The view with pages left is asked for the module, from its first page. The others were loaded to their end
+        // (they hold nothing): what they have of the module is known without asking.
         let asked = moduleCalls(env)
-        XCTAssertEqual(Set(asked.map(\.browseType)), Set(ZenTaoTaskColumn.allCases.map(\.browseType)))
+        XCTAssertEqual(asked.map(\.browseType), ["wait"])
         XCTAssertTrue(asked.allSatisfy { $0.module == "7" && $0.page == 1 && $0.scope == "e1" && $0.kind == "tasks" })
+        XCTAssertTrue(env.state.taskModuleStreams.views.values.allSatisfy { $0.started && !$0.hasMore }, "every column has its answer")
         // The execution's own views are not paged through to find them.
         XCTAssertFalse(env.pages.calls.contains { $0.module == nil && $0.page > 1 })
+    }
+
+    /// A view loaded to its end holds the module's tickets already: picking the module asks ZenTao nothing (it used
+    /// to cost two requests a column, each about half a second, one after another on the session).
+    func testAViewLoadedToItsEndAnswersTheModuleWithoutAskingZenTao() async {
+        let open = [task("1", module: "3"), task("2", module: "7"), task("3", module: "7"), task("4", module: "4")]
+        let doing = [task("5", module: "7", status: "doing"), task("6", module: "9", status: "doing")]
+        let env = BoardsEnv(section: ZentaoSection.tasks, tickets: open + doing)
+        env.pages.script = ["wait": open, "doing": doing]
+        env.state.openExecution(env.execution("e1"))
+        env.state.moduleNames["t:zt1:e1"] = .loaded(paths)
+        await env.wait { env.state.taskStreams.views.values.allSatisfy(\.started) && env.state.taskBoard.scoped.count == 6 }
+        let before = env.pages.calls.count
+
+        env.state.taskBoard.selectModule("7")
+        await env.wait { env.state.taskModuleStreams.views[.notStarted]?.started == true && self.shown(env) == ["2", "3", "5"] }
+        XCTAssertEqual(shown(env), ["2", "3", "5"])
+        XCTAssertEqual(env.pages.calls.count, before, "nothing was asked")
+        XCTAssertEqual(env.state.taskStream(.notStarted).total, 2, "the column's footer counts the module's own")
+        XCTAssertEqual(env.state.taskStream(.inProgress).total, 1)
+        XCTAssertFalse(env.state.taskHasMore)
+
+        // A module with modules inside answers theirs too, as ZenTao does.
+        env.state.taskBoard.selectModule("4")
+        await env.wait { env.state.taskModule == "4" && env.state.taskModuleStreams.views[.notStarted]?.started == true }
+        XCTAssertEqual(env.state.taskStream(.notStarted).total, 3, "Wallet's task and Wallet/Share's two")
+        XCTAssertEqual(shown(env), ["4"], "the board shows Wallet's own")
+        XCTAssertEqual(env.pages.calls.count, before)
+
+        // The board's refresh reads the execution's views again, and the module's from them.
+        await env.state.refreshShownBoards()
+        XCTAssertTrue(moduleCalls(env).isEmpty)
+    }
+
+    func testAViewThatFailedOrNamesTicketsNotReceivedYetIsStillAskedOfZenTao() async {
+        let (env, _) = await env()
+        XCTAssertNil(env.state.loadedModulePage(bugs: nil, tasks: .notStarted, module: "7"), "pages are left")
+        XCTAssertEqual(env.state.loadedModulePage(bugs: nil, tasks: .paused, module: "7")?.total, 0, "an empty view holds nothing of any module")
+        XCTAssertNil(env.state.loadedModulePage(bugs: .unresolved, tasks: nil, module: "7"), "no product is open: the bug views never loaded")
+
+        // The view says it loaded two tasks the board's store does not hold yet (a page's tickets arrive a moment later).
+        let late = [task("71", module: "7", status: "pause"), task("72", module: "7", status: "pause")]
+        let other = BoardsEnv(section: ZentaoSection.tasks, tickets: [late[0]])
+        other.pages.script = ["pause": late]
+        other.state.openExecution(other.execution("e1"))
+        other.state.moduleNames["t:zt1:e1"] = .loaded(paths)
+        await other.wait { other.state.taskStreams.views[.paused]?.started == true }
+        XCTAssertNil(other.state.loadedModulePage(bugs: nil, tasks: .paused, module: "7"))
+        other.state.taskBoard.selectModule("7")
+        await other.wait { other.pages.calls.contains { $0.module == "7" && $0.browseType == "pause" } }
+        XCTAssertTrue(other.pages.calls.contains { $0.module == "7" && $0.browseType == "pause" })
+    }
+
+    /// ZenTao answers a session's requests one at a time: a column the status filter hides is not read at every
+    /// refresh, and is read when it is put on screen.
+    func testARefreshReadsTheColumnsOnScreenAndAHiddenOneOnceItShows() async {
+        let open = [task("1", module: "3")], done = [task("8", module: "3", status: "done")]
+        let env = BoardsEnv(section: ZentaoSection.tasks, tickets: open + done + [task("9", module: "7", status: "done")])
+        env.pages.script = ["wait": open, "done": done]
+        env.state.openExecution(env.execution("e1"))
+        await env.wait { env.state.taskStreams.views.count == 6 && env.state.taskStreams.views.values.allSatisfy(\.started) }
+        let before = env.pages.calls.count
+
+        await env.state.refreshShownBoards()
+        XCTAssertEqual(Set(env.pages.calls.dropFirst(before).map(\.browseType)), ["wait", "doing", "pause"], "the board opens on the open statuses")
+        XCTAssertEqual(env.state.taskHeadsSkipped, [.doneVerify, .closed, .canceled])
+
+        // Task 9 was finished elsewhere meanwhile: Done shows it as soon as the column is put on screen.
+        env.pages.script["done"] = [task("9", module: "7", status: "done")] + done
+        let quiet = env.pages.calls.count
+        env.state.taskBoard.toggleZenTaoStatus(ZenTaoTaskColumn.doneVerify.name)
+        await env.wait { env.state.taskStreams.views[.doneVerify]?.ids.count == 2 }
+        XCTAssertEqual(env.state.taskStreams.views[.doneVerify]?.ids.count, 2)
+        XCTAssertEqual(env.pages.calls.dropFirst(quiet).map(\.browseType), ["done"], "the column put on screen, once")
+        XCTAssertEqual(env.state.taskHeadsSkipped, [.closed, .canceled])
+        // With every column on screen a refresh reads them all, as before.
+        env.state.taskBoard.clearFacet(.status)
+        await env.wait { env.state.taskHeadsSkipped.isEmpty }
+        let all = env.pages.calls.count
+        await env.state.refreshShownBoards()
+        XCTAssertEqual(Set(env.pages.calls.dropFirst(all).map(\.browseType)), Set(ZenTaoTaskColumn.allCases.map(\.browseType)))
     }
 
     func testTheColumnPagesThroughTheModuleNotTheExecution() async {
@@ -377,24 +460,58 @@ final class ZentaoModuleStreamsTests: XCTestCase {
         XCTAssertTrue(moduleCalls(env).isEmpty)
     }
 
+    /// Whether the bug board's opening views have all read their first page.
+    private func opened(_ env: BoardsEnv) -> Bool {
+        ZentaoUIState.openingBugStreams(related: false).allSatisfy { env.state.bugStreams.views[$0]?.started == true }
+    }
+
     func testPickingAModuleOnTheBugBoardReadsItsBugViews() async {
         let all = [bug("1", module: "3"), bug("2", module: "7"), bug("3", module: "7")]
         let env = BoardsEnv(section: ZentaoSection.bugs, tickets: all)
         env.pages.script = ["unresolved": all]
         env.state.openProduct(env.product())
-        await env.wait { env.state.bugBoard.scoped.count == 3 }
+        env.state.moduleNames["b:zt1:p1"] = .loaded(paths)
+        await env.wait { self.opened(env) && env.state.bugBoard.scoped.count == 3 }
 
         env.state.bugBoard.selectModule("7")
         await env.wait { env.state.bugModuleStreams.views[.unresolved]?.started == true }
 
         XCTAssertEqual(env.state.bugModule, "7")
         XCTAssertNil(env.state.taskModule, "the Tasks board keeps its own module")
-        let asked = env.pages.calls.filter { $0.module != nil }
-        XCTAssertEqual(Set(asked.map(\.browseType)), ["unconfirmed", "unresolved", "toclosed"])
-        XCTAssertTrue(asked.allSatisfy { $0.module == "7" && $0.kind == "bugs" && $0.scope == "p1" })
+        XCTAssertTrue(env.pages.calls.allSatisfy { $0.module == nil }, "the product's three bugs are all loaded: the module's are among them")
+        // Before the module list is in, what is inside a module is not known: ZenTao is asked, as it was.
+        let unlisted = BoardsEnv(section: ZentaoSection.bugs, tickets: all)
+        unlisted.pages.script = ["unresolved": all]
+        unlisted.state.openProduct(unlisted.product())
+        await unlisted.wait { self.opened(unlisted) }
+        unlisted.state.bugBoard.selectModule("7")
+        await unlisted.wait { unlisted.state.bugModuleStreams.views[.unresolved]?.started == true }
+        XCTAssertEqual(Set(unlisted.pages.calls.filter { $0.module == "7" }.map(\.browseType)), ["unconfirmed", "unresolved", "toclosed"])
         XCTAssertEqual(env.state.shownTickets(bugs: true).map(\.externalKey).sorted(), ["2", "3"])
         XCTAssertEqual(env.state.bugModuleStreams.views[.unresolved]?.total, 2)
         XCTAssertTrue(env.state.bugStreamsInUse === env.state.bugModuleStreams)
+    }
+
+    func testPickingAModuleOnALongBugViewReadsItsBugViews() async {
+        let probe = BoardsEnv(section: ZentaoSection.bugs)
+        probe.state.openProduct(probe.product())
+        await probe.wait { !probe.pages.calls.isEmpty }
+        let limit = probe.pages.calls.first?.limit ?? 50
+        let all = (1...limit).map { bug("\($0)", module: "3") } + [bug("901", module: "7"), bug("902", module: "7")]
+        let env = BoardsEnv(section: ZentaoSection.bugs, tickets: all)
+        env.pages.script = ["unresolved": all]
+        env.state.openProduct(env.product())
+        env.state.moduleNames["b:zt1:p1"] = .loaded(paths)
+        await env.wait { self.opened(env) && env.state.bugBoard.scoped.count == limit }
+
+        env.state.bugBoard.selectModule("7")
+        await env.wait { env.state.shownTickets(bugs: true).count == 2 }
+
+        let asked = env.pages.calls.filter { $0.module != nil }
+        XCTAssertEqual(asked.map(\.browseType), ["unresolved"], "the view with pages left; the empty ones are known")
+        XCTAssertTrue(asked.allSatisfy { $0.module == "7" && $0.kind == "bugs" && $0.scope == "p1" })
+        XCTAssertEqual(env.state.shownTickets(bugs: true).map(\.externalKey).sorted(), ["901", "902"])
+        XCTAssertEqual(env.state.bugModuleStreams.views[.unresolved]?.total, 2)
     }
 }
 

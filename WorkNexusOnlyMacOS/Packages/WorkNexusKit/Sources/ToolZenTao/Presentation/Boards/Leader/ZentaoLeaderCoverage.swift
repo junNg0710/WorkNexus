@@ -18,7 +18,7 @@ struct ZentaoLeaderCoverage: View {
                 Text(appFormat("leaderLoadedOf", "%1$@ of %2$@ loaded", "\(cover.loaded)", "\(cover.total)"))
                     .font(theme.typography.meta).foregroundStyle(theme.colors.tx3).lineLimit(1)
                 if !loading {
-                    AppButton(appString("leaderLoadAll", "Load all"), kind: .ghost) { state.loadEverything(bugs: bugs) }
+                    AppButton(appString("leaderLoadAll", "Load all"), kind: .ghost) { state.loadEverything(bugs: bugs, further: true) }
                         .help(appString("tipLoadAll", "Read the rest of the open views, so the counts and filters cover every ticket and not only the first pages"))
                 }
             }

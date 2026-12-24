@@ -187,12 +187,16 @@ extension ZenTaoClient {
     /// POSTs `body` - a field map (form-urlencoded; list values are sent as repeated `key=` pairs, so name array
     /// fields `key[]`) or multipart (files) - to classic action `actionPath`.
     /// A write by default, so it waits `ZenTaoRequest.writeTimeout`; a read sent as a form (the search) passes its own.
-    func classicPost(_ actionPath: String, _ body: ZenTaoBody, timeout: TimeInterval = ZenTaoRequest.writeTimeout) async throws -> ZenTaoResponse {
+    /// `cookies`: more cookies to send with the session's (`name=value; ...`), e.g. the tab a report is asked in.
+    func classicPost(_ actionPath: String, _ body: ZenTaoBody, timeout: TimeInterval = ZenTaoRequest.writeTimeout,
+                     cookies: String? = nil) async throws -> ZenTaoResponse {
         let token = try await ensureToken()
+        var headers = classicHeaders(token)
+        if let cookies { headers["Cookie"] = "zentaosid=\(token); \(cookies)" }
         return try await perform(ZenTaoRequest(
             method: "POST",
             url: try url("\(baseUrl)/\(actionPath).json", query: [("zentaosid", token)]),
-            headers: classicHeaders(token),
+            headers: headers,
             // A picture uploaded for a text is kept only if the text names it as ZenTao does (`zentaoOwnImageLinks`).
             body: body.withOwnImageLinks(baseUrl: baseUrl), timeout: timeout))
     }

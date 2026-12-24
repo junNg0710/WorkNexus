@@ -668,6 +668,8 @@
   "tipZentaoCloseAll": "关闭此列中禅道允许关闭的所有工单。关闭前需先确认数量。",
   "leaderNotThisWeek": "非本周",
   "tipChipNotThisWeek": "本周开始（周一）之前创建的工单，无论是否已完成",
+  "boardReadAt": "刷新。已于 %1$@ 从禅道读取",
+  "boardReadFailed": "无法重新读取禅道。看板显示的是 %1$@ 读取的数据。点击重试。",
   "chatTabAll": "全部",
   "chatTabUnread": "未读",
   "chatTabBots": "机器人",

@@ -14,12 +14,15 @@ extension ZentaoUIState {
         case now
     }
 
-    /// One counting of the open execution: the columns asked for so far (counted, being counted or failed), so a
-    /// column is asked once, and the signal that stops its requests when another counting replaces it.
+    /// One counting of the open execution: the columns asked for so far (counted, being counted, waiting or failed),
+    /// so a column is asked once, those still waiting their turn, and the signal that stops its requests when another
+    /// counting replaces it.
     struct ModuleCountsRun {
         var generation = 0
         var at = Date.distantPast
         var asked: Set<ZenTaoTaskColumn> = []
+        var waiting: [ZenTaoTaskColumn] = []
+        var counting = false
         var cancel = CancelSignal()
     }
 
@@ -36,20 +39,31 @@ extension ZentaoUIState {
         if why == .newExecution { Task { @MainActor [weak self] in self?.countShownTaskColumns() } } else { countShownTaskColumns() }
     }
 
-    /// Counts the columns on screen this counting has not asked for yet, one at a time: a column not shown costs
-    /// nothing until its status is put on screen. A column that cannot be counted keeps what it had.
+    /// Counts the columns on screen this counting has not asked for yet: a column not shown costs nothing until its
+    /// status is put on screen. A column that cannot be counted keeps what it had.
+    ///
+    /// One column at a time, also when more are put on screen meanwhile: ZenTao keeps the status being counted in the
+    /// session, so two counts taking turns each had to set it again before every request, and took twice as long.
     func countShownTaskColumns() {
         guard let execution, taskTeam == nil else { return }
         let columns = shownTaskColumns.filter { !taskModuleCountsRun.asked.contains($0) }
         guard !columns.isEmpty else { return }
         taskModuleCountsRun.asked.formUnion(columns)
+        taskModuleCountsRun.waiting.append(contentsOf: columns)
+        guard !taskModuleCountsRun.counting else { return }
+        taskModuleCountsRun.counting = true
         let generation = taskModuleCountsRun.generation, cancel = taskModuleCountsRun.cancel, pages = deps.viewPages
         Task { [weak self] in
-            guard let modules = await self?.taskModuleLinks(execution) else { return }
-            for column in columns {
+            let modules = await self?.taskModuleLinks(execution)
+            while let self, self.taskModuleCountsRun.generation == generation {
+                guard let modules, !self.taskModuleCountsRun.waiting.isEmpty else {
+                    self.taskModuleCountsRun.counting = false
+                    return
+                }
+                let column = self.taskModuleCountsRun.waiting.removeFirst()
                 let counted = await pages.countExecutionTasksByModule(accountId: execution.accountId, executionId: execution.executionId,
                                                                       browseType: column.browseType, modules: modules, cancel: cancel)
-                guard let self, self.taskModuleCountsRun.generation == generation else { return }
+                guard self.taskModuleCountsRun.generation == generation else { return }
                 if let counts = counted.value, self.taskModuleCounts[column] != counts { self.taskModuleCounts[column] = counts }
             }
         }

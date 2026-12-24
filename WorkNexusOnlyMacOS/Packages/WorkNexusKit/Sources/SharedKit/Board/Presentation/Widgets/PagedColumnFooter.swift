@@ -44,15 +44,27 @@ private struct FooterAction<Note: View>: View {
     }
 }
 
-/// A column count badge with a trailing "+" while the view has more pages.
+/// A column count badge. While the view has more pages it is followed by "/137" - how many tickets the column holds on
+/// the server - when that is known (`total`), so the number reads as "50 of 137" and not as the whole column; by "+"
+/// when it is not (a filter hides some of the pages read, or one view feeds several columns).
 public struct PagedColumnCount: View {
     @Environment(\.appTheme) private var theme
-    let count: Int; let more: Bool
-    public init(_ count: Int, more: Bool = false) { self.count = count; self.more = more }
+    let count: Int; let more: Bool; let total: Int?
+    public init(_ count: Int, more: Bool = false, total: Int? = nil) { self.count = count; self.more = more; self.total = total }
+
+    /// What follows the count: nothing once the view is read to its end.
+    public static func suffix(count: Int, more: Bool, total: Int?) -> String? {
+        guard more else { return nil }
+        if let total, total > count { return "/\(total)" }
+        return "+"
+    }
+
     public var body: some View {
         HStack(spacing: theme.spacing.s2) {
             AppCountBadge(count)
-            if more { Text(verbatim: "+").font(theme.typography.mono.weight(.semibold)).foregroundStyle(theme.colors.tx3) }
+            if let suffix = Self.suffix(count: count, more: more, total: total) {
+                Text(verbatim: suffix).font(theme.typography.mono.weight(.semibold)).foregroundStyle(theme.colors.tx3)
+            }
         }
     }
 }

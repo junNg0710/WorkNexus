@@ -66,6 +66,7 @@ extension ZentaoUIState {
     func fetchModulePage(bugs: ZenTaoBugStream?, tasks: ZenTaoTaskColumn?, page: Int, limit: Int, cancel: CancelSignal) async -> Outcome<ViewPage> {
         let ofBugs = bugs != nil
         guard let module = ofBugs ? bugModule : taskModule else { return .failure(.cancelled("No module is picked")) }
+        if let held = loadedModulePage(bugs: bugs, tasks: tasks, module: module) { return .success(held) }
         let read: Outcome<ViewPage>
         if let bugs { read = await fetchBugPage(bugs, module: module, page: page, limit: limit, cancel: cancel) }
         else if let tasks { read = await fetchTaskPage(tasks, module: module, page: page, limit: limit, cancel: cancel) }
@@ -75,10 +76,23 @@ extension ZentaoUIState {
     }
 
     /// Module `id` and the modules inside it: what ZenTao answers for a view narrowed to it.
-    func moduleFamily(_ id: String, bugs: Bool) -> Set<String> {
-        let paths = boardModuleNames(bugs: bugs).value ?? []
-        guard let own = paths.first(where: { $0.id == id })?.path else { return [id] }
-        return Set(paths.filter { $0.path.hasPrefix(own + "/") }.map(\.id)).union([id])
+    func moduleFamily(_ id: String, bugs: Bool) -> Set<String> { moduleIndex(bugs: bugs).family(of: id) }
+
+    /// A module view's page answered from what the board holds: once the same view of the whole product or execution
+    /// is loaded to its end, the module's tickets are among them and ZenTao need not be asked (two requests a view,
+    /// each about half a second on a slow server, one after another on its session). Nil while that view has more to
+    /// load, failed, or names tickets the board has not received yet.
+    func loadedModulePage(bugs: ZenTaoBugStream?, tasks: ZenTaoTaskColumn?, module: String) -> ViewPage? {
+        let ofBugs = bugs != nil
+        var whole: PagedViewState?
+        if let bugs { whole = bugStreams.views[bugs] } else if let tasks { whole = taskStreams.views[tasks] }
+        guard let whole, whole.started, !whole.hasMore, !whole.loading, whole.failure == nil,
+              boardModuleNames(bugs: ofBugs).value != nil else { return nil }
+        let held = (ofBugs ? bugBoard : taskBoard).tickets.filter { whole.ids.contains($0.id) }
+        guard held.count >= whole.ids.count else { return nil }
+        let family = moduleFamily(module, bugs: ofBugs)
+        let own = held.filter { family.contains(zentaoModuleOf($0) ?? "") }
+        return ViewPage(tickets: own, total: own.count, hasMore: false)
     }
 
     /// Looks at a page read for `module`: tickets of modules outside it mean the server did not narrow the view (a

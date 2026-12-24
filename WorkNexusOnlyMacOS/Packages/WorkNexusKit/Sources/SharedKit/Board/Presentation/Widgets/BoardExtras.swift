@@ -9,8 +9,13 @@ public struct BoardRefreshButton: View {
     @Environment(\.appTheme) private var theme
     @KeptAwake private var sectionActive
     @Environment(\.appShortcuts) private var shortcuts
-    let loading: Bool; let onPressed: () -> Void
-    public init(loading: Bool, onPressed: @escaping () -> Void) { self.loading = loading; self.onPressed = onPressed }
+    let loading: Bool; let note: String?; let warning: Bool; let onPressed: () -> Void
+    /// - Parameters:
+    ///   - note: what the button says on hover instead of "Refresh" (when the board was last read).
+    ///   - warning: marks the button: the last read failed, so the board is older than it looks.
+    public init(loading: Bool, note: String? = nil, warning: Bool = false, onPressed: @escaping () -> Void) {
+        self.loading = loading; self.note = note; self.warning = warning; self.onPressed = onPressed
+    }
     public var body: some View {
         Button { if !loading { onPressed() } } label: {
             Group {
@@ -20,8 +25,11 @@ public struct BoardRefreshButton: View {
             .foregroundStyle(theme.colors.tx2).frame(width: theme.sizes.control32, height: theme.sizes.control32)
             .background(theme.colors.panel, in: RoundedRectangle(cornerRadius: theme.radii.md))
             .overlay { if theme.showOutline { RoundedRectangle(cornerRadius: theme.radii.md).stroke(theme.colors.line, lineWidth: theme.borders.hairline) } }
+            .overlay(alignment: .topTrailing) {
+                if warning && !loading { Circle().fill(theme.colors.amber).frame(width: theme.spacing.s8, height: theme.spacing.s8).padding(theme.spacing.s4) }
+            }
         }
-        .buttonStyle(.plain).keptShortcut(shortcuts[.refresh]?.keyboardShortcut).help(appString("refresh", "Refresh"))
+        .buttonStyle(.plain).keptShortcut(shortcuts[.refresh]?.keyboardShortcut).help(note ?? appString("refresh", "Refresh"))
         // The menu's ⌘R refreshes the board on screen first (a hidden, kept-alive board must not answer it).
         .focusedSceneValue(\.boardRefresh, sectionActive && !loading ? onPressed : nil)
     }

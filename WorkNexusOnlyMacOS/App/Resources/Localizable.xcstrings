@@ -43310,6 +43310,52 @@
         }
       }
     },
+    "boardReadAt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh. Read from ZenTao at %1$@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Làm mới. Đã đọc từ ZenTao lúc %1$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新。已于 %1$@ 从禅道读取"
+          }
+        }
+      }
+    },
+    "boardReadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZenTao could not be read again. The board shows what was read at %1$@. Click to try again."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc lại được ZenTao. Bảng đang hiện dữ liệu đọc lúc %1$@. Nhấn để thử lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法重新读取禅道。看板显示的是 %1$@ 读取的数据。点击重试。"
+          }
+        }
+      }
+    },
     "leaderLoadedOf": {
       "extractionState": "manual",
       "localizations": {

@@ -14,33 +14,17 @@ extension ZentaoUIState {
         let none = product == nil
         bugStreams.open(views: ZenTaoBugStream.allCases, opening: none ? [] : Self.openingBugStreams(related: bugRelated), finished: none)
         bugModuleKept = [:]
+        noteBoardOpened(bugs: true)
         reopenModuleStreams(bugs: true)
     }
 
     func reopenTaskStreams() {
         let none = execution == nil
         taskStreams.open(views: ZenTaoTaskColumn.allCases, opening: none ? [] : ZenTaoTaskColumn.allCases, finished: none)
+        taskHeadsSkipped = []
         taskModuleKept = [:]
+        noteBoardOpened(bugs: false)
         reopenModuleStreams(bugs: false)
-    }
-
-    /// Picks up tickets made or changed elsewhere on the board on screen. A board on an execution or product reads the
-    /// first page of each of its views again and merges it in (`PagedViewsController.refreshHeads`); one on a team
-    /// reads each of its people again (`refreshTeam`).
-    public func refreshShownBoards() async {
-        if taskBoard.isActive {
-            if taskTeam != nil { await refreshTeam(bugs: false) } else if execution != nil {
-                await taskStreams.refreshHeads()
-                if taskModule != nil { await taskModuleStreams.refreshHeads() }
-                reloadTaskModuleCounts(.refresh)
-            }
-        }
-        if bugBoard.isActive {
-            if bugTeam != nil { await refreshTeam(bugs: true) } else if product != nil {
-                await bugStreams.refreshHeads()
-                if bugModule != nil { await bugModuleStreams.refreshHeads() }
-            }
-        }
     }
 
     /// `module`: the module ZenTao narrows the view to (the module views), or nil for the whole product.

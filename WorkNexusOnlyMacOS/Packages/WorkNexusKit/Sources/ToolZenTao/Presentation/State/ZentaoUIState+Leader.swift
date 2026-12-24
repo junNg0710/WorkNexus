@@ -106,8 +106,9 @@ extension ZentaoUIState {
     }
 
     /// Loads the board's open views to their end (at most `leaderLoadCap` tickets each), so counts and filters see
-    /// all of the work rather than the first pages.
-    public func loadEverything(bugs: Bool) {
+    /// all of the work rather than the first pages. `further` (the Load all button): each view reads `leaderLoadCap`
+    /// tickets past what it holds, so a view longer than the cap is not left short with a button that does nothing.
+    public func loadEverything(bugs: Bool, further: Bool = false) {
         let key = bugs ? "bugs" : "tasks"
         // A team's people are read whole already.
         guard team(bugs: bugs) == nil, !loadingEverything.contains(key) else { return }
@@ -115,8 +116,8 @@ extension ZentaoUIState {
         let streamsOfBugs = bugStreamsInUse, streamsOfTasks = taskStreamsInUse, bugViews = leaderBugViews, taskViews = leaderTaskViews
         Task {
             await withTaskGroup(of: Void.self) { group in
-                if bugs { for v in bugViews { group.addTask { await Self.drain(streamsOfBugs, v) } } }
-                else { for v in taskViews { group.addTask { await Self.drain(streamsOfTasks, v) } } }
+                if bugs { for v in bugViews { group.addTask { await Self.drain(streamsOfBugs, v, further: further) } } }
+                else { for v in taskViews { group.addTask { await Self.drain(streamsOfTasks, v, further: further) } } }
             }
             loadingEverything.remove(key)
         }
@@ -124,10 +125,11 @@ extension ZentaoUIState {
 
     /// Pages of `view` one after another until it has no more, fails, reaches the cap or stops advancing.
     @MainActor
-    private static func drain<V: Hashable & Sendable>(_ streams: PagedViewsController<V>, _ view: V) async {
+    private static func drain<V: Hashable & Sendable>(_ streams: PagedViewsController<V>, _ view: V, further: Bool) async {
         var stalled = 0
+        let cap = leaderLoadCap + (further ? streams.views[view]?.ids.count ?? 0 : 0)
         while !Task.isCancelled {
-            guard let state = streams.views[view], state.hasMore, state.failure == nil, state.ids.count < leaderLoadCap else { return }
+            guard let state = streams.views[view], state.hasMore, state.failure == nil, state.ids.count < cap else { return }
             if state.loading { try? await Task.sleep(for: .milliseconds(150)); continue }
             await streams.loadMore(view)
             if let after = streams.views[view], after.page == state.page, !after.loading { stalled += 1; if stalled >= 2 { return } }

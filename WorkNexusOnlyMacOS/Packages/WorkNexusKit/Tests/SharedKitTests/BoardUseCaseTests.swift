@@ -119,6 +119,46 @@ final class BoardUseCaseTests: XCTestCase {
         XCTAssertFalse(ApplyViewHead()(done, ViewPage(tickets: [t("x")], total: 50, hasMore: false)).hasMore)
     }
 
+    /// A head that is all the view has loaded is the view: what it no longer holds has left it.
+    func testAHeadThatIsAllTheViewHasLoadedReplacesIt() {
+        func t(_ id: String) -> Ticket { makeTicket(id) }
+        let short = PagedViewState(ids: ["a", "b", "c"], page: 1, total: 3, hasMore: false)
+        let now = ApplyViewHead()(short, ViewPage(tickets: [t("a"), t("c")], total: 2, hasMore: false))
+        XCTAssertEqual(now.ids, ["a", "c"]); XCTAssertEqual(now.total, 2); XCTAssertFalse(now.hasMore)
+        // The only page read of a longer view.
+        let first = PagedViewState(ids: ["a", "b"], page: 1, total: 80, hasMore: true)
+        let again = ApplyViewHead()(first, ViewPage(tickets: [t("new"), t("a")], total: 80, hasMore: true))
+        XCTAssertEqual(again.ids, ["new", "a"]); XCTAssertTrue(again.hasMore); XCTAssertEqual(again.page, 1)
+        // A view of several pages read that shrank to one.
+        let long = PagedViewState(ids: ["a", "b", "c"], page: 2, total: 60, hasMore: false)
+        XCTAssertEqual(ApplyViewHead()(long, ViewPage(tickets: [t("b")], total: 1, hasMore: false)).ids, ["b"])
+    }
+
+    func testAViewWhoseTotalDoesNotAddUpChangedPastItsHead() {
+        func t(_ id: String) -> Ticket { makeTicket(id) }
+        let read = PagedViewState(ids: ["a", "b", "c"], page: 2, total: 120, hasMore: true)
+        let changed = ViewChangedPastHead()
+        XCTAssertFalse(changed(read, ViewPage(tickets: [t("a")], total: 120, hasMore: true)), "nothing moved")
+        XCTAssertFalse(changed(read, ViewPage(tickets: [t("new"), t("a")], total: 121, hasMore: true)), "the new ticket is the whole change")
+        XCTAssertTrue(changed(read, ViewPage(tickets: [t("a")], total: 119, hasMore: true)), "one left below the head")
+        XCTAssertTrue(changed(read, ViewPage(tickets: [t("a")], total: 121, hasMore: true)), "one joined below the head")
+        XCTAssertTrue(changed(read, ViewPage(tickets: [t("new"), t("a")], total: 120, hasMore: true)), "one came and one left")
+        // A head that is applied as the whole of what is loaded needs no second read.
+        XCTAssertFalse(changed(read, ViewPage(tickets: [t("a")], total: 1, hasMore: false)))
+        XCTAssertFalse(changed(PagedViewState(ids: ["a"], page: 1, total: 80, hasMore: true), ViewPage(tickets: [t("b")], total: 70, hasMore: true)))
+
+        let reread = ApplyViewReread()(read, ViewPage(tickets: [t("a"), t("d")], total: 119, hasMore: true))
+        XCTAssertEqual(reread.ids, ["a", "d"]); XCTAssertEqual(reread.total, 119); XCTAssertEqual(reread.page, 2); XCTAssertTrue(reread.hasMore)
+    }
+
+    /// A column's count: followed by the server's total while pages are left, by "+" when the total is not the column's.
+    func testAColumnCountSaysHowManyTheServerHoldsWhilePagesAreLeft() {
+        XCTAssertNil(PagedColumnCount.suffix(count: 14, more: false, total: 14))
+        XCTAssertEqual(PagedColumnCount.suffix(count: 50, more: true, total: 137), "/137")
+        XCTAssertEqual(PagedColumnCount.suffix(count: 12, more: true, total: nil), "+")
+        XCTAssertEqual(PagedColumnCount.suffix(count: 50, more: true, total: 50), "+", "a total the cards already reach says nothing more")
+    }
+
     // MARK: SwitchBoardFilter
     func testSwitchBoardFilter() {
         let sw = SwitchBoardFilter()

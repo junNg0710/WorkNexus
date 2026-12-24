@@ -54,20 +54,23 @@ extension ZenTaoProviderAdapter {
 
     /// How many tasks each module of the execution holds in task view `browseType` (module id -> tasks), counted by ZenTao.
     /// ZenTao's report gives them in two requests; where it cannot be used (once found out, it is not asked again)
-    /// the modules of `modules` are asked one by one.
+    /// a short view is read whole and counted here, and a long one is asked module by module of `modules`.
     public func countExecutionTasksByModule(executionId: String, browseType: String, modules: [ZenTaoModuleLink],
                                             cancel: CancelSignal?) async -> Outcome<[String: Int]> {
         await zenGuard {
             if await !client.taskListGate.reportRefused {
                 do {
-                    return try await client.classicTaskModuleCounts(executionId, browseType: browseType, cancel: cancel)
+                    let counts = try await client.classicTaskModuleCounts(executionId, browseType: browseType, cancel: cancel)
+                    if await client.taskListGate.firstReportUsed() {
+                        Diagnostics.info("zentao", "Task report counts by module: \(counts.values.reduce(0, +)) \(browseType) tasks in \(counts.count) modules.")
+                    }
+                    return counts
                 } catch let refused as ZenTaoReportRefused {
                     await client.taskListGate.refuseReport()
                     Diagnostics.info("zentao", "Task report not used to count by module: \(refused.why). Counting module by module.")
                 }
             }
-            let read = try await client.classicTaskModuleTotals(executionId, browseType: browseType, modules: modules, cancel: cancel)
-            return OwnZenTaoModuleCounts()(totals: read.totals, modules: modules, whole: read.whole)
+            return try await client.classicTaskModuleOwnCounts(executionId, browseType: browseType, modules: modules, cancel: cancel)
         }
     }
 

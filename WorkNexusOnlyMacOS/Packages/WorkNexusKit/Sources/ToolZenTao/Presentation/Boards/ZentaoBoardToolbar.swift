@@ -22,6 +22,15 @@ struct ZentaoBoardToolbar: View {
         return fields
     }
 
+    /// What the Refresh button says on hover: when the board was read, and that it is older than it looks when the
+    /// read tried since failed.
+    static func readNote(_ read: ZentaoBoardRead?) -> String? {
+        guard let read else { return nil }
+        let at = read.at.formatted(date: .omitted, time: .shortened)
+        return read.failed ? appFormat("boardReadFailed", "ZenTao could not be read again. The board shows what was read at %1$@. Click to try again.", at)
+                           : appFormat("boardReadAt", "Refresh. Read from ZenTao at %1$@", at)
+    }
+
     var body: some View {
         let controller = bugs ? state.bugBoard : state.taskBoard
         let option = ZentaoColumnVisual.statusFilterOption(bugBoard: bugs, palette: theme.colors)
@@ -37,12 +46,9 @@ struct ZentaoBoardToolbar: View {
                 ZentaoSelectButton(state: state, bugs: bugs)
             }
         } refresh: {
-            BoardRefreshButton(loading: state.team(bugs: bugs)?.isLoading ?? (bugs ? state.bugSlice.isLoading : state.taskSlice.isLoading)) {
-                if state.team(bugs: bugs) != nil { state.loadTeam(bugs: bugs, only: nil) }
-                else if bugs { state.reopenBugStreams() } else { state.reopenTaskStreams() }
-                // Modules made on ZenTao's site since the list was read come in with the same refresh.
-                state.reloadModuleNames(bugs: bugs)
-            }
+            let read = state.boardRead(bugs: bugs)
+            BoardRefreshButton(loading: state.team(bugs: bugs)?.isLoading ?? ((bugs ? state.bugSlice.isLoading : state.taskSlice.isLoading) || state.isRefreshing(bugs: bugs)),
+                               note: Self.readNote(read), warning: read?.failed ?? false) { state.refreshByHand(bugs: bugs) }
         } below: {
             VStack(alignment: .leading, spacing: 0) {
                 ZentaoLeaderBar(state: state, bugs: bugs)

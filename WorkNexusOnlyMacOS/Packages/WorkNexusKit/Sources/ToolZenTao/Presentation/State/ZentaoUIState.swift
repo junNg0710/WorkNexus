@@ -67,6 +67,9 @@ public final class ZentaoUIState {
     var draggingTickets = false
     /// Boards (`"bugs"` / `"tasks"`) whose views the leader asked to load whole, so the counts cover everything.
     public internal(set) var loadingEverything: Set<String> = []
+    /// The boards the Refresh button is reading again ("bugs" / "tasks"), and when each was last read from ZenTao.
+    public internal(set) var refreshing: Set<String> = []
+    public internal(set) var boardReads: [String: ZentaoBoardRead] = [:]
     public var hideEmptyModules = false
     /// Table sorts (kept for the session, apart for tasks and bugs).
     public var taskSort = TicketSort.newest
@@ -93,6 +96,10 @@ public final class ZentaoUIState {
     public internal(set) var moduleNames: [String: ZentaoLoad<[ZentaoModulePath]>] = [:]
     /// The module lists (by the same keys) being read again while the old one stays on screen.
     var reloadingModules: Set<String> = []
+    /// The task columns a refresh did not read because the status filter hid them.
+    @ObservationIgnored var taskHeadsSkipped: Set<ZenTaoTaskColumn> = []
+    /// Each module list read into an index (`moduleIndex`), with the list it was built from.
+    @ObservationIgnored var moduleIndexes: [String: (paths: [ZentaoModulePath], index: ZenTaoModuleIndex)] = [:]
     /// The people of each board's product / execution or team (the facet catalog's choices, the people strip), kept apart:
     /// the Bugs board, mounted behind Tasks, must not swap its product's people into the team Tasks shows.
     var taskMembers: [ProviderUser] = []
@@ -160,7 +167,9 @@ public final class ZentaoUIState {
             // A column put on screen: the module tree counts it too.
             _ = taskBoard.filter.zentaoStatuses
         } onChange: { [weak self] in
-            Task { @MainActor in self?.syncModuleStreams(); self?.countShownTaskColumns(); self?.rescope(); self?.observeStreams() }
+            Task { @MainActor in
+                self?.syncModuleStreams(); self?.countShownTaskColumns(); self?.refreshColumnsPutOnScreen(); self?.rescope(); self?.observeStreams()
+            }
         }
     }
 

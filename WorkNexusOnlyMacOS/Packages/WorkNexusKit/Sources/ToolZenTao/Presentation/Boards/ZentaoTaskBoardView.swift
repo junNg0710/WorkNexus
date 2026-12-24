@@ -25,12 +25,15 @@ struct ZentaoTaskColumn: View {
     let state: ZentaoUIState; let column: ZenTaoTaskBoardColumn
 
     var body: some View {
-        let more = state.taskStream(column.column).hasMore
+        let stream = state.taskStream(column.column)
+        let more = stream.hasMore
+        // ZenTao's own count of the status, unless a filter hides part of what was read (then nobody knows the rest).
+        let total = state.filterHidesTickets(bugs: false) || state.leader(bugs: false).isActive ? nil : stream.total
         let (label, color) = ZentaoColumnVisual.task(column.column, theme.colors)
         BoardColumnFrame(label: label, itemCount: column.tickets.count + (more ? 1 : 0)) {
             BoardColumnDot(color)
         } badge: {
-            PagedColumnCount(column.count, more: more)
+            PagedColumnCount(column.count, more: more, total: total)
             ZentaoColumnCloseAll(state: state, controller: state.taskBoard, tickets: column.tickets) {
                 await state.closeAll(taskColumn: column.column)
             }

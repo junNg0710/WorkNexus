@@ -20,6 +20,12 @@ actor ZenTaoListGate {
     /// Whether this ZenTao's report could not be used to count by module (`classicTaskModuleCounts`): not asked again.
     private(set) var reportRefused = false
     func refuseReport() { reportRefused = true }
+    /// Whether the report has counted a view already: the first time is worth a line in the log.
+    private var reportUsed = false
+    func firstReportUsed() -> Bool {
+        defer { reportUsed = true }
+        return !reportUsed
+    }
 
     func enterPlain() async {
         while alone { await wait() }
@@ -115,26 +121,37 @@ extension ZenTaoClient {
 
     // MARK: Counts by module
 
+    /// The cookie naming the tab of ZenTao's site a request is made from. ZenTao keeps what a list was narrowed to
+    /// (`taskQueryCondition`) once per tab, and reads it back by the tab the request names: "my" when it names none,
+    /// whatever page it asks for. Without it the report counted the list last read under "my" - what is assigned to
+    /// the user - instead of the execution's view (seen on 21.6: 136 tasks counted for a view of 14).
+    static let executionTab = "tab=execution"
+
+    /// The most tasks a view may hold for its modules to be counted from the view itself, read whole in one request.
+    static let countFromListUpTo = 200
+
     /// How many tasks each module of execution `executionId` holds in status view `browseType`, counted by ZenTao:
     /// module id -> tasks (`"0"`: tasks in no module). One short list request and one report, whatever the number
     /// of modules or tasks.
     ///
-    /// ZenTao's task report ("tasks per module") counts the tasks of the list the session last read, so the status
-    /// view is opened first (one record) and the report is asked next, alone on the session like a module view. The
-    /// counts are taken only if they add up to the view's own total: otherwise the report was about another list.
+    /// ZenTao's task report ("tasks per module") counts the tasks of the list the session last read in the request's
+    /// tab, so the status view is opened first (one record) and the report is asked next in the same tab, alone on
+    /// the session like a module view. The counts are taken only if they add up to the view's own total: otherwise
+    /// the report was about another list.
     func classicTaskModuleCounts(_ executionId: String, browseType: String, cancel: CancelSignal? = nil) async throws -> [String: Int] {
         _ = await taskListGate.enterAlone()
         do {
             let token = try await ensureToken()
             let list = try url("\(baseUrl)/execution-task-\(executionId)-\(browseType)-0-id_desc-0-1-1.json", query: [("zentaosid", token)])
-            let view = classicView(try await run(cancel: cancel) { [self] in try await perform(ZenTaoRequest(url: list)) })
+            let inTab = ["Cookie": "zentaosid=\(token); \(Self.executionTab)"]
+            let view = classicView(try await run(cancel: cancel) { [self] in try await perform(ZenTaoRequest(url: list, headers: inTab)) })
             guard let total = asMap(view?["pager"]).flatMap({ zentaoInt($0["recTotal"]) }) else {
                 throw ZenTaoError.http(status: nil, message: "ZenTao task view reply had no total", hasResponse: false)
             }
             var form = ZenTaoForm()
             form.put("charts[]", list: ["tasksPerModule"])
             let report = try await run(cancel: cancel) { [self] in
-                try await classicPost("task-report-\(executionId)-\(browseType)-default", .form(form), timeout: 30)
+                try await classicPost("task-report-\(executionId)-\(browseType)-default", .form(form), timeout: 30, cookies: Self.executionTab)
             }
             let counts = Self.moduleCounts(classicView(report), chart: "tasksPerModule")
             await taskListGate.leaveAlone(status: browseType)
@@ -152,16 +169,46 @@ extension ZenTaoClient {
         }
     }
 
-    /// How many tasks each module holds in status view `browseType`, asked module by module: for a ZenTao whose report
-    /// cannot be used. `totals` are as ZenTao counts a module, with the modules inside it; `whole` is the view's total.
+    /// How many tasks each module holds in status view `browseType`, for a ZenTao whose report cannot be used: module
+    /// id -> its own tasks (`"0"`: no module).
+    ///
+    /// A view of up to `countFromListUpTo` tasks is read whole and counted here: two requests, whatever the modules
+    /// (each request is about half a second on a slow server, and one session answers them one at a time). A larger
+    /// view is asked module by module (`classicTaskModuleTotals`).
+    func classicTaskModuleOwnCounts(_ executionId: String, browseType: String, modules: [ZenTaoModuleLink],
+                                    cancel: CancelSignal? = nil) async throws -> [String: Int] {
+        let whole = try await classicExecutionTasks(executionId, browseType: browseType, recPerPage: 1, pageID: 1, cancel: cancel).total
+        guard whole > 0 else { return [:] }
+        if whole <= Self.countFromListUpTo {
+            let all = try await classicExecutionTasks(executionId, browseType: browseType, recPerPage: Self.countFromListUpTo, pageID: 1, cancel: cancel)
+            if let counts = Self.ownModuleCounts(all, status: browseType) { return counts }
+        }
+        let totals = try await classicTaskModuleTotals(executionId, browseType: browseType, whole: whole, modules: modules, cancel: cancel)
+        return OwnZenTaoModuleCounts()(totals: totals, modules: modules, whole: whole)
+    }
+
+    /// A view's tasks counted by module (`"0"`: none), when `view` is the whole of it: every task the pager counts is
+    /// there once, in the view's own status. Nil otherwise - a page of a longer view, or rows the view does not count
+    /// (a parent listed for its subtask) - so a count is never made of part of a view.
+    static func ownModuleCounts(_ view: ZenTaoExecutionTasksResponse, status: String) -> [String: Int]? {
+        let wanted = taskViewStatuses[status]
+        var seen = Set<String>()
+        var out: [String: Int] = [:]
+        for task in view.tasks where !task.idString.isEmpty && seen.insert(task.idString).inserted {
+            if let wanted, let raw = task.status as? String, !wanted.contains(raw.lowercased()) { return nil }
+            out["\(zentaoInt(task.module) ?? 0)", default: 0] += 1
+        }
+        return seen.count == view.total ? out : nil
+    }
+
+    /// The tasks of each module of `modules` in status view `browseType`, as ZenTao counts a module: with the modules
+    /// inside it. `whole` is the view's total.
     ///
     /// One short request a module (`bymodule`, one record: the total is in the pager), fewer where it can be known
     /// without asking: nothing is inside a module with no task, and once a folder's tasks are all accounted for the
     /// modules after it hold none.
-    func classicTaskModuleTotals(_ executionId: String, browseType: String, modules: [ZenTaoModuleLink],
-                                 cancel: CancelSignal? = nil) async throws -> (whole: Int, totals: [String: Int]) {
-        let whole = try await classicExecutionTasks(executionId, browseType: browseType, recPerPage: 1, pageID: 1, cancel: cancel).total
-        guard whole > 0 else { return (0, [:]) }
+    func classicTaskModuleTotals(_ executionId: String, browseType: String, whole: Int, modules: [ZenTaoModuleLink],
+                                 cancel: CancelSignal? = nil) async throws -> [String: Int] {
         var inside: [String: [String]] = [:]
         for m in modules where Self.moduleParam(m.id) != nil { inside[m.parent ?? "", default: []].append(m.id) }
         var totals: [String: Int] = [:]
@@ -176,7 +223,7 @@ extension ZenTaoClient {
                 if n > 0, inside[id] != nil { folders.append((id, n)) }
             }
         }
-        return (whole, totals)
+        return totals
     }
 
     /// A report page's `datas[chart]` as key -> count; nil when the reply holds no report. No tickets at all comes as

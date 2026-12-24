@@ -110,25 +110,30 @@ extension ZentaoUIState {
         return at + 1 < siblings.count ? (siblings[at + 1], .after) : nil
     }
 
-    /// The module module `id` is in, by the paths; nil at the top.
-    public func moduleParentId(_ id: String, bugs: Bool) -> String? {
-        let paths = boardModuleNames(bugs: bugs).value ?? []
-        guard let parts = paths.first(where: { $0.id == id }).map({ PlanZenTaoModuleMove.parts($0.path) }), parts.count > 1 else { return nil }
-        return paths.first { PlanZenTaoModuleMove.parts($0.path) == Array(parts.dropLast()) }?.id
+    /// The module list of the board on screen as an index, built once per list and not at every question: the column
+    /// footers and the tree ask it at each redraw.
+    func moduleIndex(bugs: Bool) -> ZenTaoModuleIndex {
+        guard let (key, _, _) = moduleKey(bugs), let paths = moduleNames[key]?.value else { return ZenTaoModuleIndex() }
+        if let kept = moduleIndexes[key], kept.paths == paths { return kept.index }
+        let index = ZenTaoModuleIndex(paths: paths.map { (id: $0.id, path: $0.path) })
+        moduleIndexes[key] = (paths, index)
+        return index
     }
+
+    /// The module module `id` is in, by the paths; nil at the top.
+    public func moduleParentId(_ id: String, bugs: Bool) -> String? { moduleIndex(bugs: bugs).parent[id] }
 
     /// The modules beside module `id` (it among them), in ZenTao's order.
     func moduleSiblings(of id: String, bugs: Bool) -> [String] {
         let paths = boardModuleNames(bugs: bugs).value ?? []
-        let parent = moduleParentId(id, bugs: bugs)
-        return paths.map(\.id).filter { moduleParentId($0, bugs: bugs) == parent }
+        let index = moduleIndex(bugs: bugs)
+        guard paths.contains(where: { $0.id == id }) else { return [] }
+        let parent = index.parent[id]
+        return paths.map(\.id).filter { index.parent[$0] == parent }
     }
 
     /// The ids of the modules that have modules inside them: what "Fold all" folds.
-    public func modulesWithChildren(bugs: Bool) -> Set<String> {
-        let paths = boardModuleNames(bugs: bugs).value ?? []
-        return Set(paths.compactMap { moduleParentId($0.id, bugs: bugs) })
-    }
+    public func modulesWithChildren(bugs: Bool) -> Set<String> { moduleIndex(bugs: bugs).withChildren }
 
     /// Module `id` as ZenTao's edit page has it, to change it.
     public func moduleForm(_ id: String, bugs: Bool) async -> Outcome<ZenTaoModuleForm> {

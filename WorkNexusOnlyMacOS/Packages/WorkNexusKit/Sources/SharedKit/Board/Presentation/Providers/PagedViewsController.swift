@@ -51,23 +51,72 @@ public final class PagedViewsController<V: Hashable & Sendable> {
         views[view] = ApplyViewPages()(ViewPagesResult(state: views[view] ?? plan.loading, pages: pages))
     }
 
-    /// Reads the first page of every view that has loaded again and adds what is new (a ticket made elsewhere since),
-    /// keeping the pages already loaded: the board picks up new work without losing its place. A view that is loading,
-    /// failed or not started is left alone; a failed read changes nothing (the next one tries again).
-    public func refreshHeads() async {
+    /// Reads every view that has loaded again, keeping the pages already loaded: the board picks up what changed
+    /// elsewhere without losing its place. The first page is read; when it shows that the view changed past it
+    /// (`ViewChangedPastHead`), the loaded pages are read again as one, so a ticket that left the view leaves the board.
+    /// A view that is loading or not started is left alone; a failed read changes nothing (the next one tries again).
+    /// - Parameters:
+    ///   - only: the views to read (nil: every one) - a view no column on screen draws on need not be asked.
+    ///   - whole: asked for by hand: the loaded pages are read again whatever the first page says, and a view whose
+    ///     last page failed is tried again.
+    /// - Returns: false when ZenTao could not be read for one of the views.
+    @discardableResult
+    public func refreshHeads(only: Set<V>? = nil, whole: Bool = false) async -> Bool {
         let gen = generation, cancel = self.cancel, fetch = fetchPage
-        let ready = views.filter { $0.value.started && !$0.value.loading && $0.value.failure == nil }.map(\.key)
-        guard !ready.isEmpty else { return }
-        let heads = await withTaskGroup(of: (V, Outcome<ViewPage>).self) { group in
-            for view in ready { group.addTask { (view, await fetch(view, 1, kPagedViewPageSize, cancel)) } }
-            var out: [(V, Outcome<ViewPage>)] = []
+        var failed = false
+        var retried = Set<V>()
+        if whole {
+            retried = Set(views.filter { (only?.contains($0.key) ?? true) && $0.value.failure != nil }.keys)
+            for view in retried { await retry(view); failed = failed || views[view]?.failure != nil }
+            if cancel.isCancelled || gen != generation { return true }
+        }
+        let ready = views.filter {
+            (only?.contains($0.key) ?? true) && !retried.contains($0.key) && $0.value.started && !$0.value.loading && $0.value.failure == nil
+        }
+        let reads = await withTaskGroup(of: (V, Int, Outcome<ViewPage>).self) { group in
+            for (view, state) in ready {
+                // Depth 0: the first page alone.
+                let depth = whole && state.page > 1 ? state.page : 0
+                group.addTask { (view, depth, depth > 0 ? await Self.reread(view, pages: depth, fetch, cancel) : await fetch(view, 1, kPagedViewPageSize, cancel)) }
+            }
+            var out: [(V, Int, Outcome<ViewPage>)] = []
             for await r in group { out.append(r) }
             return out
         }
-        if cancel.isCancelled || gen != generation { return }
-        for (view, result) in heads {
-            guard case .success(let head) = result, let state = views[view], !state.loading else { continue }
-            views[view] = ApplyViewHead()(state, head)
+        if cancel.isCancelled || gen != generation { return true }
+        for (view, depth, result) in reads {
+            guard case .success(let read) = result else { failed = true; continue }
+            guard let state = views[view], !state.loading else { continue }
+            if depth > 0 {
+                if state.page == depth { views[view] = ApplyViewReread()(state, read) }
+            } else if ViewChangedPastHead()(state, read) {
+                let pages = state.page
+                let again = await Self.reread(view, pages: pages, fetch, cancel)
+                if cancel.isCancelled || gen != generation { return true }
+                guard let now = views[view], !now.loading else { continue }
+                if case .success(let all) = again, now.page == pages { views[view] = ApplyViewReread()(now, all) }
+                else { views[view] = ApplyViewHead()(now, read); failed = failed || again.value == nil }
+            } else {
+                views[view] = ApplyViewHead()(state, read)
+            }
+        }
+        return !failed
+    }
+
+    /// The first `pages` pages of `view` read as one: a single request while they hold at most `kPagedViewRereadSize`
+    /// tickets (this ZenTao answers one request at a time, so one large read beats ten small ones), else one after another.
+    private static func reread(_ view: V, pages: Int, _ fetch: PageFetcher, _ cancel: CancelSignal) async -> Outcome<ViewPage> {
+        let depth = pages * kPagedViewPageSize, size = min(depth, kPagedViewRereadSize)
+        var tickets: [Ticket] = []
+        var page = 1
+        while true {
+            switch await fetch(view, page, size, cancel) {
+            case .failure(let f): return .failure(f)
+            case .success(let v):
+                tickets.append(contentsOf: v.tickets)
+                if !v.hasMore || v.tickets.isEmpty || page * size >= depth { return .success(ViewPage(tickets: tickets, total: v.total, hasMore: v.hasMore)) }
+            }
+            page += 1
         }
     }
 

@@ -52,3 +52,46 @@ public struct OwnZenTaoModuleCounts: Sendable {
         return out
     }
 }
+
+/// A board's module list read once into what the tree and the board keep asking of it: the module each module is in,
+/// the modules that hold others, and a module with everything inside it. Asked of the paths each time, a list of a
+/// hundred modules cost every redraw of a board narrowed to a module tens of milliseconds.
+public struct ZenTaoModuleIndex: Sendable, Equatable {
+    /// The module each module is in, by id; a module at the top, or whose folder is not listed, has none.
+    public private(set) var parent: [String: String] = [:]
+    /// The modules that have modules inside them.
+    public private(set) var withChildren: Set<String> = []
+    private var inside: [String: [String]] = [:]
+
+    public init() {}
+
+    /// `paths`: each module's id and path ("Team/Long"), in ZenTao's order. Paths are compared as ZenTao's forms
+    /// write them: whatever the case and the spaces around a slash. Of two modules of one path, the first is the folder.
+    public init(paths: [(id: String, path: String)]) {
+        var folder: [[String]: String] = [:]
+        var partsOf: [String: [String]] = [:]
+        var order: [String] = []
+        for e in paths where partsOf[e.id] == nil {
+            let parts = PlanZenTaoModuleMove.parts(e.path)
+            partsOf[e.id] = parts
+            order.append(e.id)
+            if folder[parts] == nil { folder[parts] = e.id }
+        }
+        for id in order {
+            guard let parts = partsOf[id], parts.count > 1, let above = folder[Array(parts.dropLast())], above != id else { continue }
+            parent[id] = above
+            inside[above, default: []].append(id)
+        }
+        withChildren = Set(inside.keys)
+    }
+
+    /// Module `id` and the modules inside it, however deep: what ZenTao answers for a view narrowed to it.
+    public func family(of id: String) -> Set<String> {
+        var out: Set<String> = [id]
+        var next = [id]
+        while let folder = next.popLast() {
+            for child in inside[folder] ?? [] where out.insert(child).inserted { next.append(child) }
+        }
+        return out
+    }
+}

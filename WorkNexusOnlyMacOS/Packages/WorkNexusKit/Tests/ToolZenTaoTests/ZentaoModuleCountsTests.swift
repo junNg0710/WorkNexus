@@ -5,7 +5,8 @@ import XCTest
 @testable import ToolZenTao
 
 /// A ZenTao that counts as the real one does: the session remembers the status view last opened, `bymodule` answers
-/// that status for the module and the modules inside it, and the report counts the list last read - or cannot be used.
+/// that status for the module and the modules inside it, and the report counts the list last read in the tab the
+/// request names ("my" when it names none, where the list is what is assigned to the user) - or cannot be used.
 private final class CountServer: @unchecked Sendable {
     enum Report { case works, refused, anotherList }
     private let lock = NSLock()
@@ -14,9 +15,13 @@ private final class CountServer: @unchecked Sendable {
     let own: [String: [String: Int]]
     let inside: [String: [String]] = ["2": ["3", "7", "9"], "5": ["6"]]
     let report: Report
+    /// What the user's own work page last listed: the report's answer to a request that names no tab.
+    let assignedToMe = ["3": 100, "0": 36]
+    /// A row of another status the whole view carries besides its own (a parent listed for its subtask).
+    var strayRow: String?
     init(own: [String: [String: Int]], report: Report) { self.own = own; self.report = report }
 
-    private(set) lazy var stub = StubServer { [unowned self] req in .tokenOr(req) { self.answer(req.path) } }
+    private(set) lazy var stub = StubServer { [unowned self] req in .tokenOr(req) { self.answer(req) } }
     private var names: [String] { stub.requests.map { String($0.path.split(separator: "/").last ?? "") } }
     var modulesAsked: [String] { names.filter { $0.contains("-bymodule-") }.map { String($0.split(separator: "-")[4]) } }
     var sizes: [String] { names.filter { $0.hasPrefix("execution-task-") }.map { String($0.replacingOccurrences(of: ".json", with: "").split(separator: "-")[7]) } }
@@ -25,26 +30,36 @@ private final class CountServer: @unchecked Sendable {
     private func family(_ module: String, _ counts: [String: Int]) -> Int {
         (counts[module] ?? 0) + (inside[module] ?? []).reduce(0) { $0 + family($1, counts) }
     }
-    private func answer(_ path: String) -> StubResponse {
-        let name = String(path.split(separator: "/").last ?? "")
+    private func answer(_ req: StubRequest) -> StubResponse {
+        let name = String(req.path.split(separator: "/").last ?? "")
         let parts = name.replacingOccurrences(of: ".json", with: "").split(separator: "-").map(String.init)
         if name.hasPrefix("task-report-") {
             let counts: [String: Int]
             switch report {
             case .refused: return .json(["load": "/user-deny-task-report.html"])
             case .anotherList: counts = ["3": 4000, "0": 1000]
-            case .works: counts = lock.withLock { own[status] ?? [:] }
+            case .works: counts = (req.header("Cookie") ?? "").contains("tab=execution") ? lock.withLock { own[status] ?? [:] } : assignedToMe
             }
             return .json(wrapped(["datas": ["tasksPerModule": counts.mapValues { ["name": "/x", "value": $0] as JSON }] as JSON]))
         }
-        let view = parts[3], param = parts[4]
-        let (shown, total): (String, Int) = lock.withLock {
+        let view = parts[3], param = parts[4], size = Int(parts[7]) ?? 1
+        let (shown, counts): (String, [String: Int]) = lock.withLock {
             if view != "bymodule" { status = view }
-            let counts = own[status] ?? [:]
-            return (status, view == "bymodule" ? family(param, counts) : counts.values.reduce(0, +))
+            return (status, own[status] ?? [:])
         }
-        let one: JSON = ["id": 1, "name": "t", "status": shown, "module": param]
-        return .json(wrapped(["tasks": total > 0 ? [one] : [JSON](), "pager": ["recTotal": total] as JSON]))
+        let total = view == "bymodule" ? family(param, counts) : counts.values.reduce(0, +)
+        var rows: [JSON] = []
+        if view == "bymodule" || size == 1 {
+            if total > 0 { rows = [["id": 1, "name": "t", "status": shown, "module": param]] }
+        } else {
+            // The whole view, a page of `size`: every task with its module.
+            var id = 0
+            for (module, n) in counts.sorted(by: { $0.key < $1.key }) {
+                for _ in 0..<n where rows.count < size { id += 1; rows.append(["id": id, "name": "t\(id)", "status": shown, "module": module]) }
+            }
+            if let strayRow { rows.append(["id": 9999, "name": "parent", "status": strayRow, "module": "3"]) }
+        }
+        return .json(wrapped(["tasks": rows, "pager": ["recTotal": total] as JSON]))
     }
 }
 
@@ -73,6 +88,23 @@ final class ZenTaoModuleCountRequestTests: XCTestCase {
         XCTAssertTrue(sent[1].path.hasSuffix("/task-report-12-done-default.json"))
         let body = String(data: sent[1].body ?? Data(), encoding: .utf8)?.removingPercentEncoding ?? ""
         XCTAssertTrue(body.contains("charts[]=tasksPerModule"), body)
+        XCTAssertEqual(sent.map { ($0.header("Cookie") ?? "").contains("tab=execution") }, [true, true],
+                       "both in the execution tab: ZenTao reads the list back by the tab the request names")
+        XCTAssertTrue(sent.allSatisfy { ($0.header("Cookie") ?? "").contains("zentaosid=") }, "with the session's own cookie")
+    }
+
+    /// The bug of 1.9.66 on a real ZenTao: asked in no tab, the report counted what was assigned to the user (136
+    /// tasks for a view of 14), was not used, and every module was asked one by one.
+    func testTheReportCountsTheExecutionsViewNotTheListOfAnotherTab() async throws {
+        let server = CountServer(own: ["wait": ["3": 9, "7": 4, "0": 1], "done": ["3": 4000, "9": 900]], report: .works)
+        let adapter = makeAdapter(server.stub)
+        let wait = try await adapter.countExecutionTasksByModule(executionId: "12", browseType: "wait", modules: tree, cancel: nil).get()
+        XCTAssertEqual(wait, ["3": 9, "7": 4, "0": 1])
+        let done = try await adapter.countExecutionTasksByModule(executionId: "12", browseType: "done", modules: tree, cancel: nil).get()
+        XCTAssertEqual(done, ["3": 4000, "9": 900])
+        XCTAssertEqual(server.reportsAsked, 2)
+        XCTAssertTrue(server.modulesAsked.isEmpty, "two requests a view, however many modules or tasks")
+        XCTAssertEqual(server.sizes, ["1", "1"])
     }
 
     /// A team folder (2) holding Long (3), Thanh (7) and Jun (9), and an empty folder (5) holding one module (6).
@@ -81,19 +113,45 @@ final class ZenTaoModuleCountRequestTests: XCTestCase {
 
     func testAZenTaoWhoseReportCannotBeUsedIsAskedModuleByModule() async throws {
         for report in [CountServer.Report.refused, .anotherList] {
-            let server = CountServer(own: ["wait": ["3": 20, "7": 5, "0": 1], "doing": ["9": 4, "2": 1]], report: report)
+            let server = CountServer(own: ["wait": ["3": 200, "7": 50, "0": 10], "doing": ["9": 4, "2": 1]], report: report)
             let adapter = makeAdapter(server.stub)
             let wait = try await adapter.countExecutionTasksByModule(executionId: "12", browseType: "wait", modules: tree, cancel: nil).get()
-            XCTAssertEqual(wait, ["3": 20, "7": 5, "0": 1], "\(report)")
+            XCTAssertEqual(wait, ["3": 200, "7": 50, "0": 10], "\(report)")
             XCTAssertEqual(server.modulesAsked, ["2", "5", "3", "7"],
                            "nothing is in the empty folder, and Long and Thanh account for the team: Jun (9) and 6 are not asked")
             XCTAssertEqual(server.reportsAsked, 1)
-            // The next count does not try the report again, and a folder's own tasks are told from its modules'.
-            let doing = try await adapter.countExecutionTasksByModule(executionId: "12", browseType: "doing", modules: tree, cancel: nil).get()
-            XCTAssertEqual(doing, ["9": 4, "2": 1])
-            XCTAssertEqual(server.reportsAsked, 1)
             XCTAssertTrue(server.sizes.allSatisfy { $0 == "1" }, "one record a request: the total is in the pager")
+            // The next count does not try the report again. A short view is read whole: no module is asked.
+            let doing = try await adapter.countExecutionTasksByModule(executionId: "12", browseType: "doing", modules: tree, cancel: nil).get()
+            XCTAssertEqual(doing, ["9": 4, "2": 1], "a folder's own task is told from its modules'")
+            XCTAssertEqual(server.reportsAsked, 1)
+            XCTAssertEqual(server.modulesAsked.count, 4)
+            XCTAssertEqual(Array(server.sizes.suffix(2)), ["1", "\(ZenTaoClient.countFromListUpTo)"], "the total, then the view itself")
         }
+    }
+
+    func testAShortViewThatDoesNotAddUpIsStillAskedModuleByModule() async throws {
+        let server = CountServer(own: ["wait": ["3": 20, "7": 5, "0": 1]], report: .refused)
+        server.strayRow = "doing"
+        let wait = try await makeAdapter(server.stub).countExecutionTasksByModule(executionId: "12", browseType: "wait", modules: tree, cancel: nil).get()
+        XCTAssertEqual(wait, ["3": 20, "7": 5, "0": 1])
+        XCTAssertEqual(server.modulesAsked, ["2", "5", "3", "7"], "a view with a row of another status is not counted from its rows")
+    }
+
+    func testAViewIsCountedFromItsRowsOnlyWhenItIsWholeAndInItsOwnStatus() {
+        func view(_ rows: [JSON], total: Int) -> ZenTaoExecutionTasksResponse {
+            ZenTaoExecutionTasksResponse(classicView: ["tasks": rows, "pager": ["recTotal": total] as JSON])
+        }
+        let rows: [JSON] = [["id": 1, "status": "wait", "module": "3"], ["id": 2, "status": "wait", "module": 3],
+                            ["id": 3, "status": "changed", "module": "0"], ["id": 4, "status": "wait"]]
+        XCTAssertEqual(ZenTaoClient.ownModuleCounts(view(rows, total: 4), status: "wait"), ["3": 2, "0": 2], "no module and module 0 are one")
+        XCTAssertNil(ZenTaoClient.ownModuleCounts(view(rows, total: 9), status: "wait"), "a page of a longer view")
+        XCTAssertNil(ZenTaoClient.ownModuleCounts(view(rows + [["id": 5, "status": "done", "module": "3"]], total: 5), status: "wait"))
+        // A subtask comes inside its parent and once more on its own: counted once.
+        let nested: [JSON] = [["id": 1, "status": "wait", "module": "3", "children": [["id": 2, "status": "wait", "module": "7"] as JSON]],
+                              ["id": 2, "status": "wait", "module": "7"]]
+        XCTAssertEqual(ZenTaoClient.ownModuleCounts(view(nested, total: 2), status: "wait"), ["3": 1, "7": 1])
+        XCTAssertEqual(ZenTaoClient.ownModuleCounts(view([], total: 0), status: "wait"), [:])
     }
 
     func testAStatusWithNoTaskAsksNoModule() async throws {
@@ -202,6 +260,29 @@ final class ZentaoModuleCountsTests: XCTestCase {
         XCTAssertEqual(counts(env)["7"], 150)
     }
 
+    /// The status being counted lives in ZenTao's session: two counts taking turns would each set it again before
+    /// every request. Columns put on screen while others are counted wait their turn.
+    func testColumnsAreCountedOneAtATimeAlsoWhenMoreAreShownMeanwhile() async {
+        let loaded = [task("1", module: "3")]
+        let env = BoardsEnv(section: ZentaoSection.tasks, tickets: loaded)
+        env.pages.script = ["wait": loaded]
+        env.pages.moduleCounts = all
+        env.pages.countDelay = 15
+        env.state.openExecution(env.execution("e1"))
+        env.state.moduleNames["t:zt1:e1"] = .loaded(paths)
+        await env.wait { !env.pages.countCalls.isEmpty }
+        env.state.taskBoard.clearFacet(.status)
+        await env.wait { env.state.taskModuleCounts.count == 6 }
+        XCTAssertEqual(env.pages.countCalls, ["e1|wait", "e1|doing", "e1|pause", "e1|done", "e1|closed", "e1|cancel"])
+        XCTAssertEqual(env.pages.mostCounting, 1)
+        XCTAssertFalse(env.state.taskModuleCountsRun.counting)
+        // A count asked for afterwards starts again.
+        env.pages.moduleCounts["wait"] = ["7": 2]
+        env.state.reloadTaskModuleCounts(.now)
+        await env.wait { env.state.taskModuleCounts[.notStarted] == ["7": 2] }
+        XCTAssertEqual(env.pages.mostCounting, 1)
+    }
+
     func testAnotherFilterCountsWhatIsLoadedBecauseZenTaoCountedEveryone() async {
         let env = await env(counts: all)
         env.state.taskBoard.toggleAssignee("cat")
@@ -261,6 +342,37 @@ final class ZentaoModuleCountsTests: XCTestCase {
         env.state.openExecution(env.execution("e3", "Sprint 3"))
         await env.wait { false }
         XCTAssertFalse(env.pages.countCalls.contains { $0.hasPrefix("e3|") })
+    }
+
+    func testTheModuleIndexAnswersWhatThePathsDid() {
+        let index = ZenTaoModuleIndex(paths: [(id: "2", path: "Team"), (id: "3", path: "Team / Long"), (id: "8", path: "team/long/Sub"),
+                                              (id: "4", path: "Gone/Orphan"), (id: "5", path: "Team"), (id: "6", path: "Feed"),
+                                              (id: "3", path: "Elsewhere/Long")])
+        XCTAssertEqual(index.parent, ["3": "2", "8": "3"], "by the path, whatever its case and spaces; a module whose folder is not listed has none")
+        XCTAssertEqual(index.withChildren, ["2", "3"], "of two modules of one path the first is the folder")
+        XCTAssertEqual(index.family(of: "2"), ["2", "3", "8"])
+        XCTAssertEqual(index.family(of: "3"), ["3", "8"])
+        XCTAssertEqual(index.family(of: "6"), ["6"])
+        XCTAssertEqual(index.family(of: "404"), ["404"])
+        XCTAssertEqual(ZenTaoModuleIndex(), ZenTaoModuleIndex(paths: []))
+    }
+
+    func testTheBoardsModuleQuestionsFollowTheListOnScreen() async {
+        let env = await env(counts: all)
+        XCTAssertEqual(env.state.moduleParentId("7", bugs: false), "2")
+        XCTAssertNil(env.state.moduleParentId("2", bugs: false))
+        XCTAssertEqual(env.state.modulesWithChildren(bugs: false), ["2"])
+        XCTAssertEqual(env.state.moduleSiblings(of: "7", bugs: false), ["3", "7", "9"])
+        XCTAssertEqual(env.state.moduleSiblings(of: "2", bugs: false), ["2"])
+        XCTAssertTrue(env.state.canMoveModuleStep("7", up: true, bugs: false))
+        XCTAssertFalse(env.state.canMoveModuleStep("3", up: true, bugs: false))
+        // Another list (a module moved or added): the answers are the new list's, not the one indexed before.
+        env.state.moduleNames["t:zt1:e1"] = .loaded([ZentaoModulePath(id: "2", path: "Team"), ZentaoModulePath(id: "7", path: "Other/Thanh"),
+                                                     ZentaoModulePath(id: "11", path: "Other"), ZentaoModulePath(id: "3", path: "Team/Long")])
+        XCTAssertEqual(env.state.moduleParentId("7", bugs: false), "11")
+        XCTAssertEqual(env.state.modulesWithChildren(bugs: false), ["2", "11"])
+        XCTAssertEqual(env.state.moduleFamily("2", bugs: false), ["2", "3"])
+        XCTAssertTrue(env.state.modulesWithChildren(bugs: true).isEmpty, "the bug board has its own list")
     }
 
     func testBuildTreeCountsWithOrWithoutServerCounts() {

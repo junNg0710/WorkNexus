@@ -38,9 +38,18 @@ final class FakeViewPages: ZenTaoTicketService, ZenTaoViewPages, ZenTaoTaskBugs,
     /// The module tree the last count was given.
     private var _countModules: [ZenTaoModuleLink] = []
     var countModules: [ZenTaoModuleLink] { lock.withLock { _countModules } }
+    /// Milliseconds a count takes, and the most counts that were ever running at once.
+    var countDelay = 0
+    private var counting = 0, _mostCounting = 0
+    var mostCounting: Int { lock.withLock { _mostCounting } }
     func countExecutionTasksByModule(accountId: String, executionId: String, browseType: String, modules: [ZenTaoModuleLink],
                                      cancel: CancelSignal?) async -> Outcome<[String: Int]> {
-        lock.withLock { _countCalls.append("\(executionId)|\(browseType)"); _countModules = modules }
+        lock.withLock {
+            _countCalls.append("\(executionId)|\(browseType)"); _countModules = modules
+            counting += 1; _mostCounting = max(_mostCounting, counting)
+        }
+        if countDelay > 0 { try? await Task.sleep(for: .milliseconds(countDelay)) }
+        lock.withLock { counting -= 1 }
         return moduleCounts[browseType].map { .success($0) } ?? .failure(.network("no report"))
     }
     /// The modules inside each module: a view narrowed to a module answers its tickets and theirs, as ZenTao does.
