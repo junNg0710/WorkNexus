@@ -1,5 +1,6 @@
 import CoreDomain
 import CoreGraphics
+import GRDB
 import ImageIO
 import UniformTypeIdentifiers
 import XCTest
@@ -122,6 +123,30 @@ final class DataSupportTests: RepositoryTestCase {
         XCTAssertEqual(again.value, png); XCTAssertTrue(http.downloads.isEmpty)
         // Too large for the server.
         http.uploads.removeAll()
+    }
+
+    /// The picked bytes are kept by the time the pending row is stored: storing it wakes the chat's watch, and a picture
+    /// drawn before its bytes were there stayed an empty box until the upload ended.
+    func testAFilesBytesAreKeptBeforeItsRowIsStored() async throws {
+        try await connectAndWait()
+        try await Task.sleep(nanoseconds: 50_000_000)
+        let repo = repo!
+        let keptAtInsert = Locked<Bool?>(nil)
+        let probe = CommitProbe { d in
+            guard keptAtInsert.current == nil,
+                  let gid = try? String.fetchOne(d, sql: "SELECT gid FROM chatMessages WHERE sendState = 'pending'") else { return }
+            keptAtInsert.with { $0 = repo.pendingUploadBytes(messageGid: gid) != nil }
+        }
+        db.writer.add(transactionObserver: probe)
+        let png = pngData(10, 5)
+        let result = await repo.sendFile(accountId: acc, chatGid: "g1", name: "shot.png", bytes: png, mimeType: nil, replyToId: nil)
+        db.writer.remove(transactionObserver: probe)
+        XCTAssertNotNil(result.value)
+        XCTAssertEqual(keptAtInsert.current, true)
+        // Sent: its bytes are not held any longer.
+        let sent = try await eventually(repo.watchMessages(accountId: acc, chatGid: "g1")) { $0.contains { $0.isMine && $0.serverId != nil } }
+        let gid = try XCTUnwrap(sent.last { $0.isMine }?.gid)
+        XCTAssertNil(repo.pendingUploadBytes(messageGid: gid))
     }
 
     /// "Cancel sending" on a file still going up: the message goes away and nothing reaches the chat.
@@ -247,4 +272,14 @@ final class DataSupportTests: RepositoryTestCase {
         let row = try await db.writer.read { try String.fetchOne($0, sql: "SELECT serverUrl FROM chatAccounts WHERE accountId='acc'") }
         XCTAssertEqual(row, "https://zt.test:11443")
     }
+}
+
+/// Calls back at each commit, on the database's own queue: what holds at the moment a row is stored.
+private final class CommitProbe: TransactionObserver {
+    private let onCommit: (Database) -> Void
+    init(_ onCommit: @escaping (Database) -> Void) { self.onCommit = onCommit }
+    func observes(eventsOfKind eventKind: DatabaseEventKind) -> Bool { true }
+    func databaseDidChange(with event: DatabaseEvent) {}
+    func databaseDidCommit(_ db: Database) { onCommit(db) }
+    func databaseDidRollback(_ db: Database) {}
 }

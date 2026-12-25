@@ -81,9 +81,14 @@ final class ChatSender: @unchecked Sendable {
         // Placeholder until the upload returns the stored file's id; an image's size already shapes its bubble.
         var o = JSONObject([("name", .string(name)), ("size", .int(bytes.count))])
         if isImage, let d = ChatMedia.imageSize(bytes) { o["width"] = .int(d.width); o["height"] = .int(d.height) }
-        do { try await local.insertMessage(pendingRow(accountId, gid, chatGid, isImage ? "image" : "file", JSONValue.object(o).serialized(), replyToId)) }
-        catch { return .failure(.storage("Could not queue the file: \(error.localizedDescription)")) }
+        // Kept before the row is stored: storing it wakes the chat's watch, and a row drawn before its bytes were here
+        // stayed an empty box until the upload ended.
         pendingUploads.with { $0[gid] = Pending(name: name, bytes: bytes, mimeType: mime) }
+        do { try await local.insertMessage(pendingRow(accountId, gid, chatGid, isImage ? "image" : "file", JSONValue.object(o).serialized(), replyToId)) }
+        catch {
+            pendingUploads.with { $0[gid] = nil }
+            return .failure(.storage("Could not queue the file: \(error.localizedDescription)"))
+        }
         return await uploadAndDeliver(accountId, chatGid, gid)
     }
 
@@ -99,8 +104,9 @@ final class ChatSender: @unchecked Sendable {
         if cancel.isCancelled { return .success(()) }
         switch uploaded {
         case .success(let v):
-            pendingUploads.with { $0[gid] = nil }
+            // The row gets its file id before the picked bytes go: it is never without both.
             try? await local.setContent(accountId, gid, contentType: v.contentType, content: v.content)
+            pendingUploads.with { $0[gid] = nil }
             return await deliver(accountId, gid)
         case .failure(.cancelled): return .success(())   // `cancelUpload` already removed the message
         case .failure(let f):

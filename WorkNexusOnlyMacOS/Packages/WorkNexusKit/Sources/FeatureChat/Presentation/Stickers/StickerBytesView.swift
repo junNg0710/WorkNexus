@@ -64,17 +64,28 @@ enum StickerDecoder {
         return a
     }
 
-    private static let animatedCache = NSCache<NSData, NSNumber>()
+    /// Keyed by a short stand-in for the bytes (`identity`), and bounded. Keyed by the bytes themselves and without a
+    /// limit, it kept every picture and sticker ever shown in memory, whatever the attachment loader's own limit.
+    private static let animatedCache: NSCache<NSString, NSNumber> = { let c = NSCache<NSString, NSNumber>(); c.countLimit = 2000; return c }()
     private final class LottieBox { let animation: LottieAnimation; init(_ a: LottieAnimation) { animation = a } }
     nonisolated(unsafe) private static let lottieCache: NSCache<NSData, LottieBox> = { let c = NSCache<NSData, LottieBox>(); c.totalCostLimit = 32 << 20; return c }()
 
     /// Whether the image holds more than one frame (an animated GIF, WebP or PNG), as ImageIO reads it.
     static func isAnimated(_ data: Data) -> Bool {
-        let key = data as NSData
+        let key = identity(data)
         if let hit = animatedCache.object(forKey: key) { return hit.boolValue }
         let frames = CGImageSourceCreateWithData(data as CFData, nil).map(CGImageSourceGetCount) ?? 0
         animatedCache.setObject(NSNumber(value: frames > 1), forKey: key)
         return frames > 1
+    }
+
+    /// The bytes' length and a hash of both their ends: enough to tell one image file from another, and a few bytes.
+    static func identity(_ data: Data) -> NSString {
+        var h = Hasher()
+        h.combine(data.count)
+        data.prefix(4096).withUnsafeBytes { h.combine(bytes: $0) }
+        data.suffix(4096).withUnsafeBytes { h.combine(bytes: $0) }
+        return "\(data.count)|\(h.finalize())" as NSString
     }
 
     /// Inflates a gzip stream: skips the header, inflates the raw deflate body (Apple's `COMPRESSION_ZLIB` takes no zlib header).

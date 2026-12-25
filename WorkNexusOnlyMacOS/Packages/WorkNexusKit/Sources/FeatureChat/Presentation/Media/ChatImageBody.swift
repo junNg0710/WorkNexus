@@ -20,7 +20,11 @@ struct ChatImageBody: View {
     let message: ChatMessage
     let image: ImageContent
     let state: ChatThreadState
+    /// The file's bytes, kept only for what plays from them (a sticker, a GIF). A still picture is drawn from `picture`:
+    /// every row built used to hold its file's bytes as well.
     @State private var data: Data?
+    /// The bytes arrived, whether or not they could be shown.
+    @State private var loaded = false
     /// The picture decoded at display size, off the main thread, once per load. Decoding it in `body` ran again on every
     /// redraw of the row, on the main thread - a share of the stutter scrolling past pictures.
     @State private var picture: NSImage?
@@ -63,7 +67,7 @@ struct ChatImageBody: View {
             .onTapGesture { open() }
             if let error { Text(error).font(theme.typography.caption).foregroundStyle(theme.colors.red) }
         }
-        .task(id: message.gid + String(message.sendState == .sent)) { await load() }
+        .task(id: message.gid + message.sendState.rawValue) { await load() }
         .sheet(isPresented: $viewing) { ChatImageViewer(accountId: message.accountId, chatGid: message.chatGid, item: .image(image)) }
     }
 
@@ -76,7 +80,7 @@ struct ChatImageBody: View {
         } else if let picture {
             Image(nsImage: picture).resizable().scaledToFill()
         } else {
-            Placeholder(broken: failed || (data != nil && !isSticker))
+            Placeholder(broken: failed || (loaded && !isSticker))
         }
     }
 
@@ -87,7 +91,12 @@ struct ChatImageBody: View {
         // Small images travel inline; an own image not uploaded yet shows the picked bytes.
         if let b64 = image.inlineBase64, let d = Data(base64Encoded: b64, options: .ignoreUnknownCharacters) { await show(d); return }
         guard let repo = services?.chat else { failed = true; return }
-        if image.fileId == 0, message.sendState != .sent, let local = repo.pendingUploadBytes(messageGid: message.gid) { await show(local); return }
+        if image.fileId == 0, message.sendState != .sent {
+            // Not uploaded yet, so the server has nothing to give: the skeleton stays while it is being sent, and one
+            // whose bytes are gone (its send failed before the app was last quit) is broken.
+            if let local = repo.pendingUploadBytes(messageGid: message.gid) { await show(local) } else { failed = message.sendState == .failed }
+            return
+        }
         // One failed try used to leave the broken-image glyph for good, though a click showed the picture: asked again
         // (`RetryAttachmentLoad`), the skeleton staying meanwhile.
         failed = false
@@ -104,7 +113,7 @@ struct ChatImageBody: View {
 
     /// The picture was just downloaded for the viewer while the row shows none (its own tries failed): shown now.
     private func reloadIfMissing() async {
-        guard picture == nil, data == nil else { return }
+        guard picture == nil, !loaded else { return }
         await load()
     }
 
@@ -115,13 +124,13 @@ struct ChatImageBody: View {
 
     /// Decodes `d` at display size off the main thread, then shows it.
     private func show(_ d: Data) async {
-        if isSticker { data = d; return }
-        if let hit = Self.decoded.object(forKey: decodedKey) { picture = hit; data = d; return }
+        if isSticker { data = d; loaded = true; return }
+        if let hit = Self.decoded.object(forKey: decodedKey) { picture = hit; loaded = true; return }
         let maxPixel = size.width * 2
         let (decoded, moving) = await PerformanceLog.measure("chat: decode picture \(image.width ?? 0)×\(image.height ?? 0)", slowerThan: 0.03) {
             await Task.detached(priority: .userInitiated) { (Self.downsampled(d, maxPixel: maxPixel), StickerDecoder.isAnimated(d)) }.value
         }
-        animated = moving; picture = moving ? nil : decoded; data = d
+        animated = moving; picture = moving ? nil : decoded; data = moving ? d : nil; loaded = true
         if decoded == nil, !moving { Diagnostics.warning("chat", "picture \(image.fileId) (\(d.count) bytes) could not be decoded") }
         if let decoded, !moving { Self.decoded.setObject(decoded, forKey: decodedKey, cost: Int(decoded.size.width * decoded.size.height * 4)) }
     }
