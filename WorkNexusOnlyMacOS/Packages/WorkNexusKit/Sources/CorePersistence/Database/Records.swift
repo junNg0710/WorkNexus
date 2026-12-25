@@ -41,7 +41,11 @@ struct TicketRow: Codable, FetchableRecord, PersistableRecord {
     var providerStatus: String, labelsJson: String, assignee: String?, url: String?, severity: Int?
     var createdAt: Date?, updatedAt: Date?, providerEntityJson: String?, sourceHash: String
 
-    private static let encoder: JSONEncoder = { let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; return e }()
+    /// Keys in order: the encoder otherwise writes one entity's keys in an order that changes from one encode to the
+    /// next, and an unchanged ticket no longer read the same as its stored row.
+    private static let encoder: JSONEncoder = {
+        let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; e.outputFormatting = .sortedKeys; return e
+    }()
     private static let decoder: JSONDecoder = { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }()
 
     init(_ t: Ticket) {

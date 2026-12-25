@@ -37,7 +37,8 @@ public final class GRDBTicketRepository: TicketRepository {
 
     /// Inserts or replaces each ticket, as the Flutter store does (`insert ... onConflict: DoUpdate`). A ticket's status,
     /// assignee, priority or labels change without its title or body (its `sourceHash`) changing, so the hash alone
-    /// must not decide. A row that already reads the same is left alone, so the watchers are not woken for nothing.
+    /// must not decide. A row that already reads the same is left alone, so the watchers are not woken for nothing:
+    /// every write makes them read and decode the whole table again.
     /// The labels `keepsLabel` names are carried forward from the stored row: without that, a list that stamps only
     /// its own marker would take the ticket off every other board.
     public func upsertTickets(_ tickets: [Ticket]) async -> Outcome<Void> {
@@ -46,11 +47,13 @@ public final class GRDBTicketRepository: TicketRepository {
             try await self.db.writer.write { d in
                 for t in tickets {
                     let old = try TicketRow.fetchOne(d, key: t.id)
+                    let stored = old?.entity
                     var merged = t
-                    merged.labels += (old?.entity?.labels ?? []).filter { keepsLabel($0) && !t.labels.contains($0) }
+                    merged.labels += (stored?.labels ?? []).filter { keepsLabel($0) && !t.labels.contains($0) }
                     let row = TicketRow(merged)
-                    // Compared as the database stores them (dates at its precision).
-                    if let old, try old.databaseDictionary == row.databaseDictionary { continue }
+                    // Compared as the database stores them (dates at its precision), the stored row written out again
+                    // first: its entity may be the same one in another key order (rows stored before the keys were sorted).
+                    if let old, try (stored.map(TicketRow.init) ?? old).databaseDictionary == row.databaseDictionary { continue }
                     try row.save(d)
                 }
             }

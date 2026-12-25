@@ -88,6 +88,46 @@ final class CorePersistenceTests: XCTestCase {
         XCTAssertEqual(before, after)
     }
 
+    /// One entity is always stored as one text: with its keys in no fixed order, each board refresh stored unchanged
+    /// tickets again, and every such write made the app read and decode the whole table.
+    func testAnEntityIsStoredWithItsKeysInOrder() throws {
+        let bug = ZenTaoBugEntity(product: "1", project: "2", execution: "3", module: "4", bugType: "codeerror", os: "mac",
+                                  browser: "safari", severity: 2, openedBy: "an", assignedTo: "binh", attachments: [])
+        let t = Ticket(id: "t1", accountId: "a1", projectId: "p", providerType: .zentao, externalKey: "BUG-1", title: "T",
+                       body: "B", priority: .high, status: .todo, providerStatus: "active", sourceHash: "h1",
+                       providerEntity: .zentaoBug(bug))
+        let json = try XCTUnwrap(TicketRow(t).providerEntityJson)
+        let keys = ["assignedTo", "attachments", "browser", "bugType", "execution", "module", "openedBy", "os", "product",
+                    "project", "severity"]
+        let places = try keys.map { try XCTUnwrap(json.range(of: "\"\($0)\":")).lowerBound }
+        XCTAssertEqual(places, places.sorted(), json)
+        for _ in 0..<20 { XCTAssertEqual(TicketRow(t).providerEntityJson, json) }
+    }
+
+    /// A row stored before the keys were sorted holds the same entity in another order: it is left as it is.
+    func testUpsertLeavesTheSameEntityInAnotherKeyOrderAlone() async throws {
+        let db = try AppDatabase.inMemory()
+        let repo = GRDBTicketRepository(db: db)
+        let bug = ZenTaoBugEntity(product: "1", severity: 2, openedBy: "an", attachments: [])
+        var t = Ticket(id: "t1", accountId: "a1", projectId: "p", providerType: .zentao, externalKey: "BUG-1", title: "T",
+                       body: "B", priority: .high, status: .todo, providerStatus: "active", sourceHash: "h1",
+                       providerEntity: .zentaoBug(bug))
+        _ = await repo.upsertTickets([t])
+        let unsorted = #"{"zentaoBug":{"_0":{"severity":2,"product":"1","openedBy":"an","attachments":[]}}}"#
+        let decoded = try JSONDecoder().decode(TicketProviderEntity.self, from: Data(unsorted.utf8))
+        XCTAssertEqual(decoded, .zentaoBug(bug), "the hand-written text must hold the same entity")
+        try await db.writer.write { try $0.execute(sql: "UPDATE tickets SET providerEntityJson = ? WHERE id = 't1'", arguments: [unsorted]) }
+        let before = try await db.writer.read { $0.totalChangesCount }
+        _ = await repo.upsertTickets([t])
+        let after = try await db.writer.read { $0.totalChangesCount }
+        XCTAssertEqual(before, after)
+        // A real change is still written.
+        t.providerEntity = .zentaoBug(ZenTaoBugEntity(product: "1", severity: 3, openedBy: "an", attachments: []))
+        _ = await repo.upsertTickets([t])
+        let stored = await repo.ticket(id: "t1")
+        XCTAssertEqual(try XCTUnwrap(stored.value ?? nil).providerEntity, t.providerEntity)
+    }
+
     func testSettingsDefaultsAndRoundTrip() async throws {
         let repo = GRDBSettingsRepository(db: try AppDatabase.inMemory())
         var s = await repo.load()
