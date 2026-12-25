@@ -128,9 +128,9 @@ private struct ActionItemRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: theme.spacing.s6) {
             Image(systemName: "square").font(.system(size: theme.sizes.icon12)).foregroundStyle(theme.colors.tx3)
-            (Text(item.owner.isEmpty ? "" : "\(item.owner)  ").fontWeight(.semibold)
+            (Text(verbatim: item.owner.isEmpty ? "" : "\(item.owner)  ").fontWeight(.semibold)
                 + Text(item.task)
-                + Text(item.due.isEmpty ? "" : "  · \(ChatSummaryText.due(item.due))").foregroundColor(theme.colors.orange))
+                + Text(verbatim: item.due.isEmpty ? "" : "  · \(ChatSummaryText.due(item.due))").foregroundColor(theme.colors.orange))
                 .font(theme.typography.paragraph).foregroundStyle(theme.colors.tx)
         }
     }

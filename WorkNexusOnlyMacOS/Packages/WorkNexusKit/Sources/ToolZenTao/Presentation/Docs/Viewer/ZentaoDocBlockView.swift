@@ -75,7 +75,7 @@ struct ZentaoDocBlockView: View {
             VStack(alignment: .leading, spacing: s.s4) {
                 ForEach(Array(items.enumerated()), id: \.offset) { i, item in
                     HStack(alignment: .firstTextBaseline, spacing: s.s6) {
-                        Text(ordered ? "\(start + i)." : "•").font(theme.typography.font(size: theme.typography.proseSize))
+                        Text(verbatim: ordered ? "\(start + i)." : "•").font(theme.typography.font(size: theme.typography.proseSize))
                             .foregroundStyle(theme.colors.tx2).frame(minWidth: s.s20, alignment: .trailing)
                         NestedBlocks(blocks: item, reader: reader, images: images, color: color, tight: true)
                     }

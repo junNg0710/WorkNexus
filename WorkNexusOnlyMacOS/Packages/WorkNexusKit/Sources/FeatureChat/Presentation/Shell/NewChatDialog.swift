@@ -24,8 +24,10 @@ struct NewChatDialog: View {
                 Text(shellString("chatNewChatHint", "Pick one person for a direct chat, or several for a group."))
                     .font(theme.typography.paragraph).foregroundStyle(theme.colors.tx2)
                 if group {
-                    TextField("\(shellString("chatGroupName", "Group name")) · \(ChatPeople.defaultGroupName(selected, users: model.users))", text: $groupName)
-                        .textFieldStyle(.roundedBorder).onSubmit(start)
+                    TextField(text: $groupName) {
+                        Text(verbatim: "\(shellString("chatGroupName", "Group name")) · \(ChatPeople.defaultGroupName(selected, users: model.users))")
+                    }
+                    .textFieldStyle(.roundedBorder).onSubmit(start)
                     ChatSettingsCard {
                         ChatSwitchRow(label: shellString("chatPublicGroup", "Public group"),
                                       hint: shellString("chatPublicGroupHint", "Anyone can find this group and join it"), isOn: $isPublic)

@@ -40,7 +40,7 @@ public struct FeatureTabStrip: View {
                     Button { onSelect(s.id) } label: {
                         HStack(spacing: theme.spacing.s6) {
                             Image(systemName: s.systemImage).font(.system(size: theme.sizes.icon14))
-                            Text(LocalizedStringKey(s.label)).font(theme.typography.label)
+                            Text(appString(s.label, s.label)).font(theme.typography.label)
                             if let unread = s.unreadCount?(), unread > 0 { UnreadBadge(count: unread) }
                         }
                         .padding(.horizontal, theme.spacing.s10).frame(height: theme.sizes.control32)

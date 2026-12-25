@@ -80,7 +80,7 @@ struct BodyBlockView: View {
             VStack(alignment: .leading, spacing: theme.spacing.s4) {
                 ForEach(Array(items.enumerated()), id: \.offset) { i, item in
                     HStack(alignment: .firstTextBaseline, spacing: theme.spacing.s6) {
-                        Text(ordered ? "\(start + i)." : "•").font(theme.typography.font(size: fontSize)).foregroundStyle(theme.colors.tx2)
+                        Text(verbatim: ordered ? "\(start + i)." : "•").font(theme.typography.font(size: fontSize)).foregroundStyle(theme.colors.tx2)
                             .frame(minWidth: theme.spacing.s16, alignment: .trailing)
                         nested(item)
                     }

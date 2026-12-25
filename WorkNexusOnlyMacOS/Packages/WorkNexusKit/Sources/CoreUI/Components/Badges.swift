@@ -18,7 +18,8 @@ public struct AppCountBadge: View {
     public init(_ count: Int) { self.count = count }
     public var body: some View {
         if count > 0 {
-            Text(count > 99 ? "99+" : "\(count)").font(theme.typography.badge).foregroundStyle(theme.colors.accentTx)
+            // `verbatim`: two literals in a `?:` make a string-table key, looked up (the whole table read) at every draw.
+            Text(verbatim: count > 99 ? "99+" : "\(count)").font(theme.typography.badge).foregroundStyle(theme.colors.accentTx)
                 .padding(.horizontal, theme.spacing.s6).frame(minWidth: 16, minHeight: 16)
                 .background(theme.colors.red, in: Capsule())
         }
