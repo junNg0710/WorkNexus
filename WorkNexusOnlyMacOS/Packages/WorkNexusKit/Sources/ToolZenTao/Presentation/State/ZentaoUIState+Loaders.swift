@@ -5,8 +5,6 @@ import Foundation
 import SharedKit
 
 extension ZentaoUIState {
-    static func executionsKey(_ accountId: String, _ projectId: String) -> String { "\(accountId):\(projectId)" }
-
     /// Loads the account's products once (cached list first, then the server's); `force` fetches again.
     public func loadProducts(_ accountId: String, force: Bool = false) {
         if !force, products[accountId] != nil { return }
@@ -32,23 +30,6 @@ extension ZentaoUIState {
             case .failure(let f): if stored == nil { projects[accountId] = .failed(f) }
             }
         }
-    }
-
-    /// The executions of one project (fetched on first ask; `force` / a failed load fetch again).
-    public func loadExecutions(accountId: String, projectId: String, force: Bool = false) {
-        let key = Self.executionsKey(accountId, projectId)
-        if !force, let cur = executions[key], cur.failure == nil { return }
-        executions[key] = .loading
-        Task {
-            switch await deps.tickets.listProjectExecutions(accountId: accountId, projectId: projectId) {
-            case .success(let v): executions[key] = .loaded(v)
-            case .failure(let f): executions[key] = .failed(f)
-            }
-        }
-    }
-
-    public func executionsOf(accountId: String, projectId: String) -> ZentaoLoad<[ProviderExecution]>? {
-        executions[Self.executionsKey(accountId, projectId)]
     }
 
     // MARK: Module names

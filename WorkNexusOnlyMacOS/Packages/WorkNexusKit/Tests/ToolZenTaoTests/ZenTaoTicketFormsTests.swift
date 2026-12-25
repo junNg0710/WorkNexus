@@ -16,6 +16,39 @@ final class ZenTaoTicketFormsTests: XCTestCase {
         try XCTUnwrap(server.requests.last { $0.path.contains(path) })
     }
 
+    // MARK: Shared reads
+
+    func testAFormPageAskedForAtOnceIsReadOnceAndAgainAfterAWrite() async throws {
+        let (forms, server) = makeForms { req in
+            guard req.method == "GET" else { return ["result": "success", "id": 5] as JSON }
+            // Slow enough for the three readers of a board that opens to overlap.
+            Thread.sleep(forTimeInterval: 0.15)
+            return wrapped(["members": ["thanh": "T:Thanh"], "modulePairs": ["3": "/Login"]] as JSON)
+        }
+        async let people = forms.executionMembers("31")
+        async let modules = forms.taskOptions("31")
+        async let counted = forms.taskOptions("31")
+        let (p, m, c) = try await (people, modules, counted)
+        XCTAssertEqual(p.map(\.value), ["thanh"])
+        XCTAssertEqual(m.modules.map(\.value), ["3"])
+        XCTAssertEqual(c.modules, m.modules)
+        func reads() -> Int { server.requests.filter { $0.method == "GET" && $0.path.contains("task-create-31-0-0") }.count }
+        XCTAssertEqual(reads(), 1)
+
+        // Another page is its own request, and one asked for later is read again.
+        _ = try await forms.taskOptions("32")
+        _ = try await forms.taskOptions("31")
+        XCTAssertEqual(reads(), 2)
+
+        // A read under way when something is written is not handed to who asks after the write.
+        async let before = forms.taskOptions("31")
+        try await Task.sleep(for: .milliseconds(40))
+        _ = try await forms.client.classicActionPost("task-create-31-0-0", ZenTaoForm())
+        async let after = forms.taskOptions("31")
+        _ = try await (before, after)
+        XCTAssertEqual(reads(), 4)
+    }
+
     // MARK: Parsing
 
     func testOptionsReadMapsAndPhpListsLeavingOutTheNones() {

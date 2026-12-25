@@ -95,25 +95,33 @@ extension ZentaoUIState {
     }
 
     /// Keeps the Tasks board on an execution: the one picked while it still is; else a pinned execution of the
-    /// account (the scope's own when pinned); else the first execution of the first project, loaded on demand.
+    /// account (the scope's own when pinned); else the first execution of the first project.
     /// Never a project: it holds executions, not a task list. Idempotent; call from the section's `.task`.
+    ///
+    /// The execution is named by the lists kept on disk, so the board opens before ZenTao has listed anything, and
+    /// ZenTao is asked only for the projects that name it (`+Executions`). A pin no list names may be in one still
+    /// being read: the first execution takes its place only once none is, where it used to as soon as the first
+    /// project answered - a pin of any other project was then passed over.
     public func keepTaskBoardScope(account: Account, location: ToolLocation) {
         if taskBoardHasExecution(account: account, location: location) { return }
         loadProjects(account.id)
-        let pinned = taskBoard.settings.pinnedExecutions.compactMap { key -> String? in
-            key.hasPrefix("\(account.id):") ? String(key.dropFirst(account.id.count + 1)) : nil
-        }
-        for p in projects[account.id]?.value ?? [] { loadExecutions(accountId: account.id, projectId: p.id) }
-        let known = (projects[account.id]?.value ?? []).flatMap { executions["\(account.id):\($0.id)"]?.value ?? [] }
+        loadStoredExecutions(account.id)
+        guard storedExecutionsShown(account.id), let first = projects[account.id]?.value?.first else { return }
+        let pinned = ZentaoNavLogic.pinnedExecutionIds(taskBoard.settings.pinnedExecutions, accountId: account.id)
         var pick: ProviderExecution?
         if !pinned.isEmpty {
+            loadPinnedExecutions(accountId: account.id)
             let id = pinned.first { $0 == location.scopeId } ?? pinned[0]
-            pick = known.first { $0.id == id }
+            pick = knownExecutions(accountId: account.id).first { $0.id == id }
+            if pick == nil, !executionListsSettled(accountId: account.id, failures: true) { return }
         }
-        if pick == nil, let first = projects[account.id]?.value?.first {
-            pick = executions["\(account.id):\(first.id)"]?.value?.first
+        if pick == nil {
+            loadExecutions(accountId: account.id, projectId: first.id, retry: false)
+            pick = executionsOf(accountId: account.id, projectId: first.id)?.value?.first
         }
         guard let pick else { return }
+        let listed = executionReads[Self.executionsKey(account.id, pick.projectId)] == .read
+        unconfirmedExecution = listed ? nil : ZentaoNavLogic.executionKey(accountId: account.id, executionId: pick.id)
         deps.nav.setScope(pick.id, accountId: account.id)
         selectExecution(pick)
         taskBoard.openBoard(taskBoard.currentBoardKey)

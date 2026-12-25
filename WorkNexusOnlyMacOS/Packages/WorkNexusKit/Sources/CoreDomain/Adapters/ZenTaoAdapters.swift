@@ -70,12 +70,15 @@ public protocol ZenTaoTicketService: Sendable {
     func listProjects(accountId: String) async -> Outcome<[ProviderProject]>
     func cachedProjects(accountId: String) async -> [ProviderProject]?
     func listProjectExecutions(accountId: String, projectId: String) async -> Outcome<[ProviderExecution]>
+    /// The execution list last read of each of the account's projects, by project id: what is known before ZenTao answers.
+    func cachedProjectExecutions(accountId: String) async -> [String: [ProviderExecution]]
     func fetchZenTaoMessages(accountId: String) async -> Outcome<ZenTaoRawReply>
     func zenTaoMessageAction(accountId: String, action: String) async -> Outcome<Void>
     func fetchZenTaoUserInfo(accountId: String, fields: String, limit: Int) async -> Outcome<ZenTaoRawReply>
 }
 
 public extension ZenTaoTicketService {
+    func cachedProjectExecutions(accountId: String) async -> [String: [ProviderExecution]] { [:] }
     func fetchZenTaoTicket(host: String, type: String, id: String, accountId: String?) async -> Outcome<String> {
         await fetchZenTaoTicket(host: host, type: type, id: id)
     }

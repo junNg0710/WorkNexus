@@ -30,7 +30,7 @@ struct ZentaoExecutionPopover: View {
                                     search: search, tab: tab, onSelect: { e in state.openExecution(e); onClose() })
             }
         }
-        .task(id: accountId) { if let accountId { state.loadProjects(accountId) } }
+        .task(id: accountId) { if let accountId { state.loadProjects(accountId); state.loadStoredExecutions(accountId) } }
     }
 }
 

@@ -18,12 +18,11 @@ struct ZentaoTaskModulePane: View {
             sel.accountId == account.id
                 ? ProviderExecution(id: sel.executionId, name: sel.executionName, projectId: sel.projectId, accountId: sel.accountId) : nil
         }
-        let known = (state.projects[account.id]?.value ?? []).flatMap { state.executionsOf(accountId: account.id, projectId: $0.id)?.value ?? [] }
+        let known = state.knownExecutions(accountId: account.id)
         let rows = ZentaoNavLogic.executionRows(open: open, pinned: pinned, known: known, accountId: account.id)
         // Once every execution list is in, a pin that matches none is dead: listed so it can still be unpinned.
-        let projects = state.projects[account.id]?.value
-        let settled = projects != nil && (projects ?? []).allSatisfy { state.executionsOf(accountId: account.id, projectId: $0.id)?.value != nil }
-        let stale = settled ? ZentaoNavLogic.staleExecutionIds(open: open, pinned: pinned, known: known, accountId: account.id) : []
+        let stale = state.executionListsSettled(accountId: account.id)
+            ? ZentaoNavLogic.staleExecutionIds(open: open, pinned: pinned, known: known, accountId: account.id) : []
         VStack(spacing: 0) {
             NativeScroll {
                 VStack(alignment: .leading, spacing: 0) {
@@ -51,17 +50,17 @@ struct ZentaoTaskModulePane: View {
             }
             ZentaoHideEmptyModulesToggle(state: state)
         }
-        // A pin carries only its key: the account's executions are loaded so the pinned rows can be named and opened.
+        // A pin carries only its key: the lists that name the pinned rows are read so they can be shown and opened.
         .task(id: PinResolution(pins: ZentaoNavLogic.pinnedExecutionIds(pinned, accountId: account.id),
-                                projectIds: (state.projects[account.id]?.value ?? []).map(\.id))) {
-            guard !ZentaoNavLogic.pinnedExecutionIds(pinned, accountId: account.id).isEmpty else { return }
-            state.loadProjects(account.id)
-            for p in state.projects[account.id]?.value ?? [] { state.loadExecutions(accountId: account.id, projectId: p.id) }
+                                projectIds: (state.projects[account.id]?.value ?? []).map(\.id),
+                                stored: state.storedExecutionsShown(account.id), named: rows.map(\.id))) {
+            state.loadPinnedExecutions(accountId: account.id)
         }
     }
 
-    /// What the loading of the pinned rows' executions depends on: the pins and the projects known so far.
-    private struct PinResolution: Equatable { let pins: [String]; let projectIds: [String] }
+    /// What the reading of the pinned rows' executions depends on: the pins, the projects known so far, whether the
+    /// lists on disk are in, and the rows they name (a pin that left its list may be in one not read yet).
+    private struct PinResolution: Equatable { let pins: [String]; let projectIds: [String]; let stored: Bool; let named: [String] }
 }
 
 /// The right-click choice of whether an execution's tasks show in team views; a hidden one says so on hover.

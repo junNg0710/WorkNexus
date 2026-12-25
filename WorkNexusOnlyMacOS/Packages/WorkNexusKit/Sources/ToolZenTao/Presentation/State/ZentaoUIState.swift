@@ -92,6 +92,12 @@ public final class ZentaoUIState {
     public internal(set) var products: [String: ZentaoLoad<[ProviderProduct]>] = [:]
     public internal(set) var projects: [String: ZentaoLoad<[ProviderProject]>] = [:]
     public internal(set) var executions: [String: ZentaoLoad<[ProviderExecution]>] = [:]
+    /// Where each of those lists stands with ZenTao this session (`+Executions`), and the accounts whose lists on disk
+    /// were asked for (false) and are now on screen (true).
+    var executionReads: [String: ZentaoExecutionRead] = [:]
+    var executionCaches: [String: Bool] = [:]
+    /// `accountId:executionId` of the execution the Tasks board opened by itself from a list on disk, until ZenTao lists it.
+    @ObservationIgnored var unconfirmedExecution: String?
     /// Module id + path in ZenTao's order, per `b:account:product` / `t:account:execution`.
     public internal(set) var moduleNames: [String: ZentaoLoad<[ZentaoModulePath]>] = [:]
     /// The module lists (by the same keys) being read again while the old one stays on screen.
@@ -192,6 +198,7 @@ public final class ZentaoUIState {
 
     /// Opens `execution`'s task board (the sidebar's and a ticket's Execution field's way in).
     public func openExecution(_ e: ProviderExecution) {
+        unconfirmedExecution = nil
         closeTeam(bugs: false)
         deps.nav.select(.account(e.accountId))
         deps.nav.setSection(ZentaoSection.tasks, accountId: e.accountId)

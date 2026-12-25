@@ -27,7 +27,7 @@ struct ZenTaoTicketForms {
     let client: ZenTaoClient
 
     func page(_ path: String) async throws -> JSON {
-        guard let payload = classicPayload(try await client.classicGet(path).data) else {
+        guard let payload = classicPayload(try await client.sharedClassicGet(path).data) else {
             throw Failure.notFound("ZenTao did not return the form (\(path))")
         }
         return payload

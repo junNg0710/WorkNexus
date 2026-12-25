@@ -98,12 +98,18 @@ extension ZenTaoTicketServiceImpl {
         return res
     }
 
-    /// A page's tasks with what only a task's own page tells (its subtasks, names) kept from the stored rows: written
-    /// as the list gives them, a task open in the detail panel lost its subtasks at the board's next read.
+    /// A page's tickets with what only a ticket's own page tells kept from the stored rows (a task's subtasks and
+    /// names, a bug's files): written as the list gives them, the one open in the detail panel lost them at the
+    /// board's next read, until it was refreshed or opened again.
     private func keepingDetail(_ listed: [Ticket]) async -> [Ticket] {
         var out: [Ticket] = []
         for t in listed {
-            guard case .zentaoTask? = t.providerEntity, case .success(let stored?) = await tickets.ticket(id: t.id) else { out.append(t); continue }
+            let hasDetail: Bool
+            switch t.providerEntity {
+            case .zentaoTask?, .zentaoBug?: hasDetail = true
+            default: hasDetail = false
+            }
+            guard hasDetail, case .success(let stored?) = await tickets.ticket(id: t.id) else { out.append(t); continue }
             out.append(t.keepingDetail(of: stored))
         }
         return out
@@ -123,7 +129,7 @@ extension ZenTaoTicketServiceImpl {
         switch await adapter.listTaskBugs(executionId: executionId, taskId: task) {
         case .failure(let f): return .failure(f)
         case .success(let read):
-            _ = await tickets.upsertTickets(read.bugs)
+            _ = await tickets.upsertTickets(await keepingDetail(read.bugs))
             coverageLock.withLock {
                 taskBugsCoverage[key] = TaskBugsCoverage(at: Date(), complete: read.complete, above: read.above, tasks: [task])
             }

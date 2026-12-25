@@ -328,6 +328,29 @@ final class ZenTaoLocalTests: XCTestCase {
         XCTAssertEqual(named.map(\.programName), ["VN Program", nil])
     }
 
+    func testExecutionListsAreKeptPerProjectOfTheirAccount() async throws {
+        let cache = GRDBZenTaoSourceListCache(db: try makeDB())
+        let none = await cache.readExecutions(accountId: "a1")
+        XCTAssertTrue(none.isEmpty)
+        await cache.saveProjects(accountId: "a1", items: [ProviderProject(id: "7", name: "Wallet", accountId: "a1")])
+        await cache.saveExecutions(accountId: "a1", projectId: "7", items: [
+            ProviderExecution(id: "31", name: "Sprint 1", projectId: "7", accountId: "a1"),
+            ProviderExecution(id: "32", name: "Sprint 2", projectId: "7", accountId: "a1"),
+        ])
+        await cache.saveExecutions(accountId: "a1", projectId: "8", items: [])
+        await cache.saveExecutions(accountId: "a2", projectId: "7", items: [ProviderExecution(id: "5", name: "Other server", projectId: "7", accountId: "a2")])
+        let lists = await cache.readExecutions(accountId: "a1")
+        XCTAssertEqual(lists.keys.sorted(), ["7", "8"], "a project with no execution is known to have none")
+        XCTAssertEqual(lists["7"], [ProviderExecution(id: "31", name: "Sprint 1", projectId: "7", accountId: "a1"),
+                                    ProviderExecution(id: "32", name: "Sprint 2", projectId: "7", accountId: "a1")])
+        // A list read again replaces the one kept, and the projects' own list is left as it was.
+        await cache.saveExecutions(accountId: "a1", projectId: "7", items: [ProviderExecution(id: "32", name: "Sprint 2b", projectId: "7", accountId: "a1")])
+        let again = await cache.readExecutions(accountId: "a1")
+        XCTAssertEqual(again["7"]?.map(\.name), ["Sprint 2b"])
+        let projects = await cache.readProjects(accountId: "a1")
+        XCTAssertEqual(projects?.map(\.id), ["7"])
+    }
+
     // MARK: Drafts
 
     func testDraftsAreKeptReadBackAndDeletedWithoutTheirFileBytes() async throws {
@@ -447,6 +470,37 @@ final class ZenTaoLocalTests: XCTestCase {
         XCTAssertEqual(tickets.stored.map(\.externalKey), ["5"])
         let missing = await service.syncProductBugsPage(accountId: "nope", productId: "4", browseType: "all", page: 1, limit: 10, sort: .newest, cancel: nil)
         XCTAssertEqual(missing.failure, .auth("ZenTao account not found"))
+    }
+
+    /// A list names none of a bug's files: the ones its own page gave stay through the board's page read and through
+    /// the read of a task's bugs. Stored as listed, the bug open in the detail lost its attachments until refreshed.
+    func testAListedBugKeepsTheFilesItsOwnPageGave() async throws {
+        let listed: JSON = ["id": 5, "title": "A", "status": "active", "task": 7]
+        let server = StubServer { req in
+            .tokenOr(req) {
+                req.path.contains("bug-browse-") || req.path.contains("execution-bug-")
+                    ? .json(wrapped(["bugs": [listed], "pager": ["recTotal": 1] as JSON])) : .json([:])
+            }
+        }
+        let fixed = FixedAdapters(adapter: makeAdapter(server), accounts: [account])
+        let tickets = MemoryTickets()
+        let service = ZenTaoTicketServiceImpl(accounts: fixed, adapters: fixed, tickets: tickets)
+        _ = try await service.syncProductBugsPage(accountId: "a1", productId: "4", browseType: "all", page: 1, limit: 10, sort: .newest, cancel: nil).get()
+        var own = try XCTUnwrap(tickets.stored.first)
+        guard case .zentaoBug(var bug)? = own.providerEntity else { return XCTFail("a bug was listed") }
+        XCTAssertTrue(bug.attachments.isEmpty)
+        // Its own page was read since: the row now names its files.
+        bug.attachments = [TicketAttachment(id: "9", title: "shot.png", url: "u")]
+        own.providerEntity = .zentaoBug(bug)
+        tickets.stored = [own]
+        func files(_ t: Ticket?) -> [String] { if case .zentaoBug(let b)? = t?.providerEntity { b.attachments.map(\.id) } else { [] } }
+        _ = try await service.syncProductBugsPage(accountId: "a1", productId: "4", browseType: "all", page: 1, limit: 10, sort: .newest, cancel: nil).get()
+        XCTAssertEqual(tickets.stored.count, 2)
+        XCTAssertEqual(files(tickets.stored.last), ["9"])
+        _ = await service.syncTaskBugs(accountId: "a1", executionId: "31", taskId: "7")
+        XCTAssertEqual(tickets.stored.count, 3)
+        XCTAssertEqual(tickets.stored.last?.id, own.id)
+        XCTAssertEqual(files(tickets.stored.last), ["9"])
     }
 
     func testAZenTaoTicketLinkIsFetchedAndStoredByHost() async throws {

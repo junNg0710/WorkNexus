@@ -68,7 +68,13 @@ public final class ZenTaoTicketServiceImpl: ZenTaoTicketService, ZenTaoViewPages
 
     public func listProjectExecutions(accountId: String, projectId: String) async -> Outcome<[ProviderExecution]> {
         guard let adapter = await adapters.adapter(accountId: accountId) else { return .failure(.auth("No stored credentials for this account")) }
-        return await adapter.listProjectExecutions(projectId: projectId)
+        let res = await adapter.listProjectExecutions(projectId: projectId)
+        if case .success(let items) = res { await cache?.saveExecutions(accountId: accountId, projectId: projectId, items: items) }
+        return res
+    }
+
+    public func cachedProjectExecutions(accountId: String) async -> [String: [ProviderExecution]] {
+        await cache?.readExecutions(accountId: accountId) ?? [:]
     }
 
     private func messages(_ accountId: String) async -> ZenTaoMessagesAdapter? {

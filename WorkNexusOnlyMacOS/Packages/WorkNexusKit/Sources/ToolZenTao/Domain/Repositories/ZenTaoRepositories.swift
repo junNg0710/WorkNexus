@@ -37,13 +37,17 @@ public protocol ZenTaoDocRepository: Sendable {
 }
 
 /// Ported from: lib/shared/sync/data/source_list_cache.dart - the last-fetched product / project lists, so the
-/// sidebar tree can paint from disk on launch.
+/// sidebar tree can paint from disk on launch. The execution lists are kept too (not in the Flutter app): the Tasks
+/// board names its execution from them, where every launch asked ZenTao for each project's.
 public protocol ZenTaoSourceListCache: Sendable {
     func readProducts(accountId: String) async -> [ProviderProduct]?
     func readProjects(accountId: String) async -> [ProviderProject]?
     func withKnownProgramNames(accountId: String, projects: [ProviderProject]) async -> [ProviderProject]
     func saveProducts(accountId: String, items: [ProviderProduct]) async
     func saveProjects(accountId: String, items: [ProviderProject]) async
+    /// The execution list last read of each of the account's projects, by project id.
+    func readExecutions(accountId: String) async -> [String: [ProviderExecution]]
+    func saveExecutions(accountId: String, projectId: String, items: [ProviderExecution]) async
 }
 
 /// The team groups of a leader, kept on this Mac. Not in the Flutter app.

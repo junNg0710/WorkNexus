@@ -18,9 +18,7 @@ public struct ZentaoTasksSection: View {
 
     /// Changes whenever something `keepTaskBoardScope` waits on (projects, executions) arrives.
     private var loadSignature: String {
-        let projects = state.projects[account.id]?.value ?? []
-        let execs = projects.map { state.executionsOf(accountId: account.id, projectId: $0.id)?.value?.count ?? -1 }
-        return "\(account.id)|\(location.scopeId ?? "")|\(projects.count)|\(execs)"
+        "\(account.id)|\(location.scopeId ?? "")|\(state.executionsSignature(accountId: account.id))"
     }
 
     public var body: some View {

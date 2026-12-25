@@ -25,6 +25,8 @@ public final class ZenTaoClient: @unchecked Sendable {
     private var token: String?
     private var tokenExpiry: Date?
     private var authInFlight: Task<String, Error>?
+    /// The classic pages being read, by path (`sharedClassicGet`).
+    private var pagesInFlight: [String: Task<SharedReply, Error>] = [:]
 
     /// `session == nil` builds the real URLSession (accept-any-certificate delegate, no cookie jar); tests
     /// inject a session whose configuration carries a stub `URLProtocol`.
@@ -137,6 +139,10 @@ public final class ZenTaoClient: @unchecked Sendable {
     /// Sends `request` through the interceptors the Dart client registers: the language cookie, the `Token`
     /// header on everything but `/tokens`, and one re-login + retry on a 401.
     func perform(_ original: ZenTaoRequest, retried: Bool = false) async throws -> ZenTaoResponse {
+        // A page read after a write must not be one asked for before it (signing in changes nothing a page shows).
+        let writes = original.method != "GET" && !original.isAuthCall
+        if writes { endSharedReads() }
+        defer { if writes { endSharedReads() } }
         var request = original
         ZenTaoLanguageInterceptor(host: { [self] in URL(string: baseUrl)?.host ?? "" }).apply(&request)
         // The token goes to the ZenTao server only (the Dart interceptor also sent it to other hosts' asset URLs).
@@ -165,6 +171,27 @@ public final class ZenTaoClient: @unchecked Sendable {
         }
         return response
     }
+
+    // MARK: Shared reads
+
+    /// A reply handed to every caller waiting for the same page.
+    struct SharedReply: @unchecked Sendable { let response: ZenTaoResponse }
+
+    /// GETs classic page `path`, sharing the request with a caller already waiting for the same page. A Tasks board
+    /// that opens asks for its execution's task form three times at once - for its people, its module list and its
+    /// module counts - and ZenTao answers one session's requests in turn, so each copy held the board's own back.
+    func sharedClassicGet(_ path: String) async throws -> ZenTaoResponse {
+        let read: Task<SharedReply, Error> = lock.withLock {
+            if let running = pagesInFlight[path] { return running }
+            let started = Task { SharedReply(response: try await self.classicGet(path)) }
+            pagesInFlight[path] = started
+            return started
+        }
+        defer { lock.withLock { if pagesInFlight[path] == read { pagesInFlight[path] = nil } } }
+        return try await read.value.response
+    }
+
+    private func endSharedReads() { lock.withLock { pagesInFlight.removeAll() } }
 
     /// Runs `body`, cancelling it once `signal` fires (the Dart `CancelToken` wired to a `CancelSignal`).
     func run<T: Sendable>(cancel signal: CancelSignal?, _ body: @escaping @Sendable () async throws -> T) async throws -> T {

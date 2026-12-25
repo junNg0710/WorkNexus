@@ -9,6 +9,8 @@ import GRDB
 public final class GRDBZenTaoSourceListCache: ZenTaoSourceListCache, @unchecked Sendable {
     private static let productsKind = "products"
     private static let projectsKind = "projects"
+    /// One row per project: this, then the project's id.
+    private static let executionsKind = "executions:"
     private let db: AppDatabase
 
     public init(db: AppDatabase) { self.db = db }
@@ -62,11 +64,33 @@ public final class GRDBZenTaoSourceListCache: ZenTaoSourceListCache, @unchecked 
         })
     }
 
+    public func readExecutions(accountId: String) async -> [String: [ProviderExecution]] {
+        let kind = Self.executionsKind
+        let rows = (try? await db.writer.read { db in
+            try SourceListSnapshotRow.filter(Column("accountId") == accountId && Column("kind").like("\(kind)%")).fetchAll(db)
+        }) ?? []
+        var out: [String: [ProviderExecution]] = [:]
+        for row in rows {
+            let projectId = String(row.kind.dropFirst(kind.count))
+            guard let list = Self.items(row.json) else { continue }
+            out[projectId] = list.map { ProviderExecution(id: $0.id, name: $0.name, projectId: projectId, accountId: accountId) }
+        }
+        return out
+    }
+
+    public func saveExecutions(accountId: String, projectId: String, items: [ProviderExecution]) async {
+        await save(accountId, Self.executionsKind + projectId, items.map { ["id": $0.id, "name": $0.name] })
+    }
+
     private func read(_ accountId: String, _ kind: String) async -> [(id: String, name: String, extra: [String: String])]? {
         guard let row = try? await db.writer.read({ try SourceListSnapshotRow.fetchOne($0, key: ["accountId": accountId, "kind": kind]) }) else { return nil }
+        return Self.items(row.json)
+    }
+
+    private static func items(_ json: String) -> [(id: String, name: String, extra: [String: String])]? {
         // A snapshot is only a head start for the network fetch that follows, so an unreadable one is a cache
         // miss rather than an error.
-        guard let list = try? jsonDecode(row.json) as? [Any] else { return nil }
+        guard let list = try? jsonDecode(json) as? [Any] else { return nil }
         var out: [(String, String, [String: String])] = []
         for item in list {
             guard let e = asMap(item), let id = e["id"] as? String, let name = e["name"] as? String else { return nil }

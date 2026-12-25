@@ -83,7 +83,19 @@ final class FakeViewPages: ZenTaoTicketService, ZenTaoViewPages, ZenTaoTaskBugs,
     func cachedProducts(accountId: String) async -> [ProviderProduct]? { nil }
     func listProjects(accountId: String) async -> Outcome<[ProviderProject]> { .success(projects) }
     func cachedProjects(accountId: String) async -> [ProviderProject]? { nil }
-    func listProjectExecutions(accountId: String, projectId: String) async -> Outcome<[ProviderExecution]> { .success(executions[projectId] ?? []) }
+    /// The execution lists kept on disk, by project id; the projects ZenTao was asked for, in order; the milliseconds
+    /// it takes to answer for one (`""`: for any other); and those it refuses.
+    var storedExecutions: [String: [ProviderExecution]] = [:]
+    private var _executionCalls: [String] = []
+    var executionCalls: [String] { lock.withLock { _executionCalls } }
+    var executionDelays: [String: Int] = [:]
+    var failingExecutions: Set<String> = []
+    func listProjectExecutions(accountId: String, projectId: String) async -> Outcome<[ProviderExecution]> {
+        lock.withLock { _executionCalls.append(projectId) }
+        if let ms = executionDelays[projectId] ?? executionDelays[""], ms > 0 { try? await Task.sleep(for: .milliseconds(ms)) }
+        return failingExecutions.contains(projectId) ? .failure(.network("down")) : .success(executions[projectId] ?? [])
+    }
+    func cachedProjectExecutions(accountId: String) async -> [String: [ProviderExecution]] { storedExecutions }
     func fetchZenTaoMessages(accountId: String) async -> Outcome<ZenTaoRawReply> { .success(ZenTaoRawReply([:])) }
     func zenTaoMessageAction(accountId: String, action: String) async -> Outcome<Void> { .success(()) }
     func fetchZenTaoUserInfo(accountId: String, fields: String, limit: Int) async -> Outcome<ZenTaoRawReply> { .success(ZenTaoRawReply([:])) }
