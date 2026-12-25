@@ -39,6 +39,13 @@ final class ChatThreadSession {
     /// `open()` has run: false for a chat built ahead of its first visit (`ChatShellModel.warm`).
     @ObservationIgnored private var opened = false
     var wasOpened: Bool { opened }
+    /// Whether something is under way in it - a draft, files, a reply or an edit waiting to be sent, or a search (its
+    /// history may be downloading): such a chat is not dropped to make way for one built ahead, since the reply, the
+    /// edit or the search would go with it.
+    var holdsUnsentWork: Bool {
+        state.replyDraft != nil || state.editing != nil || !state.stagedFiles.isEmpty || search.isOpen
+            || ChatComposerDrafts.shared.draft(ChatComposerDrafts.key(accountId: state.accountId, chatGid: state.chatGid, threadRootId: nil)) != nil
+    }
     @ObservationIgnored private var lastUnreadMarked = 0
 
     init(accountId: String, chat: ChatConversation, selfAccount: String?, repository: ChatRepository,

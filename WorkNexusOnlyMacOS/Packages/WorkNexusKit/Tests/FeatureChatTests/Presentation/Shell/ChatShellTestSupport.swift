@@ -11,8 +11,12 @@ final class ShellFakeRepository: StubChatRepository, @unchecked Sendable {
     var typingCont: AsyncStream<ChatTypingSignal>.Continuation?
     var searchResults: [ChatMessage] = []
     var searchCalls: [(query: String, limit: Int?)] = []
-    var markReadCalls: [String] = []
-    var refreshCalls: [String] = []
+    /// Each chat asks from a task of its own, several at once when chats are opened in a row: kept under a lock (two
+    /// appends at the same moment crashed the test process).
+    private let callLock = NSLock()
+    private var _markReadCalls: [String] = [], _refreshCalls: [String] = []
+    var markReadCalls: [String] { callLock.withLock { _markReadCalls } }
+    var refreshCalls: [String] { callLock.withLock { _refreshCalls } }
     var refreshResult: Outcome<Void> = .success(())
     var starredCalls: [(String, Bool)] = []
     var openDirectResult: Outcome<String> = .success("direct-1")
@@ -31,8 +35,14 @@ final class ShellFakeRepository: StubChatRepository, @unchecked Sendable {
         let found = searchResults.filter { m in search.senderIds.map { $0.contains(m.senderId) } ?? true }
         return .success(Array(found.prefix(search.limit ?? .max)))
     }
-    override func refreshMessages(accountId: String, chatGid: String) async -> Outcome<Void> { refreshCalls.append(chatGid); return refreshResult }
-    override func markRead(accountId: String, chatGid: String) async -> Outcome<Void> { markReadCalls.append(chatGid); return .success(()) }
+    override func refreshMessages(accountId: String, chatGid: String) async -> Outcome<Void> {
+        callLock.withLock { _refreshCalls.append(chatGid) }
+        return refreshResult
+    }
+    override func markRead(accountId: String, chatGid: String) async -> Outcome<Void> {
+        callLock.withLock { _markReadCalls.append(chatGid) }
+        return .success(())
+    }
     override func memberCount(accountId: String, chatGid: String) async -> Outcome<Int> { .success(7) }
     override func setChatStarred(accountId: String, chatGid: String, starred: Bool) async -> Outcome<Void> { starredCalls.append((chatGid, starred)); return .success(()) }
     override func openDirectChat(accountId: String, userId: Int) async -> Outcome<String> { openDirectResult }

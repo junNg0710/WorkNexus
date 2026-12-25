@@ -146,7 +146,88 @@ final class ChatOpenThreadsTests: XCTestCase {
         gids.dropFirst(3).forEach { model.select($0) }
         XCTAssertEqual(model.openThreads.count, limit)
         XCTAssertFalse(model.openThreads.contains { $0.state.chatGid == "g3" })
-        XCTAssertFalse(model.warm("g3"), "no room: nothing the user opened is dropped for it")
+        XCTAssertNil(model.nextToWarm, "no place free, and nothing unread is worth one a chat the user went to has")
+    }
+
+    // MARK: every place taken by a chat the user went to
+
+    func testWithNoPlaceFreeOnlyAnUnreadChatIsBuiltAheadInPlaceOfTheOldest() {
+        let limit = ChatShellModel.openThreadLimit
+        let gids = (1...(limit + 4)).map { "g\($0)" }
+        let (model, _) = make(gids)
+        gids.prefix(limit).forEach { model.select($0) }
+        XCTAssertEqual(model.openThreads.filter(\.wasOpened).count, limit)
+        XCTAssertNil(model.nextToWarm, "nothing is unread")
+
+        // Messages arrive in the chats that are not kept; the first of them is muted.
+        let late = Array(gids.suffix(4))
+        model.apply(conversations: gids.map { gid in
+            var chat = ShellMake.chat(gid, name: gid, unread: late.contains(gid) ? 2 : 0)
+            chat.muted = gid == late[0]
+            return chat
+        })
+        XCTAssertEqual(model.nextToWarm, late[1], "a muted chat is not the next one to be clicked")
+        XCTAssertTrue(model.warm(late[1]))
+        XCTAssertEqual(model.openThreads.map(\.state.chatGid), [late[1]] + gids[1..<limit], "the chat shown longest ago made way")
+        XCTAssertFalse(model.openThreads[0].wasOpened)
+        XCTAssertEqual(model.thread?.state.chatGid, gids[limit - 1], "never the chat on screen")
+
+        XCTAssertEqual(model.nextToWarm, late[2])
+        model.warm(late[2])
+        XCTAssertEqual(model.openThreads.count, limit)
+        XCTAssertEqual(model.openThreads.filter(\.wasOpened).count, limit - ChatShellModel.warmAheadWhenFull)
+        XCTAssertNil(model.nextToWarm, "the user's own chats keep the other places")
+
+        // Going to one of them gives its turn to the next unread chat.
+        model.select(late[1])
+        XCTAssertEqual(model.nextToWarm, late[3])
+    }
+
+    func testAChatWithSomethingUnsentDoesNotMakeWay() {
+        let limit = ChatShellModel.openThreadLimit
+        let gids = (1...(limit + 1)).map { "g\($0)" }
+        let (model, _) = make(gids, unread: [gids[limit]: 1])
+        gids.prefix(limit).forEach { model.select($0) }
+        // A reply begun in the chat shown longest ago, and half a sentence typed in the next one.
+        model.openThreads[0].state.replyDraft = Make.message("m9", chat: "g1")
+        let key = ChatComposerDrafts.key(accountId: "a", chatGid: "g2", threadRootId: nil)
+        func draft(_ text: String) -> ChatComposerDraft { ChatComposerDraft(text: text, mentions: [], selection: NSRange(location: 0, length: 0), staged: []) }
+        ChatComposerDrafts.shared.save(draft("half a sentence"), for: key)
+        defer { ChatComposerDrafts.shared.save(draft(""), for: key) }
+
+        XCTAssertEqual(model.chatToMakeWay?.state.chatGid, "g3")
+        // A chat being searched keeps its place too: its search, and the history it may be downloading, would go with it.
+        model.openThreads[2].search.isOpen = true
+        XCTAssertEqual(model.chatToMakeWay?.state.chatGid, "g4")
+        model.openThreads[2].search.isOpen = false
+        XCTAssertTrue(model.warm(gids[limit]))
+        XCTAssertEqual(model.openThreads.map(\.state.chatGid), [gids[limit], "g1", "g2"] + gids[3..<limit])
+
+        // Every other chat holds something unsent too: none makes way, and nothing is built.
+        for session in model.openThreads where session.wasOpened { session.state.replyDraft = Make.message("m9", chat: session.state.chatGid) }
+        XCTAssertNil(model.chatToMakeWay)
+        model.apply(conversations: gids.map { ShellMake.chat($0, name: $0, unread: 1) })
+        XCTAssertNil(model.nextToWarm)
+        XCTAssertFalse(model.warm("g3"))
+    }
+
+    func testAMessageArrivingInAChatThatIsNotKeptGetsItBuiltBeforeTheClick() async {
+        ChatShellModel.warmPause = .milliseconds(20)
+        let limit = ChatShellModel.openThreadLimit
+        let gids = (1...(limit + 1)).map { "g\($0)" }
+        let (model, _) = make(gids)
+        gids.prefix(limit).forEach { model.select($0) }
+        // Nothing to build: the run ends, where it used to be the last one of the session.
+        await ShellMake.expectEventually { model.warming == nil }
+        XCTAssertEqual(model.openThreads.map(\.state.chatGid), Array(gids.prefix(limit)))
+
+        model.apply(conversations: gids.map { ShellMake.chat($0, name: $0, unread: $0 == gids[limit] ? 1 : 0) })
+        await ShellMake.expectEventually { model.openThreads.first?.state.chatGid == gids[limit] }
+        XCTAssertEqual(model.openThreads.count, limit)
+        XCTAssertFalse(model.openThreads[0].wasOpened)
+        XCTAssertEqual(model.thread?.state.chatGid, gids[limit - 1])
+        await ShellMake.expectEventually { model.warming == nil }
+        model.stop()
     }
 
     func testTheNextChatToBuildIsAnUnreadOneThenDownTheList() {

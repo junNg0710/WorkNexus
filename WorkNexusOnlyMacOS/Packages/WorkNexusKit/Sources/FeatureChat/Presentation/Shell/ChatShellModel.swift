@@ -33,6 +33,7 @@ public final class ChatShellModel {
     /// on a real account. Eight covers the groups someone goes round in a working day.
     static let openThreadLimit = 8
     @ObservationIgnored var warming: Task<Void, Never>?
+    @ObservationIgnored var warmingRun = 0
     /// Set by the view: a chat that has to be built is built a frame after its row lights up (see `select`).
     @ObservationIgnored var rowLightsFirst = false
     @ObservationIgnored private var showing: Task<Void, Never>?
@@ -125,7 +126,7 @@ public final class ChatShellModel {
         conversations = list; conversationsLoaded = true
         dropThreads { session in session !== thread && chat(session.state.chatGid) == nil }
         if let gid = selectedGid { syncThread(gid) }
-        if first { scheduleWarming() }
+        if first || warming == nil { scheduleWarming() }
     }
 
     func apply(users list: [ChatUser]) {
@@ -187,11 +188,15 @@ public final class ChatShellModel {
     }
 
     /// Builds `gid`'s chat behind the one on screen, ahead of a visit: unread, unplayed, and the first to go when room is
-    /// needed. False when it is kept already, unknown, or there is no room.
+    /// needed. With no place free a kept chat makes way for it (`chatToMakeWay`; `nextToWarm` says when that is worth
+    /// it). False when it is kept already, unknown, or no chat can make way.
     @discardableResult
     func warm(_ gid: String) -> Bool {
-        guard openThreads.count < Self.openThreadLimit, let chat = chat(gid),
-              !openThreads.contains(where: { $0.state.chatGid == gid }) else { return false }
+        guard let chat = chat(gid), !openThreads.contains(where: { $0.state.chatGid == gid }) else { return false }
+        if openThreads.count >= Self.openThreadLimit {
+            guard let oldest = chatToMakeWay else { return false }
+            dropThreads { $0 === oldest }
+        }
         let session = makeSession(chat)
         session.state.isOnScreen = false
         openThreads.insert(session, at: 0)
