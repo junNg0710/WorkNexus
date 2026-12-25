@@ -64,7 +64,7 @@ public struct ZentaoBugsSection: View {
             if related { state.setBugTab(.relatedToMe) } else if state.bugTab == .relatedToMe { state.setBugTab(.unclosed) }
         }
         .onChange(of: viewMode, initial: true) { _, mode in state.bugListMode = mode == "list"; state.refreshFetchSorts() }
-        .zentaoAutoRefresh(state)
+        .zentaoAutoRefresh(state, bugs: true, login: account.handle)
     }
 }
 

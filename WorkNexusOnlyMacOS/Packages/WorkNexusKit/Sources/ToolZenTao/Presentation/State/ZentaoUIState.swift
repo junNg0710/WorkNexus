@@ -70,6 +70,10 @@ public final class ZentaoUIState {
     /// The boards the Refresh button is reading again ("bugs" / "tasks"), and when each was last read from ZenTao.
     public internal(set) var refreshing: Set<String> = []
     public internal(set) var boardReads: [String: ZentaoBoardRead] = [:]
+    /// When a read of each board from ZenTao last began, whoever asked for it (`boardAsked`), and the boards one of
+    /// `refreshBoardIfDue`'s reads is under way for.
+    @ObservationIgnored var boardAsks: [String: Date] = [:]
+    @ObservationIgnored var boardsBeingRead: Set<String> = []
     public var hideEmptyModules = false
     /// Table sorts (kept for the session, apart for tasks and bugs).
     public var taskSort = TicketSort.newest
@@ -194,6 +198,7 @@ public final class ZentaoUIState {
         selectProduct(p)
         bugBoard.openBoard(bugBoard.currentBoardKey)
         rescope()
+        readAgainIfDue(bugs: true)   // picked again, its pages were kept: what was filed meanwhile comes in
     }
 
     /// Opens `execution`'s task board (the sidebar's and a ticket's Execution field's way in).
@@ -207,6 +212,7 @@ public final class ZentaoUIState {
         selectExecution(e)
         taskBoard.openBoard(taskBoard.currentBoardKey)
         rescope()
+        readAgainIfDue(bugs: false)
     }
 
     /// The open board's selection stays when it is picked again, so its loaded pages are kept.

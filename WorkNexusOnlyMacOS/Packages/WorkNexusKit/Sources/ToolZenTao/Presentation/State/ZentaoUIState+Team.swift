@@ -69,11 +69,13 @@ extension ZentaoUIState {
         (bugs ? bugBoard : taskBoard).clearSelection()
         rescope()
         loadBoardMembers(bugs: bugs)
+        noteTeamClosed(bugs: bugs)
     }
 
     /// Reads the work of the team's people (`only` those logins, else all) three at a time; each one's read is kept as it ends.
     public func loadTeam(bugs: Bool, only: Set<String>?) {
         guard let scope = team(bugs: bugs) else { return }
+        if only == nil { noteBoardAsked(bugs: bugs) }
         let generation = teamGeneration(bugs: bugs)
         let logins = scope.logins.filter { only?.contains($0) ?? true }
         for l in logins { updateTeam(bugs: bugs) { $0.loads[l] = .loading } }
@@ -83,9 +85,27 @@ extension ZentaoUIState {
     /// Reads the team on show again without the board saying it is loading (`ZentaoAutoRefresh`): tickets filed or handed
     /// to its people come in, ones a person no longer holds leave. A person who cannot be read keeps what was shown.
     /// Nothing while a read is under way.
-    public func refreshTeam(bugs: Bool) async {
+    /// - Parameter login: the reader's own login. Their work is read first and alone, the others after it three at a
+    ///   time: of requests sent together ZenTao may answer any before the others.
+    public func refreshTeam(bugs: Bool, first login: String? = nil) async {
         guard let scope = team(bugs: bugs), !scope.isLoading else { return }
-        await readTeam(scope.logins, accountId: scope.accountId, bugs: bugs, generation: teamGeneration(bugs: bugs), quiet: true)
+        let generation = teamGeneration(bugs: bugs)
+        var people = Self.readOrder(scope.logins, first: login)[...]
+        if let login, let own = people.first, own.caseInsensitiveCompare(login) == .orderedSame {
+            await read(own, accountId: scope.accountId, bugs: bugs, generation: generation, pages: deps.viewPages, quiet: true)
+            people = people.dropFirst()
+        }
+        await readTeam(Array(people), accountId: scope.accountId, bugs: bugs, generation: generation, quiet: true)
+    }
+
+    /// The order a team's people are read in: `login` first, the others as the team lists them. ZenTao answers one
+    /// request at a time, so a team's round takes it a while, and what the reader waits for is mostly their own work.
+    /// Logins are matched case aside, as ZenTao signs in.
+    static func readOrder(_ logins: [String], first login: String?) -> [String] {
+        guard let login, let at = logins.firstIndex(where: { $0.caseInsensitiveCompare(login) == .orderedSame }), at > 0 else { return logins }
+        var order = logins
+        order.insert(order.remove(at: at), at: 0)
+        return order
     }
 
     private func readTeam(_ logins: [String], accountId: String, bugs: Bool, generation: Int, quiet: Bool) async {

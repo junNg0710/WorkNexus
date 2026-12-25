@@ -73,8 +73,11 @@ final class FakeViewPages: ZenTaoTicketService, ZenTaoViewPages, ZenTaoTaskBugs,
     var personFailures: [String: Failure] = [:]
     private var _personCalls: [String] = []
     var personCalls: [String] { lock.withLock { _personCalls } }
+    /// Milliseconds one person's read takes: with it, who was asked before whom shows in `personCalls`.
+    var personDelay = 0
     func syncAssignedWork(accountId: String, login: String, bugs: Bool, cap: Int, cancel: CancelSignal?) async -> Outcome<ZenTaoPersonWork> {
         lock.withLock { _personCalls.append("\(login)|\(bugs)") }
+        if personDelay > 0 { try? await Task.sleep(for: .milliseconds(personDelay)) }
         if let f = personFailures[login] { return .failure(f) }
         return .success(personWork[login] ?? ZenTaoPersonWork(ids: [], total: 0, truncated: false))
     }
@@ -174,4 +177,12 @@ func boardTask(_ key: String, execution: String = "e1", providerStatus: String =
            externalKey: key, title: "Task \(key)", body: "", priority: .medium, status: status, providerStatus: providerStatus,
            sourceHash: "h", externalType: "Task", labels: [zentaoExecutionLabel(execution)], assignee: assignee, updatedAt: updated,
            providerEntity: .zentaoTask(ZenTaoTaskEntity(execution: execution, deadline: deadline)))
+}
+
+extension ZentaoUIState {
+    /// The timer's turn of each board on screen (`ZentaoAutoRefresh`): read again whatever the age of the last read.
+    func refreshShownBoards() async {
+        if taskBoard.isActive { await refreshBoardIfDue(bugs: false) }
+        if bugBoard.isActive { await refreshBoardIfDue(bugs: true) }
+    }
 }

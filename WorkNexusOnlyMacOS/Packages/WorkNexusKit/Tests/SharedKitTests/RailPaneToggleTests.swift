@@ -63,6 +63,30 @@ final class RailPaneToggleTests: XCTestCase {
         XCTAssertTrue(ToolPaneHost.isVisible(s))
     }
 
+    /// A click on the place on screen is told to that place, which may read what it shows again (a ZenTao board does).
+    func testAClickOnThePlaceOnScreenIsToldToThatPlace() {
+        let s = shell()
+        s.nav.select(.settings)
+        XCTAssertEqual(s.nav.currentPlaceTaps, 0)
+        s.railTap("elsewhere", isCurrent: false) { s.nav.select(.workspace) }
+        XCTAssertEqual(s.nav.currentPlaceTaps, 0, "going to a place is not a click on the place one is on")
+        s.railTap("place", isCurrent: true) {}
+        XCTAssertEqual(s.nav.currentPlaceTaps, 1)
+        s.railTap("place", isCurrent: true) {}
+        XCTAssertEqual(s.nav.currentPlaceTaps, 2, "folding the pane and bringing it back both ask")
+        // Under the notifications panel the click only puts the panel away, and still asks.
+        var panelOpen = true
+        s.host.dismissOverlay = { if panelOpen { panelOpen = false; return true } else { return false } }
+        s.railTap("place", isCurrent: true) {}
+        XCTAssertEqual(s.nav.currentPlaceTaps, 3)
+        // The click that brought the app back from another app shows the place: coming back reads it by itself.
+        s.activatedAt = Date()
+        var went = 0
+        s.railTap("other", isCurrent: true) { went += 1 }
+        XCTAssertEqual(went, 1)
+        XCTAssertEqual(s.nav.currentPlaceTaps, 3)
+    }
+
     /// The notifications panel lies over the place: a rail click puts it away.
     func testARailClickPutsTheNotificationsPanelAway() {
         let s = shell()

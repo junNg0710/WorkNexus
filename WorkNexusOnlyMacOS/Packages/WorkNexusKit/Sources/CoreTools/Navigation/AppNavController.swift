@@ -47,6 +47,9 @@ public final class AppNavController {
     /// The order of the cards in each Kanban column, picked from a board's toolbar: kept for the session and shared by
     /// every board. Dart `boardSortProvider`.
     public private(set) var boardSort = TicketSort.boardDefault
+    /// How many times the reader clicked the rail button of the place already on screen (`noteCurrentPlaceTap`). The
+    /// place may take it as "what is new here?" and read what it shows again: nothing else in the app says so.
+    public private(set) var currentPlaceTaps = 0
     private let defaultSection: (String) -> SectionID
     /// What the notifications panel (its state lives in FeatureNotifications, not here) must do when something takes the
     /// whole area beside the rail: the editor and a mini app close it (Dart `notificationsOpen: false`). Set by the host.
@@ -225,6 +228,11 @@ public final class AppNavController {
     public func setPane(_ key: String, collapsed: Bool) {
         if collapsed { collapsedPanes.insert(key) } else { collapsedPanes.remove(key) }
     }
+
+    // MARK: a click on the place already on screen
+
+    /// The reader clicked the rail button of the place they are on (`ShellModel.railTap`).
+    public func noteCurrentPlaceTap() { currentPlaceTaps += 1 }
 
     // MARK: board card order
 

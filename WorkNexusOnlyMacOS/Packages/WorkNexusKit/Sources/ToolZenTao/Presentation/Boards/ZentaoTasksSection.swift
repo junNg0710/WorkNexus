@@ -56,7 +56,7 @@ public struct ZentaoTasksSection: View {
             state.loadBoardMembers(bugs: false); state.loadModuleNames(bugs: false)
         }
         .onChange(of: viewMode, initial: true) { _, mode in state.taskListMode = mode == "list"; state.refreshFetchSorts() }
-        .zentaoAutoRefresh(state)
+        .zentaoAutoRefresh(state, bugs: false, login: account.handle)
     }
 }
 

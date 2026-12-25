@@ -60,13 +60,21 @@ extension ShellModel {
     ///
     /// The notifications panel lies over the place: picking a place puts the panel away, and a click on the place it
     /// was lying over does only that (its pane is not folded behind the panel).
+    ///
+    /// A click on the place on screen is also told to that place (`AppNavController.currentPlaceTaps`): a board takes
+    /// it as "what is new here?" and reads itself again.
     public func railTap(_ place: String, isCurrent: Bool, now: Date = Date(), go: () -> Void) {
         let tap = railGuards[place] ?? TapGuard(cooldown: Self.railRepeat)
         railGuards[place] = tap
         tap.run {
             let bringsAppBack = now.timeIntervalSince(activatedAt) < Self.activationGrace
             let closedPanel = host.dismissOverlay()
-            if isCurrent && !miniAppOnScreen && !bringsAppBack { if !closedPanel { toggleCurrentPane() } } else { go() }
+            if isCurrent && !miniAppOnScreen && !bringsAppBack {
+                if !closedPanel { toggleCurrentPane() }
+                nav.noteCurrentPlaceTap()
+            } else {
+                go()
+            }
         }
     }
 
