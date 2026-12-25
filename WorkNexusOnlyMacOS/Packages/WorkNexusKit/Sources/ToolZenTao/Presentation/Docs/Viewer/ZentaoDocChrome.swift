@@ -26,7 +26,7 @@ struct ZentaoDocReaderTheme<Content: View>: View {
         var s = settings
         s.themeFollowsSystem = false
         s.variant = forcedDark ? .dark : .light
-        return AppTheme(settings: s)
+        return AppTheme(settings: s, holiday: app.holiday)
     }
 }
 

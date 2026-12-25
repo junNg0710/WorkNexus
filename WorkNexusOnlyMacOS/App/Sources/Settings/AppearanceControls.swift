@@ -24,6 +24,7 @@ struct AppearanceControls: View {
                 }
             }
             AccentPicker(shell: shell)
+            HolidayThemeControls(shell: shell)
             SettingsRow(label: appString("surface", "Surface")) {
                 SettingsSegmented(values: [(.flat, appString("surfaceFlat", "Flat")), (.outline, appString("surfaceOutline", "Outline"))] as [(SurfaceStyle, String)],
                                   value: s.surface) { v in shell.updateSettings { $0.surface = v } }

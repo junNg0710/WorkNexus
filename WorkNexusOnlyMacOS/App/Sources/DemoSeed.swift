@@ -48,22 +48,79 @@ enum DemoSeed {
 }
 
 extension DemoSeed {
+    /// The settings a demo run asks for, set in one go: two changes saved one after the other can land the wrong way
+    /// round, and the older one then comes back from the store.
+    @MainActor
+    private static func applySettings(_ env: [String: String], shell: ShellModel) {
+        let theme = env["WN_DEMO_THEME"].flatMap(ThemeVariant.init(rawValue:))
+        // `WN_DEMO_LANG=zh-Hans`: the UI in that language (a demo run writes only its own support folder).
+        let lang = env["WN_DEMO_LANG"]
+        // `WN_DEMO_PET=floating|window|off`: where the pet is (with `WN_DEMO_PET_WALK=1` it keeps walking: `PetDirector`).
+        let pet = env["WN_DEMO_PET"]
+        // `WN_DEMO_HOLIDAY=auto|off|christmas|newYear|lunarNewYear|valentine|midAutumn|halloween`: the holiday theme worn;
+        // `WN_DEMO_HOLIDAY_EFFECTS=off|whenActive|always`: when its particles move (a demo left behind the other apps
+        // shows them only with `always`).
+        let holiday = env["WN_DEMO_HOLIDAY"].flatMap(HolidayThemeChoice.init(rawValue:))
+        let effects = env["WN_DEMO_HOLIDAY_EFFECTS"].flatMap(HolidayEffects.init(rawValue:))
+        guard theme != nil || lang != nil || pet != nil || holiday != nil || effects != nil else { return }
+        shell.updateSettings {
+            if let theme { $0.variant = theme }
+            if let lang { $0.localeCode = lang }
+            if let pet {
+                $0.showPet = pet != "off"
+                $0.petDisplay = pet == "window" ? .inWindow : .floating
+                $0.petBehavior.activity = .lively; $0.petBehavior.roam = .screen
+            }
+            if let holiday { $0.holidayTheme = holiday }
+            if let effects { $0.holidayEffects = effects }
+        }
+    }
+
+    #if DEBUG
+    /// `WN_DEMO_SCREEN=<x>`: the window goes to the top left of the screen that holds that x (global points). What the
+    /// window server spends on a window is only spent on the part in view, so a measured demo needs a display to itself -
+    /// and not the one the user is working on.
+    @MainActor
+    static func moveToScreen(_ env: [String: String]) {
+        guard let x = env["WN_DEMO_SCREEN"].flatMap(Double.init),
+              let screen = NSScreen.screens.first(where: { $0.frame.minX <= x && x < $0.frame.maxX }) else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1))
+            let area = screen.visibleFrame
+            NSApp.windows.first(where: { $0.canBecomeMain })?.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY))
+        }
+    }
+
+    /// `WN_DEMO_HOLIDAY_FLIP=<seconds>`: the holiday's effects change every so many seconds, each change printed with its
+    /// time. What they cost the window server is then read off one run, the same window on the same screen, with `top`
+    /// beside it - two runs differ by more than the effects do. `WN_DEMO_HOLIDAY_FLIP_MODES=always,off` (the default)
+    /// names the modes it goes through.
+    @MainActor
+    static func flipHolidayEffects(shell: ShellModel) {
+        let env = ProcessInfo.processInfo.environment
+        guard let every = env["WN_DEMO_HOLIDAY_FLIP"].flatMap(Double.init), every > 0 else { return }
+        let modes = (env["WN_DEMO_HOLIDAY_FLIP_MODES"] ?? "always,off").split(separator: ",").compactMap { HolidayEffects(rawValue: String($0)) }
+        guard !modes.isEmpty else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(10))
+            var turn = 0
+            while !Task.isCancelled {
+                let mode = modes[turn % modes.count]
+                turn += 1
+                shell.updateSettings { $0.holidayEffects = mode }
+                print("BENCH holiday effects \(mode.rawValue) \(Date().timeIntervalSince1970)"); fflush(stdout)
+                try? await Task.sleep(for: .seconds(every))
+            }
+        }
+    }
+    #endif
+
     /// Initial place for screenshots: `WN_DEMO_NAV` = `workspace[:section]`, `account:<id>[:<section>[:<view mode>]]`, `settings[:section]`, `chat`,
     /// `editor:<bug|task>`, `ticket:<id>`, `connect`, `miniapp:<id>`; `WN_DEMO_THEME` = `light|dark|midnight|hacker`.
     @MainActor
     static func applyEnvironment(shell: ShellModel) {
         let env = ProcessInfo.processInfo.environment
-        if let t = env["WN_DEMO_THEME"], let v = ThemeVariant(rawValue: t) { shell.updateSettings { $0.variant = v } }
-        // `WN_DEMO_LANG=zh-Hans`: the UI in that language (a demo run writes only its own support folder).
-        if let lang = env["WN_DEMO_LANG"] { shell.updateSettings { $0.localeCode = lang } }
-        // `WN_DEMO_PET=floating|window|off`: where the pet is (with `WN_DEMO_PET_WALK=1` it keeps walking: `PetDirector`).
-        if let pet = env["WN_DEMO_PET"] {
-            shell.updateSettings {
-                $0.showPet = pet != "off"
-                $0.petDisplay = pet == "window" ? .inWindow : .floating
-                $0.petBehavior.activity = .lively; $0.petBehavior.roam = .screen
-            }
-        }
+        applySettings(env, shell: shell)
         if let size = env["WN_DEMO_SIZE"]?.split(separator: "x").compactMap({ Double($0) }), size.count == 2 {
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1))
@@ -77,6 +134,8 @@ extension DemoSeed {
         // `WN_DEMO_SPOTLIGHT=<query>`: opens the app's search with that typed (`SpotlightSearch` reads it).
         #if DEBUG
         SpotlightFocusBench.run(shell: shell)
+        flipHolidayEffects(shell: shell)
+        moveToScreen(env)
         #else
         if env["WN_DEMO_SPOTLIGHT"] != nil {
             Task { @MainActor in try? await Task.sleep(for: .seconds(4)); shell.spotlightOpen = true }

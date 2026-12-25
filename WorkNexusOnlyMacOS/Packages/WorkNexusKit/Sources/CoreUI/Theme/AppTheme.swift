@@ -14,11 +14,22 @@ public struct AppTheme: Sendable {
     public var typography: AppTypography
     public var density: AppDensity
     public var surface: SurfaceStyle
+    /// The holiday the app is dressed for (its accent is in `colors`), nil on an ordinary day.
+    public var holiday: Holiday?
+    /// The holiday's second colour, for a glow in the window's backdrop; nil with none or where it keeps out of the colours.
+    public var holidayGlow: Color?
 
-    public init(settings: AppSettings = AppSettings(), systemIsDark: Bool = false) {
+    /// - Parameter holiday: the holiday worn today (`HolidayThemeChoice.holiday(on:)`); the caller knows the date.
+    public init(settings: AppSettings = AppSettings(), systemIsDark: Bool = false, holiday: Holiday? = nil) {
         var variant = settings.variant
         if settings.themeFollowsSystem { variant = systemIsDark ? (variant == .light ? .dark : variant) : .light }
-        colors = AppPalette.of(variant).withAccent(settings.accentColorValue)
+        let base = AppPalette.of(variant)
+        // A holiday brings its accent in place of the theme's or the one picked, which comes back when it is over. The
+        // Hacker theme keeps its one phosphor: there a holiday only shows in what falls over the window.
+        let style = holiday.flatMap { variant == .hacker ? nil : HolidayStyle.of($0) }
+        colors = base.withAccent(style.map { Int($0.accent(isDark: base.isDark)) } ?? settings.accentColorValue)
+        holidayGlow = style.map { Color(argb: $0.glow) }
+        self.holiday = holiday
         radii = AppRadii(component: settings.componentRadius)
         // A terminal is set in one width: the Hacker theme takes the system's monospaced face unless a font was chosen.
         typography = AppTypography(family: settings.fontFamily, monospaced: variant == .hacker)

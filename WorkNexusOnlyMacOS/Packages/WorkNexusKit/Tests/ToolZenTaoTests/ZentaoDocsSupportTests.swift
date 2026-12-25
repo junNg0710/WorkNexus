@@ -195,6 +195,25 @@ final class ZentaoDocsSupportTests: XCTestCase {
         XCTAssertEqual(ZentaoDocReaderTheme<EmptyView>.theme(app: light, forcedDark: true, settings: AppSettings()).colors.isDark, true)
     }
 
+    /// The reader in the other brightness is still inside the window that wears the holiday.
+    func testTheReaderForcedToTheOtherBrightnessKeepsTheHoliday() {
+        func rgb(_ color: Color) -> [Int] {
+            let c = NSColor(color).usingColorSpace(.sRGB) ?? .black
+            return [c.redComponent, c.greenComponent, c.blueComponent].map { Int(($0 * 255).rounded()) }
+        }
+        func rgb(_ argb: UInt32) -> [Int] { [Int((argb >> 16) & 0xFF), Int((argb >> 8) & 0xFF), Int(argb & 0xFF)] }
+        let style = HolidayStyle.of(.lunarNewYear)
+        let light = AppTheme(settings: AppSettings(), holiday: .lunarNewYear)
+        XCTAssertEqual(rgb(light.colors.accent), rgb(style.accentLight))
+        let dark = ZentaoDocReaderTheme<EmptyView>.theme(app: light, forcedDark: true, settings: AppSettings())
+        XCTAssertTrue(dark.colors.isDark)
+        XCTAssertEqual(dark.holiday, .lunarNewYear)
+        XCTAssertEqual(rgb(dark.colors.accent), rgb(style.accentDark), "its accent for a dark page")
+        let plain = ZentaoDocReaderTheme<EmptyView>.theme(app: AppTheme(settings: AppSettings()), forcedDark: true, settings: AppSettings())
+        XCTAssertNil(plain.holiday)
+        XCTAssertEqual(rgb(plain.colors.accent), rgb(AppPalette.dark.accent))
+    }
+
     func testHistoryEntriesReadInTheAppsLanguageForTheActionsItKnows() {
         func entry(_ action: String, actor: String? = "ViPham") -> ZenTaoDocAction {
             ZenTaoDocAction(id: "1", action: action, summary: "ZenTao's own", actor: actor)

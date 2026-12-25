@@ -39,6 +39,8 @@ public struct AppShell: View {
         .detailOverlay(model.detail, railInset: theme.sizes.rail + theme.spacing.s8)
         .overlay { CelebrationOverlay(controller: model.celebration).ignoresSafeArea() }
         .overlay { PetLayer(model: model) }
+        // What a holiday lets fall over the window: over the pet and under the search, taking no clicks.
+        .overlay { HolidayEffectOverlay(effects: model.settings.holidayEffects).ignoresSafeArea() }
         .overlay { if model.spotlightOpen { SpotlightSearch(model: model) } }
         .ignoresSafeArea(.container, edges: .top)
         .foregroundStyle(theme.colors.tx)
@@ -52,7 +54,8 @@ public struct AppShell: View {
     }
 }
 
-/// The window's own surface: a calm panel colour with a soft accent glow top-left, which is what the glass sidebar picks up.
+/// The window's own surface: a calm panel colour with a soft accent glow top-left, which is what the glass sidebar picks
+/// up. A holiday adds a glow of its second colour at the bottom of the sidebar.
 struct WindowBackdrop: View {
     @Environment(\.appTheme) private var theme
     var body: some View {
@@ -60,6 +63,10 @@ struct WindowBackdrop: View {
             theme.colors.panel
             RadialGradient(colors: [theme.colors.accent.opacity(theme.colors.isDark ? 0.22 : 0.14), .clear],
                            center: .topLeading, startRadius: 0, endRadius: 720)
+            if let glow = theme.holidayGlow {
+                RadialGradient(colors: [glow.opacity(theme.colors.isDark ? 0.20 : 0.13), .clear],
+                               center: .bottomLeading, startRadius: 0, endRadius: 620)
+            }
         }
         .ignoresSafeArea()
     }

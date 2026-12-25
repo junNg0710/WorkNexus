@@ -13,6 +13,8 @@ public final class ShellModel {
     public internal(set) var workspaces: [Workspace] = []
     public internal(set) var accounts: [Account] = []
     public private(set) var settings = AppSettings()
+    /// The day the holiday themes go by. It moves on at midnight and when the app comes to the front (`noteDay`).
+    public private(set) var today = Date()
     /// The workspace the user joined (nil = the first one; a stale id falls back to it too). Remembered across launches.
     public internal(set) var activeWorkspaceId: String?
     /// Live sync status of every account (`auth expired` / `offline` / `error` feed the banners).
@@ -61,6 +63,7 @@ public final class ShellModel {
     /// When the app last came to the front: a rail click that did that only shows its place (`railTap`).
     @ObservationIgnored public var activatedAt = Date.distantPast
     @ObservationIgnored private var activationObserver: NSObjectProtocol?
+    @ObservationIgnored private var dayObserver: NSObjectProtocol?
     /// One guard per rail button (`railTap`): a repeated click on the same button is dropped, none is ever delayed.
     @ObservationIgnored var railGuards: [String: TapGuard] = [:]
     @ObservationIgnored let workspaceStore: ActiveWorkspaceStoring
@@ -87,8 +90,12 @@ public final class ShellModel {
         guard tasks.isEmpty else { return }
         activationObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil,
                                                                     queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.activatedAt = Date() }
+            MainActor.assumeIsolated { self?.activatedAt = Date(); self?.noteDay() }
         }
+        dayObserver = NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.noteDay() }
+        }
+        noteDay()
         tasks = [
             Task { [weak self] in
                 guard let s = self?.services.workspaces.watchWorkspaces() else { return }
@@ -128,7 +135,16 @@ public final class ShellModel {
     }
 
     public func account(_ id: String) -> Account? { accounts.first { $0.id == id } }
-    public func theme(systemIsDark: Bool) -> AppTheme { AppTheme(settings: settings, systemIsDark: systemIsDark) }
+    public func theme(systemIsDark: Bool) -> AppTheme { AppTheme(settings: settings, systemIsDark: systemIsDark, holiday: holiday) }
+
+    /// The holiday the theme wears now: the calendar's own, the one picked in the settings, or none (`AppSettings.holidayTheme`).
+    public var holiday: Holiday? { settings.holidayTheme.holiday(on: today) }
+
+    /// Takes `now` as today when it is another day than the one held: the window is only drawn again when the day changed.
+    func noteDay(_ now: Date = Date()) {
+        guard !Calendar.autoupdatingCurrent.isDate(now, inSameDayAs: today) else { return }
+        today = now
+    }
 
     // MARK: chat
 

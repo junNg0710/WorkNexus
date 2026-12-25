@@ -66,6 +66,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// page their room; the tab strip stays, with the button that brings them back (macOS only).
     public var miniAppBarsCollapsed = false
     public var accentColorValue: Int?
+    /// The holiday theme: the one the calendar names, none, or one chosen whatever the date (macOS only).
+    public var holidayTheme: HolidayThemeChoice = .auto
+    /// When a holiday theme lets its snow, petals or confetti fall over the window (macOS only).
+    public var holidayEffects: HolidayEffects = .whenActive
     public var pinnedProjects: [String] = []
     public var pinnedExecutions: [String] = []
     /// Not in the Flutter app. Per ZenTao execution ("accountId:executionId"): whether its tasks show in a team view. An
@@ -131,6 +135,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         s.miniAppNotifyInBackground = v(.miniAppNotifyInBackground, s.miniAppNotifyInBackground)
         s.miniAppBarsCollapsed = v(.miniAppBarsCollapsed, s.miniAppBarsCollapsed)
         s.accentColorValue = try? c.decodeIfPresent(Int.self, forKey: .accentColorValue)
+        s.holidayTheme = v(.holidayTheme, s.holidayTheme); s.holidayEffects = v(.holidayEffects, s.holidayEffects)
         s.pinnedProjects = v(.pinnedProjects, s.pinnedProjects); s.pinnedExecutions = v(.pinnedExecutions, s.pinnedExecutions)
         s.teamExecutionVisibility = v(.teamExecutionVisibility, s.teamExecutionVisibility)
         s.sidebarWidth = v(.sidebarWidth, s.sidebarWidth); s.tableColumnWidths = v(.tableColumnWidths, s.tableColumnWidths)
