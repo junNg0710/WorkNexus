@@ -54,14 +54,18 @@ private struct HolidayEffectLayers: NSViewRepresentable {
 /// frame - about a tenth of one core of the window server and as much of the graphics card for a 1512-point window in
 /// full view at 120 frames a second, next to nothing for one behind other windows (in a window of their own they cost
 /// the same). So they rest whenever nobody watches: while the window is hidden, minimised or covered, in Low Power
-/// Mode, and, unless told to go on (`playsInBackground`), while another app is in front. At rest the emitter is not
-/// among the window's layers at all: nothing is left for the window server to move or draw.
+/// Mode, and, unless told to go on (`playsInBackground`), while another app is in front on a Mac with one screen.
+/// With several screens the window stays in view on its own screen while another app is worked in on the next one:
+/// there they go on for as long as the window is seen. At rest the emitter is not among the window's layers at all:
+/// nothing is left for the window server to move or draw.
 public final class HolidayEffectView: NSView {
     /// What decides whether the particles move, apart from the user's own choice.
     struct Conditions: Equatable {
         var windowSeen: Bool
         var lowPower: Bool
         var appActive: Bool
+        /// The Mac has more than one screen: a window that is not in front is still looked at.
+        var severalScreens = false
     }
 
     let emitter = CAEmitterLayer()
@@ -122,6 +126,7 @@ public final class HolidayEffectView: NSView {
                 watch(.NSProcessInfoPowerStateDidChange, nil),
                 watch(NSApplication.didBecomeActiveNotification, nil),
                 watch(NSApplication.didResignActiveNotification, nil),
+                watch(NSApplication.didChangeScreenParametersNotification, nil),
             ]
         }
         refresh()
@@ -136,14 +141,16 @@ public final class HolidayEffectView: NSView {
     }
 
     /// Whether the particles move: someone can see the window, the Mac is not saving power, and the app is the one in
-    /// front or they were asked to go on behind the others.
+    /// front, or the window has a screen to itself beside the app in front, or they were asked to go on behind the
+    /// others.
     static func plays(_ now: Conditions, inBackground: Bool) -> Bool {
-        now.windowSeen && !now.lowPower && (now.appActive || inBackground)
+        now.windowSeen && !now.lowPower && (now.appActive || now.severalScreens || inBackground)
     }
 
     private var now: Conditions {
         conditions ?? Conditions(windowSeen: window?.occlusionState.contains(.visible) ?? false,
-                                 lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, appActive: NSApplication.shared.isActive)
+                                 lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled, appActive: NSApplication.shared.isActive,
+                                 severalScreens: NSScreen.screens.count > 1)
     }
 
     private func refresh() {

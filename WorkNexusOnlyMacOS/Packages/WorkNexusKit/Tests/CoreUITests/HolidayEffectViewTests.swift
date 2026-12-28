@@ -30,6 +30,30 @@ final class HolidayEffectViewTests: XCTestCase {
         XCTAssertTrue(V.plays(Conditions(windowSeen: true, lowPower: false, appActive: false), inBackground: true), "unless told to go on")
     }
 
+    /// With several screens the window stays in view on its own while another app is worked in on the next one: a
+    /// click into that app must not put the particles out.
+    func testOnAMacWithSeveralScreensTheParticlesGoOnBesideAnotherApp() {
+        typealias V = HolidayEffectView
+        typealias Conditions = HolidayEffectView.Conditions
+        let beside = Conditions(windowSeen: true, lowPower: false, appActive: false, severalScreens: true)
+        XCTAssertTrue(V.plays(beside, inBackground: false))
+        XCTAssertFalse(V.plays(Conditions(windowSeen: false, lowPower: false, appActive: false, severalScreens: true), inBackground: false),
+                       "covered by the other app on its own screen")
+        XCTAssertFalse(V.plays(Conditions(windowSeen: true, lowPower: true, appActive: false, severalScreens: true), inBackground: false),
+                       "Low Power Mode")
+
+        // The second screen is unplugged while another app is in front: they rest; plugged in again, they come back.
+        let view = HolidayEffectView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+        view.conditions = beside
+        view.show(HolidayEffect.of(.christmas, isDark: true))
+        XCTAssertTrue(view.playing)
+        view.conditions = Conditions(windowSeen: true, lowPower: false, appActive: false)
+        XCTAssertFalse(view.playing)
+        view.conditions = beside
+        XCTAssertTrue(view.playing)
+        XCTAssertTrue(view.staged)
+    }
+
     func testNothingShowsBeforeThereIsAnEffect() {
         let view = view(watched)
         XCTAssertFalse(view.playing)

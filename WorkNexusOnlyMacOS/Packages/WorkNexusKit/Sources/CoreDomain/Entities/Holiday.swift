@@ -8,7 +8,8 @@ public enum Holiday: String, Codable, CaseIterable, Sendable {
 
 /// When a holiday theme lets its snow, petals or lanterns go over the window: never, while the app is the one in front,
 /// or for as long as the window can be seen. They cost the Mac's graphics a little for as long as they move, so by
-/// default they rest while the user works in another app.
+/// default they rest while the user works in another app - on a Mac with one screen: with several, the window is
+/// still looked at on its own screen, and they go on while it is seen.
 public enum HolidayEffects: String, Codable, CaseIterable, Sendable {
     case off, whenActive, always
 }
