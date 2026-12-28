@@ -2389,5 +2389,6 @@
   "holidayEffectsAlways": "始终",
   "holidayEffectsPausedMotion": "已暂停：系统设置中已开启“减弱动态效果”。",
   "holidayEffectsPausedPower": "低电量模式下已暂停。",
-  "holidayThemeHintNow": "当前：%1$@。%2$@"
+  "holidayThemeHintNow": "当前：%1$@。%2$@",
+  "primaryColorHoliday": "正在使用%1$@配色"
 }

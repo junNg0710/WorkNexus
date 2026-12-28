@@ -47,16 +47,36 @@ struct AppearanceControls: View {
 
 /// The primary colour: the theme's own accent ("default"), the 20 presets and a last swatch that opens the free picker
 /// (showing the custom colour once one is chosen). Two even rows of 11.
+///
+/// While a holiday theme wears its own colours the row says so, in that colour, and the swatches stand back: the one
+/// ringed is the reader's own choice, which is kept (and can be changed) for when the holiday is over. Without that
+/// the ring sat on a colour nothing in the window showed.
 struct AccentPicker: View {
     @Environment(\.appTheme) private var theme
     let shell: ShellModel
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 11)
+    /// How much of the swatches shows while a holiday's colours stand in for them.
+    static let waitingOpacity = 0.4
+    static let noteSwatch: CGFloat = 10
+
+    /// The holiday whose colours stand in for the primary colour under `theme`: none on an ordinary day, nor on the
+    /// Hacker theme, which keeps its own.
+    static func standingIn(_ worn: Holiday?, on theme: AppTheme) -> Holiday? { theme.holidayGlow == nil ? nil : worn }
 
     var body: some View {
         let selected = shell.settings.accentColorValue.map { UInt32(truncatingIfNeeded: $0) }
         let custom = selected.flatMap { AppPalette.accentPresets.contains($0) ? nil : $0 }
+        let holiday = Self.standingIn(shell.holiday, on: theme)
         VStack(alignment: .leading, spacing: theme.spacing.s8) {
-            Text(appString("primaryColor", "Primary color")).font(theme.typography.paragraph).foregroundStyle(theme.colors.tx)
+            HStack(spacing: theme.spacing.s8) {
+                Text(appString("primaryColor", "Primary color")).font(theme.typography.paragraph).foregroundStyle(theme.colors.tx)
+                Spacer(minLength: theme.spacing.s8)
+                if let holiday {
+                    Circle().fill(theme.colors.accent).frame(width: Self.noteSwatch, height: Self.noteSwatch)
+                    Text(appString("primaryColorHoliday", "{holiday} colors in use").replacingOccurrences(of: "{holiday}", with: HolidayThemeControls.name(holiday)))
+                        .font(theme.typography.meta).foregroundStyle(theme.colors.tx2).lineLimit(1)
+                }
+            }
             LazyVGrid(columns: columns, alignment: .leading, spacing: 4) {
                 AppSwatchButton(size: 24, color: AppPalette.of(theme.colors.variant).accent, selected: selected == nil,
                                 help: appString("colorDefault", "Default")) { shell.updateSettings { $0.accentColorValue = nil } }
@@ -68,6 +88,7 @@ struct AccentPicker: View {
                 AppSwatchButton(size: 24, color: custom.map { Color(argb: $0) }, selected: custom != nil,
                                 help: appString("colorCustom", "Custom color")) { shell.customAccentRequested = true }
             }
+            .opacity(holiday == nil ? 1 : Self.waitingOpacity)
         }
     }
 }

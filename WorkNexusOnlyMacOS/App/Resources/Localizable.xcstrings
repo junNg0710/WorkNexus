@@ -56189,6 +56189,29 @@
           }
         }
       }
+    },
+    "primaryColorHoliday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ colors in use"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang dùng màu %1$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在使用%1$@配色"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
