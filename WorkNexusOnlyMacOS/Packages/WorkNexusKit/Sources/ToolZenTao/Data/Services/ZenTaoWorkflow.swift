@@ -42,13 +42,15 @@ func zentaoHours(_ hours: Double) -> String {
     return rounded == rounded.rounded() ? "\(Int(rounded))" : "\(rounded)"
 }
 
-/// A date-time as ZenTao's forms take it (server-local `yyyy-MM-dd HH:mm:ss`).
-func zentaoDateTime(_ time: Date) -> String {
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "en_US_POSIX")
-    f.timeZone = .current
-    f.dateFormat = "yyyy-MM-dd HH:mm:ss"
-    return f.string(from: time)
+/// A date-time as ZenTao's forms take it: `yyyy-MM-dd HH:mm:ss` on the server's own clock (`ZenTaoServerClock`),
+/// which is how the server will read it.
+func zentaoDateTime(_ time: Date, wallClock: TimeZone = ZenTaoServerClock.shared.zone ?? .current) -> String {
+    CachedDateFormatter.string(time, format: "yyyy-MM-dd HH:mm:ss", timeZone: wallClock)
+}
+
+/// Today as the server's own calendar has it (`yyyy-MM-dd`).
+func zentaoToday(_ now: Date = Date(), wallClock: TimeZone = ZenTaoServerClock.shared.zone ?? .current) -> String {
+    CachedDateFormatter.string(now, format: "yyyy-MM-dd", timeZone: wallClock)
 }
 
 private func nonEmpty(_ value: String?) -> String? {

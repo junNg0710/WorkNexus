@@ -24,11 +24,16 @@ public final class ZenTaoProviderAdapter: ZenTaoMessagesAdapter, @unchecked Send
     /// Login as typed (lowercased) -> the login as ZenTao writes it ("junng" -> "JunNg").
     var userLogins: [String: String] = [:]
     var userIdsLoaded = false
+    /// Where the zone this server writes its times in is kept once it shows; nil learns nothing and asks nothing.
+    let serverClock: ZenTaoServerClock?
+    /// Whether this run has asked the server for its zone (`askServerClock`).
+    var serverClockAsked = false
     private var serial = 0
 
-    public init(accountId: String, client: ZenTaoClient) {
+    public init(accountId: String, client: ZenTaoClient, serverClock: ZenTaoServerClock? = nil) {
         self.accountId = accountId
         self.client = client
+        self.serverClock = serverClock
         self.lists = ZenTaoSourceLists(client: client, accountId: accountId)
     }
 
@@ -57,7 +62,8 @@ public final class ZenTaoProviderAdapter: ZenTaoMessagesAdapter, @unchecked Send
             async let tasks = fetchAssigned("task", .task)
             let tickets = try await bugs + tasks
             // Incremental cursor: max updatedAt seen, filtered client-side.
-            let cursor = sinceCursor.flatMap(ZenTaoDayParser.parse)
+            // The cursor is this Mac's own writing (`iso8601`), not the server's.
+            let cursor = sinceCursor.flatMap { ZenTaoDayParser.parse($0, wallClock: .current) }
             let filtered = cursor == nil ? tickets : tickets.filter { t in t.updatedAt.map { $0 > cursor! } ?? true }
             return TicketPage(tickets: filtered, nextCursor: tickets.compactMap(\.updatedAt).max().map(ZenTaoDayParser.iso8601))
         }
@@ -74,6 +80,7 @@ public final class ZenTaoProviderAdapter: ZenTaoMessagesAdapter, @unchecked Send
         for page in 1...50 {
             let res = try await client.assigned(type: "assignedTo", fields: field, page: page, limit: limit)
             guard let group = res.group(for: field), !group.items.isEmpty else { break }
+            if page == 1 { await askServerClock(type, sample: group.items) }
             if group.total > 0 { total = group.total }
             var added = 0
             for entity in group.items {
@@ -236,6 +243,7 @@ public final class ZenTaoProviderAdapter: ZenTaoMessagesAdapter, @unchecked Send
     private func loadDetail(_ ticket: Ticket) async throws -> ZenTaoEntity {
         let t = zenTaoType(of: ticket)
         let entity = try await client.entity(t.plural, ticket.externalKey)
+        learnServerClock(from: entity)
         if !entity.idString.isEmpty { return entity }
         let fallback = try await client.classicViewJson(t.pathSegment, ticket.externalKey)
         return fallback.map(ZenTaoEntity.init(json:)) ?? entity

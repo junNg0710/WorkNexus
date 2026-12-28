@@ -30,11 +30,6 @@ func zenTaoPersonDate(_ v: Any?) -> Date? {
     if let n = v as? NSNumber, !(v is Bool) { return n.doubleValue <= 0 ? nil : Date(timeIntervalSince1970: n.doubleValue) }
     guard let text = blank(v), !text.hasPrefix("0000") else { return nil }
     if let seconds = Double(text) { return seconds <= 0 ? nil : Date(timeIntervalSince1970: seconds) }
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "en_US_POSIX")
-    for format in ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd"] {
-        f.dateFormat = format
-        if let d = f.date(from: text) { return d }
-    }
-    return ISO8601DateFormatter().date(from: text)
+    // A time with no zone is on the server's own clock, as everywhere else (`ZenTaoDayParser`).
+    return ZenTaoDayParser.parse(text) ?? ISO8601DateFormatter().date(from: text)
 }

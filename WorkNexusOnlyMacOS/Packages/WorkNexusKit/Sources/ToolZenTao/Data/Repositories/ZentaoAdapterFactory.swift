@@ -22,7 +22,11 @@ public enum ZentaoAdapterFactory {
     /// As `makeAdapter`, typed as the ZenTao adapter (which also speaks the message / user-info extras).
     public static func makeZenTaoAdapter(account: Account, secret: String, session: URLSession? = nil) -> ZenTaoProviderAdapter? {
         guard account.providerType == .zentao, let base = account.baseUrl, !base.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-        return ZenTaoProviderAdapter(accountId: account.id,
-                                     client: ZenTaoClient(baseUrl: base, account: account.handle, password: secret, session: session))
+        let client = ZenTaoClient(baseUrl: base, account: account.handle, password: secret, session: session)
+        // A real server's times are read on its own clock once it has shown its zone. Not with a session handed in
+        // (a test's stub): what one test's server showed would move the times of the next.
+        let clock = session == nil ? UserDefaultsZenTaoServerClock.shared : nil
+        clock?.use(host: ZenTaoServerClock.host(of: client.baseUrl))
+        return ZenTaoProviderAdapter(accountId: account.id, client: client, serverClock: clock)
     }
 }

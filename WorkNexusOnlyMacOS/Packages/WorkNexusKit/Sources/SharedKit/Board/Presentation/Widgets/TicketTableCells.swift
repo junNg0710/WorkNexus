@@ -59,11 +59,20 @@ public struct TableAssigneeCell: View {
     }
 }
 
+/// When a ticket last changed. The column is narrow, so the zone the times are told in is in its heading
+/// (`heading`) and in the cell's tooltip, not in every row.
 public struct TableUpdatedCell: View {
     @Environment(\.appTheme) private var theme
     let ticket: Ticket; let dateFormat: String
     public init(_ ticket: Ticket, dateFormat: String = "iso") { self.ticket = ticket; self.dateFormat = dateFormat }
+
+    /// The column's heading: "Updated (UTC+7)".
+    public static func heading(now: Date = Date(), zone: TimeZone = .current) -> String {
+        "\(appString("updated", "Updated")) (\(AppDateFormat.zoneLabel(at: now, in: zone)))"
+    }
+
     public var body: some View {
-        Text(formatWhen(ticket.updatedAt, format: dateFormat)).font(theme.typography.mono).foregroundStyle(theme.colors.tx3).lineLimit(1)
+        Text(formatWhen(ticket.updatedAt, format: dateFormat, zone: false)).font(theme.typography.mono).foregroundStyle(theme.colors.tx3).lineLimit(1)
+            .help(ticket.updatedAt.map { AppDateFormat.format($0, style: dateFormat, withTime: true) } ?? "")
     }
 }

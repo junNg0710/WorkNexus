@@ -18,7 +18,7 @@ struct GithubItemTable: View {
                               width: 80, sortField: .id) { AnyView(GithubKeyCell(ticket: $0)) },
             TicketTableColumn(id: "title", label: appString("title", "Title"), sortField: .title) { AnyView(TableTitleCell($0)) },
             TicketTableColumn(id: "state", label: appString("status", "State"), width: 120, sortField: .status) { AnyView(GithubStateCell(ticket: $0)) },
-            TicketTableColumn(id: "updated", label: appString("updated", "Updated"), width: 110, alignEnd: true, sortField: .updated) {
+            TicketTableColumn(id: "updated", label: TableUpdatedCell.heading(), width: 140, alignEnd: true, sortField: .updated) {
                 AnyView(TableUpdatedCell($0, dateFormat: dateFormat))
             },
         ]

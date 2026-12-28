@@ -11,13 +11,14 @@ public func appFormat(_ key: String, _ fallback: String, _ args: CVarArg...) -> 
 }
 
 /// Ported from: lib/core/util/relative_time.dart (`formatWhen`)
-/// "just now", "12m ago", else the app-wide date with time. nil date gives "".
-public func formatWhen(_ t: Date?, now: Date = Date(), format: String = "iso") -> String {
+/// "just now", "12m ago", else the app-wide date with time and its zone (`zone: false` leaves the zone out, for a
+/// narrow column whose heading names it). nil date gives "".
+public func formatWhen(_ t: Date?, now: Date = Date(), format: String = "iso", zone: Bool = true) -> String {
     guard let t else { return "" }
     let minutes = Int(now.timeIntervalSince(t) / 60)
     if minutes < 1 { return appString("justNow", "just now") }
     if minutes < 60 { return appFormat("minutesAgo", "%1$@m ago", "\(minutes)") }
-    return AppDateFormat.format(t, style: format, withTime: true)
+    return AppDateFormat.format(t, style: format, withTime: true, zone: zone)
 }
 
 /// Ported from: lib/core/util/image_urls.dart

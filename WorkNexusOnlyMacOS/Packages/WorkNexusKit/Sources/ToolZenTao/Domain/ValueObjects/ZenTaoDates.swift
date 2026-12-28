@@ -3,13 +3,19 @@ import CoreDomain
 import Foundation
 
 /// Mirrors Dart's `DateTime.tryParse` for the shapes ZenTao sends: `yyyy-MM-dd`, optionally followed by
-/// `T`/space and `HH:mm[:ss[.fraction]]`, optionally `Z` or a `+hh[:mm]` offset. Without a zone the time is
-/// local (as in Dart).
+/// `T`/space and `HH:mm[:ss[.fraction]]`, optionally `Z` or a `+hh[:mm]` offset. Without a zone a time is on the
+/// server's own clock (`ZenTaoServerClock`: the Mac's until the server has shown its zone), and a day alone is a day
+/// of the Mac's calendar.
 public enum ZenTaoDayParser {
     private static let pattern = try! NSRegularExpression(
         pattern: #"^([+-]?\d{4,6})-?(\d\d)-?(\d\d)(?:[ T](\d\d)(?::?(\d\d)(?::?(\d\d)(?:[.,](\d+))?)?)?( ?[zZ]| ?([-+])(\d\d)(?::?(\d\d))?)?)?$"#)
 
     public static func parse(_ text: String) -> Date? {
+        parse(text, wallClock: ZenTaoServerClock.shared.zone ?? .current)
+    }
+
+    /// As `parse`, a time with no zone being read on the clock of `wallClock`.
+    public static func parse(_ text: String, wallClock: TimeZone) -> Date? {
         let s = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let ns = s as NSString
         guard let m = pattern.firstMatch(in: s, range: NSRange(location: 0, length: ns.length)) else { return nil }
@@ -34,7 +40,10 @@ public enum ZenTaoDayParser {
                 cal.timeZone = TimeZone(secondsFromGMT: sign * (oh * 3600 + om * 60)) ?? .current
             }
         } else {
-            cal.timeZone = .current
+            // Midnight is what ZenTao writes for a day with no time (`2026-12-30 00:00:00`): moved to another zone
+            // it would land on the day before.
+            let timed = group(4) != nil && (hour, minute, second) != (0, 0, 0)
+            cal.timeZone = timed ? wallClock : .current
         }
         let comps = DateComponents(calendar: cal, timeZone: cal.timeZone, year: year, month: month, day: day,
                                    hour: hour, minute: minute, second: second, nanosecond: nano)

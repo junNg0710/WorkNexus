@@ -42,6 +42,7 @@ extension ZenTaoProviderAdapter {
         await zenGuard {
             let res = try await client.classicProductBugs(productId, browseType: browseType, module: module, recPerPage: limit, pageID: page,
                                                           orderBy: zentaoOrderBy(sort, bug: true), cancel: cancel)
+            await askServerClock(.bug, sample: res.bugs)
             // ZenTao's pager answers a page past the end with the first page again, so "more" comes from the
             // view's total, never from a page being full.
             return ViewPage(
@@ -86,6 +87,7 @@ extension ZenTaoProviderAdapter {
         await zenGuard {
             let res = try await client.classicExecutionTasks(executionId, browseType: browseType, module: module, recPerPage: limit, pageID: page,
                                                              orderBy: zentaoOrderBy(sort, bug: false), cancel: cancel)
+            await askServerClock(.task, sample: res.tasks)
             var seen = Set<String>()
             let tickets = res.tasks.filter { !$0.idString.isEmpty && seen.insert($0.idString).inserted }.map { task -> Ticket in
                 var t = normalizeZenTao(task, type: .task, accountId: accountId, baseUrl: client.baseUrl)

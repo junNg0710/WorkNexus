@@ -27,13 +27,10 @@ extension ZenTaoProviderAdapter {
 
     public func resolveBug(_ ticket: Ticket, resolution: String, resolvedBuild: String?, assignee: String?, comment: String?) async -> Outcome<Bool> {
         await zenGuard {
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.dateFormat = "yyyy-MM-dd"
             var form = ZenTaoForm()
             form.put("resolution", resolution)
             form.put("resolvedBuild", Self.nonBlank(resolvedBuild) ?? "trunk")
-            form.put("resolvedDate", f.string(from: Date()))
+            form.put("resolvedDate", zentaoToday())
             if let a = assignee, !a.isEmpty { form.put("assignedTo", a) }
             if let c = comment, !c.trimmingCharacters(in: .whitespaces).isEmpty { form.put("comment", c) }
             try ensureZenTaoActionOk(try await client.classicActionPost("bug-resolve-\(ticket.externalKey)", form), "resolve")

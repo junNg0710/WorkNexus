@@ -21,7 +21,7 @@ struct GitlabItemTable: View {
                               width: 80, sortField: .id) { AnyView(GitlabKeyCell(ticket: $0, prefix: isMr ? "!" : "#")) },
             TicketTableColumn(id: "title", label: appString("title", "Title"), sortField: .title) { AnyView(TableTitleCell($0)) },
             TicketTableColumn(id: "state", label: appString("status", "State"), width: 120, sortField: .status) { AnyView(GitlabStateCell(ticket: $0)) },
-            TicketTableColumn(id: "updated", label: appString("updated", "Updated"), width: 110, alignEnd: true, sortField: .updated) {
+            TicketTableColumn(id: "updated", label: TableUpdatedCell.heading(), width: 140, alignEnd: true, sortField: .updated) {
                 AnyView(TableUpdatedCell($0, dateFormat: dateFormat))
             },
         ]

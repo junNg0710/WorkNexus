@@ -51,11 +51,33 @@ final class WidgetLogicTests: XCTestCase {
         XCTAssertLessThan(ProviderColor.luminance(0xFF000000), 0.01)
     }
 
+    /// A time is told with the zone it is in: people in several zones read the same ticket.
+    func testATimeSaysWhichZoneItIsIn() {
+        let d = ISO8601DateFormatter().date(from: "2026-12-28T03:12:26Z")!
+        func cal(_ id: String) -> Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: id)!; return c }
+        XCTAssertEqual(AppDateFormat.format(d, withTime: true, calendar: cal("Asia/Ho_Chi_Minh")), "2026-12-28 10:12 UTC+7")
+        XCTAssertEqual(AppDateFormat.format(d, withTime: true, calendar: cal("Asia/Shanghai")), "2026-12-28 11:12 UTC+8")
+        XCTAssertEqual(AppDateFormat.format(d, withTime: true, calendar: cal("Asia/Kolkata")), "2026-12-28 08:42 UTC+5:30")
+        XCTAssertEqual(AppDateFormat.format(d, withTime: true, calendar: cal("America/Sao_Paulo")), "2026-12-28 00:12 UTC-3")
+        XCTAssertEqual(AppDateFormat.format(d, calendar: cal("Asia/Shanghai")), "2026-12-28", "a day alone has no zone to tell")
+        // The zone of the day shown, not of today: Berlin is an hour further east in summer.
+        let berlin = TimeZone(identifier: "Europe/Berlin")!
+        XCTAssertEqual(AppDateFormat.zoneLabel(at: d, in: berlin), "UTC+1")
+        XCTAssertEqual(AppDateFormat.zoneLabel(at: ISO8601DateFormatter().date(from: "2026-07-01T03:12:26Z")!, in: berlin), "UTC+2")
+        XCTAssertEqual(AppDateFormat.zoneLabel(at: d, in: TimeZone(identifier: "UTC")!), "UTC")
+
+        let now = d.addingTimeInterval(3 * 3600)
+        XCTAssertTrue(formatWhen(d, now: now).hasSuffix(AppDateFormat.zoneLabel(at: d)), formatWhen(d, now: now))
+        XCTAssertFalse(formatWhen(d, now: now, zone: false).contains("UTC"))
+        XCTAssertFalse(formatWhen(d, now: d.addingTimeInterval(600)).contains("UTC"), "ten minutes ago needs no zone")
+    }
+
     func testDateFormatting() {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
         let d = cal.date(from: DateComponents(year: 2026, month: 5, day: 26, hour: 9, minute: 5))!
         XCTAssertEqual(AppDateFormat.format(d, style: "iso", calendar: cal), "2026-05-26")
-        XCTAssertEqual(AppDateFormat.format(d, style: "dmy", withTime: true, calendar: cal), "26/05/2026 09:05")
+        XCTAssertEqual(AppDateFormat.format(d, style: "dmy", withTime: true, calendar: cal), "26/05/2026 09:05 UTC")
+        XCTAssertEqual(AppDateFormat.format(d, style: "dmy", withTime: true, zone: false, calendar: cal), "26/05/2026 09:05")
         XCTAssertEqual(AppDateFormat.parseTime("09:05")?.hour, 9)
         XCTAssertNil(AppDateFormat.parseTime("9:5")); XCTAssertNil(AppDateFormat.parseTime("24:00")); XCTAssertNil(AppDateFormat.parseTime("12:60"))
     }
