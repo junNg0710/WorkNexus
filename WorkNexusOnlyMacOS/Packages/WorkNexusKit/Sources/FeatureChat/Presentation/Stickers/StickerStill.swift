@@ -43,8 +43,11 @@ struct StickerStill: View {
 /// Sticker pictures decoded for drawing, up to a limit of memory: the ones looked at lately show at once, the rest are
 /// decoded again when they are next shown.
 enum StickerPictures {
-    /// No sticker is drawn larger: 160 points in a chat, on a screen of two pixels a point.
-    static let maxPixel = 320
+    /// The side of a sticker's square in a chat, whatever size it was sent at: the size the sets are sent at, and the
+    /// Flutter app's `AppSizes.chatSticker`.
+    static let chatSide: CGFloat = 128
+    /// No sticker is drawn larger, on a screen of two pixels a point.
+    static let maxPixel = Int(chatSide) * 2
     static let memoryLimit = 48 << 20
     nonisolated(unsafe) private static let cache: NSCache<NSData, CGImage> = {
         let c = NSCache<NSData, CGImage>(); c.totalCostLimit = memoryLimit; return c

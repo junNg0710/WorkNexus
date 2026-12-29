@@ -1,5 +1,7 @@
 import AppKit
+import CoreUI
 import Observation
+import SwiftUI
 import XCTest
 @testable import FeatureChat
 
@@ -78,6 +80,16 @@ final class StickerDrawingTests: XCTestCase {
         XCTAssertTrue(again === first, "not decoded a second time")
         let none = await StickerPictures.picture(Data("not an image".utf8))
         XCTAssertNil(none)
+    }
+
+    /// Whatever size it was sent at, small ones and large ones: the Flutter app's square (`AppSizes.chatSticker`).
+    @MainActor func testAStickerTakesTheSameSquareInAChatAsInTheFlutterApp() {
+        for (width, height) in [(128, 128), (128, 104), (256, 256), (64, 64)] {
+            let image = ImageContent(fileId: 2, name: StickerFileName.of("001.webp"), size: 1, time: 1, width: width, height: height)
+            let message = Make.message("s", content: .image(image), serverId: 5)
+            let view = ChatImageBody(message: message, image: image, state: ChatThreadState(accountId: "a", chat: Make.chat("g")))
+            XCTAssertEqual(NSHostingView(rootView: view).fittingSize, CGSize(width: 128, height: 128), "sent at \(width)×\(height)")
+        }
     }
 }
 

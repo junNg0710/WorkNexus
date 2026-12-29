@@ -7,7 +7,6 @@ import SwiftUI
 
 private let imageMaxSide: CGFloat = 360
 private let placeholderSize = CGSize(width: 280, height: 180)
-private let stickerSide: CGFloat = 160
 
 /// An image without a bubble, rounded. Its box is sized from the width and height the message carries before any byte arrives, so
 /// the list does not jump. It shows the server's thumbnail when there is one; until the original is downloaded a badge shows its
@@ -46,7 +45,7 @@ struct ChatImageBody: View {
 
     /// The image scaled down (never up) into the max box, or a fixed placeholder when the sender did not record a size.
     private var size: CGSize {
-        if isSticker { return CGSize(width: stickerSide, height: stickerSide) }
+        if isSticker { return CGSize(width: StickerPictures.chatSide, height: StickerPictures.chatSide) }
         guard let w = image.width.map(CGFloat.init), let h = image.height.map(CGFloat.init), w > 0, h > 0 else { return placeholderSize }
         let scale = min(1, imageMaxSide / w, imageMaxSide / h)
         return CGSize(width: w * scale, height: h * scale)
