@@ -117,7 +117,7 @@ public final class MiniAppsFeature: @unchecked Sendable {
             resolvePermission: ResolveMiniAppPermission(permissions), isPinnedCertificate: IsPinnedCertificate(pinnedCertificates ?? NoPinnedCertificates()),
             findSavedWebLogin: FindSavedWebLogin(accounts: accounts, secret: { await credentials.read($0) }),
             webLogins: WebLoginServices(webLogins), notifier: notifier, settings: settings)
-        let model = MiniAppsModel(services: services, router: router ?? .shared)
+        let model = MiniAppsModel(services: services, router: router ?? .shared, ownColors: UserDefaultsMiniAppOwnColors())
         let nativeRepo = GRDBNativeAppRepository(
             database: database, icons: MiniAppIconStorage(folder: supportDirectory.appendingPathComponent("native_app_icons", isDirectory: true)))
         let nativeApps = NativeAppsModel(repository: nativeRepo, add: AddNativeApp(nativeRepo, appBundleReader, order: railOrder),

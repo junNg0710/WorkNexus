@@ -56212,6 +56212,29 @@
           }
         }
       }
+    },
+    "miniAppMatchLook": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match the app's light or dark look"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo giao diện sáng/tối của app"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随应用的浅色/深色外观"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

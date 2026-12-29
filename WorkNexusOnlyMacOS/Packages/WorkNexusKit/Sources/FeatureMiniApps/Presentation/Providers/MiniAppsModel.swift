@@ -44,10 +44,17 @@ public final class MiniAppsModel: LinkHandler {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private var seq = 0
     @ObservationIgnored private var pending: MiniAppNavigation?
-    @ObservationIgnored private var tabSets: [String: MiniAppTabsModel] = [:]
+    @ObservationIgnored private(set) var tabSets: [String: MiniAppTabsModel] = [:]
+    /// The apps whose pages keep their site's own colours, light or dark.
+    var ownColors: Set<String> { didSet { ownColorsMemory.appIds = ownColors } }
+    @ObservationIgnored private let ownColorsMemory: MiniAppOwnColorsMemory
     @ObservationIgnored private var shownWaiters: [String: [CheckedContinuation<Void, Never>]] = [:]
 
-    init(services: MiniAppsServices, router: LinkRouter) { self.services = services; self.router = router }
+    init(services: MiniAppsServices, router: LinkRouter, ownColors memory: MiniAppOwnColorsMemory? = nil) {
+        self.services = services; self.router = router
+        ownColorsMemory = memory ?? InMemoryMiniAppOwnColors()
+        ownColors = ownColorsMemory.appIds
+    }
 
     /// Starts watching the database, the notification taps and the link router. Idempotent.
     public func start() {
@@ -112,6 +119,7 @@ public final class MiniAppsModel: LinkHandler {
 
     public func remove(_ id: String) async {
         close(id)
+        setKeepsOwnColors(id, false)
         _ = await services.apps.delete(id: id)
         // Its site is no longer one whose session cookies are kept.
         await sessionCookies?.snapshotNow()

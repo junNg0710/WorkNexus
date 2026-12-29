@@ -66,8 +66,9 @@ struct MiniAppWebParts {
         let notifications = MiniAppNotificationCapability(notifier: model.services.notifier, isWindowFocused: { NSApp.isActive && NSApp.keyWindow != nil })
         let login = MiniAppLoginCapability()
         let passwords = MiniAppPasswordCapability(tab: browser)
+        let look = MiniAppLookCapability()
         let capabilities: [(MiniAppPageCapability, token: String)] = [(notifications, notifications.token), (login, login.token),
-                                                                      (passwords, passwords.token)]
+                                                                      (passwords, passwords.token), (look, look.token)]
         let bridge = MiniAppBridge(capabilities: capabilities) { [unowned model] web in
             MiniAppPageContext(app: { model.current(app) }, pageURL: web?.url, model: model, prompter: prompter,
                                selectedTab: model.isSelectedTab(appId: app.id, web: web))

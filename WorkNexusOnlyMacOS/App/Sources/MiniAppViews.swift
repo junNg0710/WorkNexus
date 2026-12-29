@@ -83,6 +83,9 @@ private struct MiniAppRailButton: View {
         .modifier(RailAppPlace(rail: rail, ref: .miniApp(item.id), keyHint: keyHint))
         .contextMenu {
             Button(appString("miniAppEdit", "Edit mini app"), action: onEdit)
+            // Checked: its pages are as light or as dark as the app.
+            Toggle(appString("miniAppMatchLook", "Match the app's light or dark look"),
+                   isOn: Binding(get: { !rail.miniApps.keepsOwnColors(item.id) }, set: { rail.miniApps.setKeepsOwnColors(item.id, !$0) }))
             if item.running {
                 Button(appString("miniAppClose", "Close page (free memory)")) {
                     if nav.miniAppId == item.id { nav.select(.workspace) }
