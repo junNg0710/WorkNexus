@@ -138,20 +138,32 @@ public final class ChatThreadState {
 
     /// The messages hidden on this Mac (`ChatHiddenMessages`): each shows as a bar with an eye button until shown again.
     public private(set) var hiddenMessages: Set<String> = []
+    /// Those that arrived hidden (`ArrivesHidden`) and were shown.
+    public private(set) var shownMessages: Set<String> = []
     @ObservationIgnored private var hiddenStore: ChatHiddenMessages?
 
-    public func isHidden(_ message: ChatMessage) -> Bool { hiddenMessages.contains(message.gid) }
+    public func isHidden(_ message: ChatMessage) -> Bool {
+        hiddenMessages.contains(message.gid) || (ArrivesHidden()(message) && !shownMessages.contains(message.gid))
+    }
 
     /// Hides `message` (`hidden`) or shows it again.
     public func setHidden(_ message: ChatMessage, _ hidden: Bool) {
-        if hidden { hiddenMessages.insert(message.gid); hiddenStore?.hide(message.gid) }
-        else { hiddenMessages.remove(message.gid); hiddenStore?.show(message.gid) }
+        if hidden {
+            hiddenMessages.insert(message.gid); shownMessages.remove(message.gid)
+            hiddenStore?.hide(message.gid)
+        } else {
+            let arrivedHidden = ArrivesHidden()(message)
+            hiddenMessages.remove(message.gid)
+            if arrivedHidden { shownMessages.insert(message.gid) }
+            hiddenStore?.show(message.gid, arrivedHidden: arrivedHidden)
+        }
     }
 
     /// Where the hidden messages are kept (the app's defaults; tests give their own or none).
     public func keepHiddenMessages(in store: ChatHiddenMessages?) {
         hiddenStore = store
         hiddenMessages = store?.all ?? []
+        shownMessages = store?.shown ?? []
     }
 
     // MARK: multiple select

@@ -1,4 +1,5 @@
 /// Not in the Flutter app: what the media viewer steps through.
+import CoreDomain
 import Foundation
 
 /// One thing the viewer shows: a picture (a GIF plays) or a video.
@@ -17,19 +18,28 @@ public enum ChatMediaItem: Hashable, Sendable {
     }
 }
 
-/// Whether a picture message is a sticker: one sent under the sticker mark (`StickerFileName`, whatever its size), a
-/// Telegram sticker (tgs), a sticker-sized WebP / GIF (512 px at most), or a picture named like one of the stickers this
+/// Whether a picture message is a sticker: one sent under the sticker mark (`StickerFileName`, whatever its size) or a
+/// reserved name (`SignalStickerFile`), a Telegram sticker (tgs), a sticker-sized WebP / GIF (512 px at most), or a picture named like one of the stickers this
 /// Mac knows (the bundled packs, the user's own) at sticker size.
 public struct IsStickerImage: Sendable {
     public static let maxSide = 512
     public init() {}
 
     public func callAsFunction(_ image: ImageContent, knownNames: Set<String> = []) -> Bool {
-        if StickerFileName.isMarked(image.name) { return true }
+        if StickerFileName.isMarked(image.name) || SignalStickerFile.matches(image.name) { return true }
         let ext = (image.name as NSString).pathExtension.lowercased()
         if ext == "tgs" { return true }
         guard let w = image.width, let h = image.height, max(w, h) <= Self.maxSide else { return false }
         return ext == "webp" || ext == "gif" || knownNames.contains(image.name)
+    }
+}
+
+/// Whether a message arrives hidden (a bar with an eye, as one the user hid): a signal between apps, not something to
+/// read, or the same picture picked from the sticker panel (whose name then carries the sticker mark).
+public struct ArrivesHidden: Sendable {
+    public init() {}
+    public func callAsFunction(_ message: ChatMessage) -> Bool {
+        message.content.asImage.map { SignalStickerFile.matches(StickerFileName.shown($0.name)) } ?? false
     }
 }
 

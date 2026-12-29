@@ -109,6 +109,18 @@ final class ChatShellLabelsTests: XCTestCase {
         XCTAssertEqual(ChatShellLabels.splitAttachments(all).media.map(\.gid), ["mine", "photo", "big", "unknown"], "no names known: only by format and size")
     }
 
+    /// A signal sticker is a small PNG with no sticker mark: known by its reserved name, at either app's size.
+    func testSignalStickersAreLeftOutOfTheSharedPhotos() {
+        func image(_ gid: String, _ name: String, _ side: Int) -> ChatMessage {
+            Make.message(gid, content: .image(ImageContent(fileId: 2, name: name, size: 1, time: 1, width: side, height: side)))
+        }
+        let all = [image("mac", SignalStickerFile.release, 128), image("flutter", SignalStickerFile.release, 256),
+                   image("demo", SignalStickerFile.demo, 256), image("picked", SignalStickerFile.picked, 256),
+                   image("photo", "shot.png", 256)]
+        XCTAssertEqual(ChatShellLabels.splitAttachments(all).media.map(\.gid), ["photo"])
+        XCTAssertEqual(ListViewerMedia()(all, current: nil, stickerNames: []).map(\.name), ["shot.png"])
+    }
+
     func testAvatarStylePerChatKind() {
         let users = [2: ChatUser(accountId: "a", userId: 2, account: "b", realname: "B", avatarUrl: "https://x/b.png")]
         var cloud = ShellMake.chat("c", type: .one2one, peer: 2); cloud.isMyCloud = true
