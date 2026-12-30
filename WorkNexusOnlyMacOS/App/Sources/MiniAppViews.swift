@@ -145,11 +145,12 @@ private struct MiniAppRailIcon: View {
 }
 
 /// The mounted mini app pages. The fold of the bars over them is one of the app's settings, which the shell's title bar
-/// follows too (`ShellModel.titleBarHidden`), so one button folds both.
+/// follows too (`ShellModel.titleBarHidden`), so one button folds both; the title bar's quick settings then move to the tab strip.
 struct MiniAppStackHost: View {
     let shell: ShellModel
     var body: some View {
-        MiniAppsHostStack(bars: MiniAppBars(collapsed: shell.settings.miniAppBarsCollapsed) { collapsed in
+        MiniAppsHostStack(bars: MiniAppBars(collapsed: shell.settings.miniAppBarsCollapsed,
+                                            titleBarButton: AnyView(QuickSettingsButton(model: shell))) { collapsed in
             shell.updateSettings { $0.miniAppBarsCollapsed = collapsed }
         })
     }

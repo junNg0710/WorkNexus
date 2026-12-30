@@ -57,16 +57,24 @@ final class MiniAppsRenderTests: XCTestCase {
         try await render("browser-tabs-dark", view, size: CGSize(width: 900, height: 420), dark: true)
     }
 
-    /// Folded, the browser bar is gone and the tab strip (with the button that brings it back) is the first thing drawn.
+    /// Folded, the browser bar is gone and the tab strip (with the bars' buttons and the one that brings them back) is the
+    /// first thing drawn; with more tabs than fit, the buttons keep their place.
     func testTheBrowserBarFoldsAwayAndTheTabStripStays() async throws {
         let h = try await seeded()
         let work = h.model.apps[0]
         h.model.show("work")
-        h.model.tabsModel(for: work).selected.onTitle("My tasks - ZenTao")
+        let tabs = h.model.tabsModel(for: work)
+        tabs.selected.onTitle("My tasks - ZenTao")
+        let button = AnyView(AppIconButton("slider.horizontal.3") {})
         for collapsed in [false, true] {
-            let view = MiniAppHostView(miniApp: work).miniApps(h.feature).environment(\.miniAppBars, MiniAppBars(collapsed: collapsed))
-            try await render("bars-\(collapsed ? "collapsed" : "open")", view, size: CGSize(width: 900, height: 220))
+            let view = MiniAppHostView(miniApp: work).miniApps(h.feature)
+                .environment(\.miniAppBars, MiniAppBars(collapsed: collapsed, titleBarButton: button))
+            try await render("bars-\(collapsed ? "collapsed" : "open")", view, size: CGSize(width: 900, height: 220), dark: true)
         }
+        for i in 1...7 { tabs.newTab(url: "http://localhost:9/\(i)", select: false)?.onTitle("Task #\(i)") }
+        let full = MiniAppHostView(miniApp: work).miniApps(h.feature)
+            .environment(\.miniAppBars, MiniAppBars(collapsed: true, titleBarButton: button))
+        try await render("bars-collapsed-full", full, size: CGSize(width: 900, height: 220), dark: true)
     }
 
     func testTheCookieButtonIsTintedOnceTheSignInIsGone() async throws {

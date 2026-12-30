@@ -1,4 +1,5 @@
 import CoreDomain
+import SwiftUI
 import XCTest
 @testable import FeatureMiniApps
 
@@ -19,6 +20,14 @@ final class MiniAppBarsTests: XCTestCase {
         let open = MiniAppBars(collapsed: false), folded = MiniAppBars(collapsed: true)
         XCTAssertEqual(open.turn.degrees, 0); XCTAssertEqual(folded.turn.degrees, 180, "the arrow turns over to point down")
         XCTAssertNotEqual(open.help, folded.help)
+    }
+
+    func testTheTitleBarsButtonIsInTheStripOfThePageOnScreenWhileTheBarIsFolded() {
+        let button = AnyView(EmptyView())
+        XCTAssertNotNil(MiniAppBars(collapsed: true, titleBarButton: button).stripButton(active: true))
+        XCTAssertNil(MiniAppBars(collapsed: true, titleBarButton: button).stripButton(active: false), "a page kept behind would open its popover too")
+        XCTAssertNil(MiniAppBars(collapsed: false, titleBarButton: button).stripButton(active: true), "it is in the title bar")
+        XCTAssertNil(MiniAppBars(collapsed: true).stripButton(active: true))
     }
 
     func testWithoutAnAppToKeepItTheBarsAreOpen() {

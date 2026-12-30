@@ -39,13 +39,14 @@ private struct MiniAppPageBody: View {
         VStack(spacing: 0) {
             if !bars.collapsed {
                 MiniAppToolbar(address: $address, focus: $addressFocused, browser: browser, onSubmit: go,
-                               onHome: { browser.load(model.current(app).url) }, onOpenExternal: openExternal) {
-                    MiniAppCookieButton(app: app, browser: browser, cookies: cookies)
-                    MiniAppPasswordButton(browser: browser)
+                               onHome: { browser.load(model.current(app).url) }) {
+                    MiniAppPageActions(app: app, browser: browser, cookies: cookies, onOpenExternal: openExternal)
                 }
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
-            MiniAppTabStrip(app: app, tabs: tabs)
+            MiniAppTabStrip(app: app, tabs: tabs, active: active) {
+                MiniAppPageActions(app: app, browser: browser, cookies: cookies, onOpenExternal: openExternal)
+            }
             // The selected tab's "Save password?" question, between the bars and its page.
             MiniAppPasswordSaveBar(passwords: browser.passwords)
             // The selected tab's find bar (⌘F); a tab's search is its own.

@@ -3,27 +3,33 @@ import SwiftUI
 
 /// The tabs of a mini app, Safari-style, under the browser bar: the app's icon (a spinner while the page loads) and the page's
 /// title on each, a close mark once there is more than one, and "+" for a new tab on the app's address. At its end, the
-/// button that folds the bars above it away (`MiniAppBars`); while they are, the strip is what drags the window.
-struct MiniAppTabStrip: View {
+/// button that folds the bars above it away (`MiniAppBars`); while they are, the strip is what drags the window and holds
+/// the buttons they had at their end: `actions` (the browser bar's) and the title bar's.
+struct MiniAppTabStrip<Actions: View>: View {
     @Environment(\.appTheme) private var theme
     let app: MiniApp
     let tabs: MiniAppTabsModel
+    /// Whether the page under the strip is the one on screen.
+    let active: Bool
+    @ViewBuilder var actions: Actions
     @Environment(\.miniAppBars) private var bars
 
     var body: some View {
-        // "+" sits right after the last tab while they fit; once they do not, the tabs scroll and "+" stays at the end.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: theme.spacing.s4) {
-                items
-                newTabButton
-                Spacer(minLength: 0)
-                barsButton
+        HStack(spacing: theme.spacing.s4) {
+            // "+" sits right after the last tab while they fit; once they do not, the tabs scroll and "+" stays at the end.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: theme.spacing.s4) {
+                    items
+                    newTabButton
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: theme.spacing.s4) {
+                    ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: theme.spacing.s4) { items } }
+                    newTabButton
+                }
             }
-            HStack(spacing: theme.spacing.s4) {
-                ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: theme.spacing.s4) { items } }
-                newTabButton
-                barsButton
-            }
+            // Outside the choice above, which would build them twice: a button keeps its popover or dialog as tabs come and go.
+            barButtons
         }
         .padding(.horizontal, theme.spacing.s10).padding(.vertical, theme.spacing.s4)
         .background { if bars.collapsed { WindowDragArea() } }
@@ -46,10 +52,19 @@ private extension MiniAppTabStrip {
             .disabled(!tabs.canOpenTab).opacity(tabs.canOpenTab ? 1 : 0.4)
     }
 
-    var barsButton: some View {
+    var barButtons: some View {
         HStack(spacing: theme.spacing.s8) {
-            // Set apart from the tabs: it acts on the bars above, not on a tab.
+            // Set apart from the tabs: these act on the page and the bars above, not on a tab.
             Rectangle().fill(theme.colors.line).frame(width: theme.borders.hairline, height: theme.sizes.icon16)
+            if bars.collapsed {
+                HStack(spacing: theme.spacing.s4) {
+                    actions
+                    bars.stripButton(active: active)
+                }
+                // Taller than the strip's own, they reach into its padding: the strip keeps its height as the bars fold.
+                .frame(height: theme.sizes.icon24)
+                .transition(.opacity)
+            }
             MiniAppBarsButton(bars: bars)
         }
     }
