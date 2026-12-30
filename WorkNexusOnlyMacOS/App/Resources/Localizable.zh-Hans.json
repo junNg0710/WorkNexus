@@ -2391,5 +2391,9 @@
   "holidayEffectsPausedPower": "低电量模式下已暂停。",
   "holidayThemeHintNow": "当前：%1$@。%2$@",
   "primaryColorHoliday": "正在使用%1$@配色",
-  "miniAppMatchLook": "跟随应用的浅色/深色外观"
+  "miniAppMatchLook": "跟随应用的浅色/深色外观",
+  "miniAppDuplicateTab": "复制标签页",
+  "miniAppReopenTab": "重新打开关闭的标签页",
+  "miniAppCloseOtherTabs": "关闭其他标签页",
+  "miniAppCloseTabsAfter": "关闭右侧标签页"
 }

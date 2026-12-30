@@ -46,7 +46,7 @@ extension MiniAppWebDelegate {
     func webViewDidClose(_ webView: WKWebView) {
         if let popup { browser.remove(popup); return }
         // Only a tab the page itself opened can close itself: the app's pages are closed by the user.
-        if browser.openedByPage { tabs?.close(browser.id) }
+        if browser.openedByPage { tabs?.close(browser.id, reopenable: false) }
     }
 
     // MARK: Media

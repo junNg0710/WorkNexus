@@ -10,10 +10,14 @@ import Observation
 final class MiniAppTabsModel {
     /// One web process each, so an app keeps this many at most; a page asking for more gets a pop-up.
     static let maxTabs = 10
+    /// How many closed tabs can be brought back.
+    static let maxClosed = 10
 
     let appId: String
     private(set) var tabs: [MiniAppBrowserModel]
     private(set) var selectedId: MiniAppBrowserModel.ID
+    /// The tabs the user closed since the app was opened, the last one last: its page, and the place it had.
+    private(set) var closed: [(url: String, at: Int)] = []
     /// Answers the permission requests of all the app's tabs, so two tabs asking at once get one dialog.
     @ObservationIgnored var prompter: MiniAppPermissionPrompter?
     @ObservationIgnored private let apps: MiniAppRepository
@@ -60,19 +64,26 @@ final class MiniAppTabsModel {
         return tab
     }
 
-    /// Puts `tab` last and, when `select`, in front.
-    func add(_ tab: MiniAppBrowserModel, select shown: Bool) {
-        tabs.append(tab)
+    /// Puts `tab` at `place` (last when nil) and, when `select`, in front.
+    func add(_ tab: MiniAppBrowserModel, at place: Int? = nil, select shown: Bool) {
+        tabs.insert(tab, at: min(place ?? tabs.count, tabs.count))
         if shown { select(tab.id) }
         saveLater()
     }
 
-    /// Opens `url` in a tab of its own; nil at the limit.
+    /// Opens `url` in a tab of its own, at `place` (last when nil); nil at the limit.
     @discardableResult
-    func newTab(url: String, select shown: Bool = true) -> MiniAppBrowserModel? {
+    func newTab(url: String, at place: Int? = nil, select shown: Bool = true) -> MiniAppBrowserModel? {
         guard let tab = makeTab(url: url) else { return nil }
-        add(tab, select: shown)
+        add(tab, at: place, select: shown)
         return tab
+    }
+
+    /// Brings the last closed tab back where it was, in front; nil when there is none, or no room for it.
+    @discardableResult
+    func reopenClosed() -> MiniAppBrowserModel? {
+        guard canOpenTab, let last = closed.popLast() else { return nil }
+        return newTab(url: last.url, at: last.at)
     }
 
     func select(_ id: MiniAppBrowserModel.ID) {
@@ -93,10 +104,12 @@ final class MiniAppTabsModel {
     }
 
     /// Closes tab `id`, leaving its neighbour on screen. The last tab stays: a page is never closed this way, the app is.
+    /// `reopenable` false: the page closed itself (a finished sign-in), which is nothing to bring back.
     @discardableResult
-    func close(_ id: MiniAppBrowserModel.ID) -> Bool {
+    func close(_ id: MiniAppBrowserModel.ID, reopenable: Bool = true) -> Bool {
         guard canCloseTab, let at = tabs.firstIndex(where: { $0.id == id }) else { return false }
         let gone = tabs.remove(at: at)
+        if reopenable, let url = gone.webAddress { closed = Array((closed + [(url, at)]).suffix(Self.maxClosed)) }
         if id == selectedId {
             selectedId = tabs[min(at, tabs.count - 1)].id
             // As picking it does: a tab kept from the last run has no page until it is first shown. Left like that, the

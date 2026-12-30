@@ -37,6 +37,7 @@ private extension MiniAppTabStrip {
         ForEach(tabs.tabs) { tab in
             MiniAppTabItem(app: app, tab: tab, selected: tab.id == tabs.selectedId, closable: tabs.canCloseTab,
                            onSelect: { tabs.select(tab.id) }, onClose: { tabs.close(tab.id) })
+                .contextMenu { MiniAppTabMenu(app: app, tabs: tabs, tab: tab) }
         }
     }
 
@@ -113,9 +114,6 @@ struct MiniAppTabItem: View {
         .contentShape(RoundedRectangle(cornerRadius: theme.radii.md))
         .onHover { hovering = $0 }
         .onTapGesture(perform: onSelect)
-        .contextMenu {
-            if closable { Button(appString("miniAppCloseTab", "Close tab"), action: onClose) }
-        }
         .help(label)
         .accessibilityElement(children: .combine).accessibilityAddTraits(selected ? .isSelected : [])
     }
